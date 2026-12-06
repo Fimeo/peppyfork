@@ -3,7 +3,7 @@ import { computeStats, viewStats } from './stats.js';
 import { viewPerfs, viewExercise, viewWod as viewWodScores, viewEditScore, viewAdd, viewResults, calcGrid, groupRankings, roundKg, norm } from './perfs.js';
 
 // Affichée sous le formulaire de connexion : à augmenter à chaque mise en ligne.
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 
 // ---------------------------------------------------------------- utils
 const $ = (s, el = document) => el.querySelector(s);
@@ -95,9 +95,15 @@ const Q = {
       } }
     }
   }`,
-  // getSlots ignore les créneaux déjà commencés : on passe par getSlot pour les inscrits.
+  // getSlots ignore les créneaux déjà commencés : on passe d'abord par getSlot pour les inscrits,
+  // puis par getSlots (créneaux à venir) si Peppy refuse ou vide la réponse de getSlot.
   participants: `query getSlot($where: ID!) {
     getSlot(where: $where) { id reservation { id status waitlistPosition user { id firstname lastname avatar } } }
+  }`,
+  participantsList: `query getSlots($where: SlotSearchInput, $page: Int, $pageSize: Int) {
+    getSlots(where: $where, page: $page, pageSize: $pageSize) {
+      edges { node { id reservation { id status waitlistPosition user { id firstname lastname avatar } } } }
+    }
   }`,
   myReservations: `query getMyReservations($range: DateRangeInput, $statuses: [ReservationStatus!], $page: Int, $pageSize: Int) {
     getMyReservations(range: $range, statuses: $statuses, page: $page, pageSize: $pageSize) {
@@ -1223,11 +1229,30 @@ function sheetActions(s, r) {
   return `${main}<button class="btn block ghost" data-action="close" autofocus>Fermer</button>`;
 }
 
+const withUser = (node) => (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
+
+// Inscrits d'un créneau : getSlot d'abord, getSlots (même créneau) en secours.
+async function fetchParticipants(s) {
+  let node = null;
+  let error = null;
+  try { node = (await gql(Q.participants, { where: s.id })).getSlot; } catch (e) { error = e; console.warn('Inscrits via getSlot', e.message); }
+  if (node && (withUser(node).length || !s.numberOfReservation)) return node;
+  if (new Date(s.start) > new Date()) {
+    try {
+      const data = await gql(Q.participantsList, { where: { boxId: [state.boxId], start: s.start, end: s.end }, page: 1, pageSize: 50 });
+      const alt = nodes(data.getSlots).find((n) => n.id === s.id);
+      if (alt && (withUser(alt).length || !node)) return alt;
+    } catch (e) { console.warn('Inscrits via getSlots', e.message); }
+  }
+  if (node) return node;
+  throw error || new Error('Liste non visible');
+}
+
 async function loadParticipants(s) {
   const el = $('#people');
   try {
-    const node = (await gql(Q.participants, { where: s.id })).getSlot;
-    const people = (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
+    const node = await fetchParticipants(s);
+    const people = withUser(node);
     if (!el.isConnected) return;
     const inList = people.filter((p) => p.status !== 'WAITING');
     const guests = Math.max(0, (s.numberOfReservation ?? 0) - inList.length);
