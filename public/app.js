@@ -70,16 +70,6 @@ const Q = {
   }`,
   refresh: `mutation refreshPeppyToken { refreshPeppyToken { accessToken expiresIn } }`,
   logout: `mutation logoutPeppy { logoutPeppy }`,
-  // getBox est réservé aux gérants : les règles de la salle se lisent via la salle d'un de ses cours
-  // (getSlot ; dans la liste getSlots, ces paramètres reviennent vides).
-  anySlot: `query anySlot($where: SlotSearchInput) { getSlots(where: $where, page: 1, pageSize: 1) { edges { node { id } } } }`,
-  params: `query boxParameters($where: ID!) {
-    getSlot(where: $where) { id box { id parameters {
-      slotPublicationInterval slotClosingReservationInterval
-      slotNoPenaltyCancellationInterval slotClosingConfirmationInterval slotClosingWaitingListUpdateInterval
-      allowLateReservationCancelling maxPendingReservations allowNoShow automaticNoShowOnPendingReservations
-    } } }
-  }`,
   me: `query me { me { user { id firstname lastname avatar email } boxes { id name logo address } } }`,
   boxes: `query getMyBoxes($page: Int, $pageSize: Int) {
     getMyBoxes(page: $page, pageSize: $pageSize) { edges { node { id name logo address } } }
@@ -348,24 +338,11 @@ async function loadBoxes() {
   if (!state.boxes.length) state.boxes = nodes((await gql(Q.boxes, { page: 1, pageSize: 50 })).getMyBoxes);
   if (!state.boxes.some((b) => b.id === state.boxId)) state.boxId = state.boxes[0]?.id || null;
   store.set('peppy.box', state.boxId);
-  loadParams();
 }
 
-// Règles de la salle (délais d'annulation, limite de réservations…) : facultatif.
-async function loadParams() {
-  const id = state.boxId;
-  if (!id || state.params[id]) return;
-  try {
-    const now = new Date();
-    const where = { boxId: [id], start: addDays(now, -30).toISOString(), end: addDays(now, 30).toISOString() };
-    const slotId = nodes((await gql(Q.anySlot, { where })).getSlots)[0]?.id;
-    if (!slotId) return; // aucun cours sur la période : on réessaiera plus tard
-    const box = (await gql(Q.params, { where: slotId })).getSlot?.box;
-    if (box?.id !== id || !box.parameters) return;
-    state.params[id] = box.parameters;
-    render();
-  } catch (e) { console.warn('params', e); }
-}
+// Règles de la salle (délais d'annulation, limite de réservations…) : Peppy ne les montre plus aux
+// membres (getSlot, getBox… répondent « unauthorized », et Box.parameters des requêtes autorisées ne
+// contient plus que areSlotReservationsVisibleToMembers). On garde les valeurs par défaut.
 const params = () => state.params[state.boxId] || {};
 
 async function fetchAll(query, key, variables, pageSize = 200, maxPages = 10) {
