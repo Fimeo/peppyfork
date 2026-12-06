@@ -95,12 +95,9 @@ const Q = {
       } }
     }
   }`,
-  // getSlots ignore les créneaux déjà commencés : on passe d'abord par getSlot pour les inscrits,
-  // puis par getSlots (créneaux à venir) si Peppy refuse ou vide la réponse de getSlot.
-  participants: `query getSlot($where: ID!) {
-    getSlot(where: $where) { id reservation { id status waitlistPosition user { id firstname lastname avatar } } }
-  }`,
-  participantsList: `query getSlots($where: SlotSearchInput, $page: Int, $pageSize: Int) {
+  // getSlot est refusé aux membres (« unauthorized », même pour { id }) : les inscrits se lisent via
+  // getSlots sur la fenêtre exacte du créneau, qui renvoie aussi les cours passés.
+  participants: `query getSlots($where: SlotSearchInput, $page: Int, $pageSize: Int) {
     getSlots(where: $where, page: $page, pageSize: $pageSize) {
       edges { node { id reservation { id status waitlistPosition user { id firstname lastname avatar } } } }
     }
@@ -1231,21 +1228,12 @@ function sheetActions(s, r) {
 
 const withUser = (node) => (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
 
-// Inscrits d'un créneau : getSlot d'abord, getSlots (même créneau) en secours.
+// Inscrits d'un créneau : getSlots limité à son horaire, puis on garde le bon id.
 async function fetchParticipants(s) {
-  let node = null;
-  let error = null;
-  try { node = (await gql(Q.participants, { where: s.id })).getSlot; } catch (e) { error = e; console.warn('Inscrits via getSlot', e.message); }
-  if (node && (withUser(node).length || !s.numberOfReservation)) return node;
-  if (new Date(s.start) > new Date()) {
-    try {
-      const data = await gql(Q.participantsList, { where: { boxId: [state.boxId], start: s.start, end: s.end }, page: 1, pageSize: 50 });
-      const alt = nodes(data.getSlots).find((n) => n.id === s.id);
-      if (alt && (withUser(alt).length || !node)) return alt;
-    } catch (e) { console.warn('Inscrits via getSlots', e.message); }
-  }
-  if (node) return node;
-  throw error || new Error('Liste non visible');
+  const data = await gql(Q.participants, { where: { boxId: [state.boxId], start: s.start, end: s.end }, page: 1, pageSize: 50 });
+  const node = nodes(data.getSlots).find((n) => n.id === s.id);
+  if (!node) throw new Error('Liste non visible');
+  return node;
 }
 
 async function loadParticipants(s) {
