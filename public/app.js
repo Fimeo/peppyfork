@@ -85,12 +85,10 @@ const Q = {
       } }
     }
   }`,
-  // getSlot est refusé aux membres (« unauthorized », même pour { id }) : les inscrits se lisent via
-  // getSlots sur la fenêtre exacte du créneau, qui renvoie aussi les cours passés.
-  participants: `query getSlots($where: SlotSearchInput, $page: Int, $pageSize: Int) {
-    getSlots(where: $where, page: $page, pageSize: $pageSize) {
-      edges { node { id reservation { id status waitlistPosition user { id firstname lastname avatar } } } }
-    }
+  // getSlot est refusé aux membres (« unauthorized ») : getRestrictedSlot le remplace, cours passés compris.
+  // Ne pas y demander numberOfReservation, qui fait échouer la requête côté Peppy.
+  participants: `query getRestrictedSlot($where: ID!) {
+    getRestrictedSlot(where: $where) { id reservation { id status waitlistPosition user { id firstname lastname avatar } } }
   }`,
   myReservations: `query getMyReservations($range: DateRangeInput, $statuses: [ReservationStatus!], $page: Int, $pageSize: Int) {
     getMyReservations(range: $range, statuses: $statuses, page: $page, pageSize: $pageSize) {
@@ -124,9 +122,8 @@ const Q = {
   enrollments: `query getMyEnrollments($statuses: [EnrollmentStatus!], $page: Int, $pageSize: Int) {
     getMyEnrollments(statuses: $statuses, page: $page, pageSize: $pageSize) {
       edges { node {
-        id status startDate endDate creditBalance nextCreditRechargeDate lastUse
-        renewal renewalType debitDay paymentMethod upfrontPayment
-        suspension { startDate endDate }
+        id status startDate endDate creditBalance nextCreditRechargeDate
+        renewal debitDay paymentMethod upfrontPayment
         unpaidInvoices { id total currency dueDate }
         contract { name url }
         offer { id title type price currency duration durationUnit box { id name } entries { frequency maxPerDay maxPerMonth max } contract { name url } }
@@ -1081,21 +1078,14 @@ function enrollDocs(e) {
 }
 
 const PAY_METHOD = { SEPA: 'Prélèvement SEPA', SEPA_AUTO: 'Prélèvement SEPA', CARD: 'Carte bancaire', VIAPEPPY: 'Paiement via Peppy', CASH: 'Espèces', CHEQUE: 'Chèque' };
-const UNIT = { YEAR: ['an', 'ans'], MONTH: ['mois', 'mois'], WEEK: ['semaine', 'semaines'], DAY: ['jour', 'jours'] };
-const fmtPeriod = (n, unit) => (n && UNIT[unit] ? `${n} ${UNIT[unit][n > 1 ? 1 : 0]}` : '');
 
-// Renouvellement, paiement, suspension et impayés d'un abonnement en cours.
+// Renouvellement, paiement et impayés d'un abonnement en cours (Peppy ne montre plus aux membres
+// la suspension ni le type de renouvellement : lastUse, renewalType et suspension font échouer la requête).
 function renewalInfo(e) {
-  const now = new Date();
   const rows = [];
-  const susp = e.suspension;
-  if (susp?.startDate && (!susp.endDate || new Date(susp.endDate) > now)) {
-    rows.push(['Suspension', susp.endDate ? `du ${fmtDate(susp.startDate)} au ${fmtDate(susp.endDate)}` : `depuis le ${fmtDate(susp.startDate)}`]);
-  }
-  if (e.endDate && new Date(e.endDate) > now) {
-    const period = e.renewalType === 'COMMITMENT_DURATION' ? fmtPeriod(e.offer?.duration, e.offer?.durationUnit) : '';
+  if (e.endDate && new Date(e.endDate) > new Date()) {
     rows.push(e.renewal
-      ? ['Renouvellement', `automatique le ${fmtDate(e.endDate)}${period ? `, pour ${period}` : ''}`]
+      ? ['Renouvellement', `automatique le ${fmtDate(e.endDate)}`]
       : ['Fin', `le ${fmtDate(e.endDate)}, sans renouvellement`]);
   }
   const method = PAY_METHOD[e.paymentMethod];
@@ -1205,12 +1195,8 @@ function sheetActions(s, r) {
 
 const withUser = (node) => (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
 
-// Inscrits d'un créneau : getSlots limité à son horaire, puis on garde le bon id.
 async function fetchParticipants(s) {
-  const data = await gql(Q.participants, { where: { boxId: [state.boxId], start: s.start, end: s.end }, page: 1, pageSize: 50 });
-  const node = nodes(data.getSlots).find((n) => n.id === s.id);
-  if (!node) throw new Error('Liste non visible');
-  return node;
+  return (await gql(Q.participants, { where: s.id })).getRestrictedSlot;
 }
 
 async function loadParticipants(s) {

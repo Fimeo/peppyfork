@@ -1,4 +1,4 @@
-# Schéma de l'API Peppy (https://api.peppy.cool/graphql), obtenu par introspection le 2026-11-25.
+# Schéma de l'API Peppy (https://api.peppy.cool/graphql), obtenu par introspection le 2026-12-06.
 # Généré depuis peppy-schema.json : types, champs et arguments uniquement (l'API ne fournit pas de descriptions).
 
 type Query {
@@ -14,12 +14,11 @@ type Query {
   getUsersAdmin(where: UserSearchInput, orderBy: UserOrderByInput, page: Int, pageSize: Int): UserConnection!
   getManagerByEmail(email: String!): User
   meAdmin: User!
-  meTeam: UserWithVodBusinessSubscriptions!
-  me: UserWithBoxes!
+  me: UserWithRestrictedBoxes!
   getMyState: UserState!
   getMyCards: [Card!]!
   getCardDetail: UserPaymentDetail!
-  getUserCancellation(where: CancellationInput!, page: Int, pageSize: Int): ReservationConnection!
+  getUserCancellation(where: CancellationInput!, page: Int, pageSize: Int): ReservationExtendedConnection!
   getMyHasUnseenNotification: Boolean!
   findUsersFrom(boxId: ID!, firstname: String!, lastname: String!): [RestrictedUser!]!
   getMyIbans: [Iban!]!
@@ -29,14 +28,13 @@ type Query {
   getWorkout(where: ID!): Workout
   getRestrictedWorkout(where: ID!): RestrictedWorkout!
   getWorkoutCategories: [WorkoutCategory!]!
-  getExpenses(where: ID!, page: Int, pageSize: Int): InvoicesConnection!
-  getMyExpenses(status: InvoiceStatus, creditorId: ID, page: Int, pageSize: Int): InvoicesExtendedConnection!
+  getMyExpenses(status: InvoiceStatus, creditorId: ID, page: Int, pageSize: Int): RestrictedInvoicesExtendedConnection!
   getUserExpenses(data: GetUserExpensesInput!, page: Int, pageSize: Int): InvoicesConnection!
   getMyExpenseTotalByCreditors: [ExpenseTotal!]!
   getAllBoxes(where: BoxSearchInput!): [Box!]!
   getBoxes(where: BoxSearchInput, orderBy: BoxOrderByInput, page: Int, pageSize: Int): BoxConnection!
-  getMyBoxes(page: Int, pageSize: Int): BoxConnection!
-  getNearestBoxes(where: NearestBoxSearchInput!): [Box!]!
+  getMyBoxes(page: Int, pageSize: Int): RestrictedBoxConnection!
+  getNearestBoxes(where: NearestBoxSearchInput!): [RestrictedBox!]!
   getBoxesInArea(where: BoxesInAreaSearchInput!): [RestrictedBox!]!
   getMyFavoriteFitMarketBoxes(latitude: Float!, longitude: Float!, page: Int!, pageSize: Int): FitMarketBoxConnection!
   getFitMarketBoxes(where: GetFitMarketBoxesSearchInput!, page: Int!, pageSize: Int): FitMarketBoxConnection!
@@ -65,10 +63,11 @@ type Query {
   getFitMarketSlotCursor(boxId: ID!, beforeDate: DateTime!): String
   getMonthDatesWithOnMapSlots(where: ID!, monthStartDate: DateTime!, withTrial: Boolean): [String!]!
   getSlot(where: ID!): Slot!
+  getRestrictedSlot(where: ID!): SlotExtended!
   getSlotTypes(where: ID!): [SlotType!]!
   getMyReservations(range: DateRangeInput, statuses: [ReservationStatus!], page: Int, pageSize: Int): ReservationConnection!
   getMyUpcomingEvents: [SlotExtended!]!
-  getUserReservations(where: GetUserReservationsInput!, page: Int, pageSize: Int): ReservationConnection!
+  getUserReservations(where: GetUserReservationsInput!, page: Int, pageSize: Int): ReservationExtendedConnection!
   getRecurrentSlots(where: ID!, recurrentWeekId: String): [RecurrentSlot!]!
   getRecurrentWeeks(where: ID!): [RecurrentWeek!]!
   checkIfQuicksellSlotsActivated(boxId: ID!): Boolean!
@@ -98,17 +97,17 @@ type Query {
   recalculateBoxBalanceFromDate(boxId: ID!, date: DateTime!, balanceType: BalanceType!): Boolean!
   getEnrollmentsAdmin(where: EnrollmentWhereInputAdmin, page: Int, pageSize: Int): EnrollmentConnection!
   getEnrollments(where: EnrollmentWhereInput!, page: Int, pageSize: Int): EnrollmentConnection!
-  getEnrollmentSanctions(where: EnrollmentSanctionFilterInput!, page: Int, pageSize: Int): ExtendedSanctionConnection!
+  getEnrollmentSanctions(where: EnrollmentSanctionFilterInput!, page: Int, pageSize: Int): RestrictedExtendedSanctionConnection!
   getUserEnrollments(data: UserEnrollmentsWhereInput!): [Enrollment!]!
   getUserExpiredEnrollments(data: UserEnrollmentsWhereInput!, page: Int, pageSize: Int): EnrollmentConnection!
-  getMyEnrollments(statuses: [EnrollmentStatus!], page: Int, pageSize: Int): EnrollmentConnection!
+  getMyEnrollments(statuses: [EnrollmentStatus!], page: Int, pageSize: Int): RestrictedEnrollmentConnection!
   getEnrollmentReservationQuotas(enrollmentId: ID!, boxId: ID!, at: DateTime): EnrollmentReservationQuotas!
-  getOffer(where: ID!): Offer!
+  getOffer(where: ID!): RestrictedOffer!
   getOffers(where: OfferWhereInput, page: Int, pageSize: Int): OfferConnection!
   getAllBoxOffers(where: ID!): [Offer!]!
   getAllActiveOffers(where: ID!): [Offer!]!
-  getBoxInShopOffers(boxId: ID, boxIds: [ID!], type: OfferType, usesCredits: Boolean, page: Int!, pageSize: Int): OfferConnection!
-  getShopCategories(where: ID!): [ShopCategory!]
+  getBoxInShopOffers(boxId: ID, boxIds: [ID!], type: OfferType, usesCredits: Boolean, page: Int!, pageSize: Int): RestrictedOfferConnection!
+  getShopCategories(where: ID!): [RestrictedShopCategory!]
   getInventoryCsvExport(boxId: ID!, status: ShopItemExportStatus!): String!
   getShopItems(where: ShopItemsWhereInput, page: Int, pageSize: Int): ShopItemsConnection!
   getNote(where: NoteWhereInput!): Note
@@ -142,25 +141,6 @@ type Query {
   getBoxDropinsTurnoverOnPeriod(where: ID!, input: StatInput!): StatOutput!
   getBoxNewProspectsOnPeriod(where: ID!, input: StatInput!): StatOutput!
   getBoxProspectConversionRateOnPeriod(where: ID!, input: StatInput!): StatOutput!
-  getPlanPurchasesByPeriod(where: ID!, input: StatInput!): StatOutput!
-  getPlanSubscriptionsByPeriod(where: ID!, input: StatInput!): StatOutput!
-  getCreatorPlanPurchasesByPeriod(where: ID!, input: StatInput!): StatOutput!
-  getCreatorPlanSubscriptionsByPeriod(where: ID!, input: StatInput!): StatOutput!
-  getCreatorPlanSellRepartition(where: ID!): [StatValue]!
-  getCreatorClientAgeRepartition(where: ID!, gender: UserGender!): [StatValue]!
-  getCreatorAveragePlanPurchase(where: ID!, input: StatInput!): StatOutput!
-  getCreatorAveragePlanSubscription(where: ID!, input: StatInput!): StatOutput!
-  getCreatorAverageSubscriberCount(where: ID!, input: StatInput!): StatOutput!
-  getChannelOverallTestingUsersCount: Int!
-  getChannelTestingUsersCount(where: ID, input: StatInput!): StatOutput!
-  getNewChannelTestingUsersCount(where: ID, input: StatInput!): StatOutput!
-  getChannelCommitmentRepartition(where: ID, input: StatInput!): [StatValue]!
-  getChannelOverallPayingUsersCount: Int!
-  getChannelPayingUsersCount(where: ID, input: StatInput!): StatOutput!
-  getNewChannelPayingUsersCount(where: ID, input: StatInput!): StatOutput!
-  getCreatorReactionsOnPeriod(where: ID, input: StatInput!): StatOutput!
-  getCreatorCommentsOnPeriod(where: ID, input: StatInput!): StatOutput!
-  getCreatorWatchTimeOnPeriod(where: ID, input: StatInput!): StatOutput!
   getWorkflowExecutionsStartOrEndOnPeriod(where: ID!, terminated: Boolean!, goalReached: Boolean, input: StatInput!): StatOutput!
   getActiveWorkflowExecutionsOnPeriod(where: ID!, input: StatInput!): StatOutput!
   getWorkflowCommunicationsOnPeriod(where: ID!, type: TemplateType!, input: StatInput!): StatOutput!
@@ -192,62 +172,34 @@ type Query {
   getMyLastPerformanceForRange(exerciseId: ID!, range: Int): Performance
   getMyPerformances(exerciseId: ID!, range: Int, page: Int!, pageSize: Int): PerformanceConnection!
   getMyPRsOnExercise(where: ID!): [Performance!]!
-  getMyNotifications(page: Int, pageSize: Int): NotificationsConnection!
+  getMyNotifications(page: Int, pageSize: Int): RestrictedNotificationsConnection!
   getSepaExports(where: ID!, page: Int, pageSize: Int): SepaExportConnection!
   getUnpaidSepaInvoices(where: UnpaidSepaInvoicesInput!, page: Int, pageSize: Int): SepaInvoicesExtendedConnection!
   downloadSepaExport(where: ID!, collectionDate: DateTime!): SepaExportDownload!
   downloadSepaExportCsv(where: ID!): String!
   getInvoice(where: ID!): Invoice!
   getInvoices(where: InvoicesWhereInput!, page: Int, pageSize: Int, orderBy: String): InvoicesConnection!
-  getMyInvoices(page: Int, pageSize: Int, orderBy: String): InvoicesConnection!
+  getMyInvoices(page: Int, pageSize: Int, orderBy: String): RestrictedInvoicesConnection!
   getUserEnrollmentInvoices(data: GetUserEnrollmentInvoicesInput!, page: Int, pageSize: Int): InvoicesConnection!
   getUserUnpaidEnrollmentInvoices(data: GetUserUnpaidEnrollmentInvoicesInput!, page: Int, pageSize: Int): InvoicesConnection!
   getBoxSubscriptionInvoices(businessInfoId: ID!, page: Int, pageSize: Int): InvoicesConnection!
-  getVodSubscriptionInvoices(subId: ID!, page: Int, pageSize: Int): InvoicesConnection!
-  getVodBusinessSubscriptionInvoices(subId: ID!, page: Int, pageSize: Int): InvoicesConnection!
   getSepaAutoDashboardStats(businessInfoId: ID!): SepaAutoDashboardStats!
   getSepaAutoUnpaidInvoices(businessInfoId: ID!, page: Int, pageSize: Int): InvoicesConnection!
   getEInvoices(businessInfoId: ID!, page: Int, pageSize: Int, search: String, status: EInvoiceStatus): EInvoiceConnection!
   getEInvoice(where: ID!): EInvoice!
   getEInvoiceDocument(where: ID!): EInvoiceDocument!
   getEInvoiceOAuthConnection(businessInfoId: ID!): OAuthConnection
-  meCreator: CreatorWithAccessibleAccounts!
-  getCreator(where: ID!): RestrictedCreator!
-  getRestrictedCreators(search: String, page: Int, pageSize: Int): RestrictedCreatorConnection!
-  getCreators(search: String, page: Int, pageSize: Int): CreatorConnection!
   loginAdmin(data: UserLoginInput!): UserWithAccessToken!
-  loginCreator(data: UserLoginInput!): CreatorWithTokenAndAccessibleAccounts!
   loginPeppy(data: UserLoginInput!): UserWithEnrollmentAndAccessToken!
-  loginTeam(data: UserLoginInput!): UserWithVodBusinessSubscriptionsAndAccessToken!
   socialLogin(authProvider: SocialAuthProvider!, authToken: String!, userFirstname: String, userLastname: String): UserWithEnrollment!
   socialLoginPeppy(authProvider: SocialAuthProvider!, authToken: String!, userFirstname: String, userLastname: String): UserWithEnrollmentAndAccessToken!
   socialLoginPeppyNative(authProvider: SocialAuthProvider!, authToken: String!): UserWithEnrollmentAndAccessToken!
-  getLesson(where: ID!): RestrictedLesson!
-  getPlanLesson(where: ID!): RestrictedPlanLesson!
-  getLessons(where: LessonFiltersInput!, page: Int, pageSize: Int): RestrictedLessonConnection!
-  getLockedPlanLessons(where: ID!, page: Int, pageSize: Int): LockedPlanLessonConnection
-  getPlanLessonsAndDoneMarks(where: PlanLessonFiltersInput!, page: Int, pageSize: Int): PlanLessonAndDoneMarkConnection!
-  getAllPlanLessons(where: PlanLessonFiltersInput!): [PlanLesson!]!
-  getLessonReaction(where: ID!): Reaction
-  getPlan(where: ID!): RestrictedPlan!
-  getRestrictedPlans(where: PlanFiltersInput, page: Int, pageSize: Int): RestrictedPlanConnection!
-  getPlans(where: PlanFiltersInput, page: Int, pageSize: Int): PlanConnection!
-  getMyPlans: UserPlans!
-  getPlanPurchase(where: ID!): PlanPurchase
-  getPlanSubscription(where: ID!): PlanSubscription
-  getPlanCheckoutLink(where: ID!): String!
-  getContentCategories: [ContentCategory!]!
-  getVideos(where: VideoFiltersInput!, page: Int, pageSize: Int): VideoConnection!
-  getTags(search: String, page: Int, pageSize: Int): TagConnection!
-  getTrendingTags: [Tag!]!
   getBalanceOperations(where: ID!, balanceType: BalanceType!, page: Int, pageSize: Int): BalanceOperationConnection!
   getMyBalanceOperations(page: Int, pageSize: Int): BalanceOperationConnection!
   getUnbankedChequeBalanceOperations(where: ID!, page: Int, pageSize: Int): BalanceOperationConnection!
   getUserCurrentBalance(where: ID!): BalanceOperation
   getUserCurrentBalanceForBox(userId: ID!, boxId: ID!, currency: Currency): Int!
   getUserBalanceOperations(userId: ID!, page: Int, pageSize: Int, orderBy: [BalanceOperationOrderByInput!], date: DateTime, description: String, type: BalanceOperationType, balanceType: BalanceType): BalanceOperationConnection!
-  getDiscoveries(where: GetDiscoveriesInput!): Discoveries!
-  getCreatorShopDiscoveries(where: ID!): CreatorShopDiscoveries!
   getPromotionCode(planId: ID, boxId: ID, code: String!, forFitMarket: Boolean): PromotionCode!
   getPromotionCodes(planId: ID, boxId: ID!): [PromotionCode!]!
   getPromotionCodeGroups(boxId: ID): [PromotionCodeGroup!]!
@@ -256,46 +208,25 @@ type Query {
   getLastPayouts(stripeAccountId: String!, after: String): StripePayoutConnection!
   downloadPayoutTransactionsCsv(stripeAccountId: String!, stripePayoutId: String!): String
   downloadPayoutTransactionsOnRangeCsv(stripeAccountId: String!, startDate: DateTime, endDate: DateTime): String
-  getFeedback(where: ID!): Feedback!
-  getPlanFeedbacks(where: ID!, page: Int!, pageSize: Int): FeedbackConnection!
+  getFeedback(where: ID!): RestrictedFeedback!
   getBoxFeedbacksAverages(where: ID!): BoxFeedbackAverages!
-  getBoxFeedbacksWithComments(where: ID!, page: Int!, pageSize: Int): FeedbackConnection!
+  getBoxFeedbacksWithComments(where: ID!, page: Int!, pageSize: Int): RestrictedFeedbackConnection!
   getProspect(prospectId: ID!): Prospect
-  getProspects(where: ProspectWhereInput!, page: Int!, pageSize: Int!): ProspectConnection!
+  getProspects(where: ProspectWhereInput!, orderBy: ProspectOrderByInput, page: Int!, pageSize: Int!): ProspectConnection!
   getFlattenedProspects(where: FlattenedProspectWhereInput!, page: Int!, pageSize: Int!): FlattenedProspectConnection!
-  getChannel(where: ID!): RestrictedChannel!
-  getChannels(search: String, page: Int!, pageSize: Int): RestrictedChannelConnection!
-  getChannelVideo(where: ID!): RestrictedChannelVideo!
-  getChannelVideos(where: GetChannelVideosInput!, page: Int!, pageSize: Int): RestrictedChannelVideoConnection!
-  getChannelPlaylist(where: ID!): RestrictedChannelPlaylist!
-  getChannelPlaylists(where: ID, page: Int!, pageSize: Int): RestrictedChannelPlaylistConnection!
-  getAllChannelPlaylists(where: ID!): [ChannelPlaylist!]!
-  getChannelVideosOnPlaylist(playlistId: ID!): [RestrictedChannelVideosOnPlaylists!]!
-  getChannelVideosNotOnPlaylist(playlistId: ID!, page: Int!, pageSize: Int): ChannelVideoConnection!
   getBoxContracts(where: ID!): [Contract!]!
-  getDropin(where: ID!): Dropin!
-  getDropinRequest(where: ID!): DropinRequest!
+  getDropin(where: ID!): RestrictedDropin!
+  getDropinRequest(where: ID!): RestrictedDropinRequest!
   getDropinRequests(status_in: [DropinRequestStatus!], orderBy: DropinRequestOrderByInput, page: Int!, pageSize: Int): DropinRequestConnection!
   getDropinRequestsCountSinceLastCreation(lastRequest: DateTime!): Int!
   getDropins(where: GetDropinsInput!, page: Int!, pageSize: Int): DropinConnection!
-  getMyDropins(page: Int!, pageSize: Int): DropinConnection!
-  getMyPastDropins(page: Int!, pageSize: Int): DropinConnection!
+  getMyDropins(page: Int!, pageSize: Int): RestrictedDropinConnection!
+  getMyPastDropins(page: Int!, pageSize: Int): RestrictedDropinConnection!
   getDropinStats(where: ID!, from: DateTime, to: DateTime): DropinStats!
-  getMyReferrals(where: ReferralFilters!, page: Int!, pageSize: Int): ReferralConnection!
-  getComments(where: ID!, page: Int!, pageSize: Int): CommentConnection!
-  getMyComment(where: ID!): Comment
-  getHangingComments(creatorId: ID!, page: Int!, pageSize: Int): CommentConnection!
-  _empty: Boolean
-  getEquipments(search: String, page: Int!, pageSize: Int): EquipmentConnection!
-  getBlogPost(where: ID!): BlogPost!
-  getBlogPosts(slug: String, page: Int, pageSize: Int): BlogPostConnection!
-  getBlogPostLinks: [BlogPost!]!
   getDealAdmin(where: ID!): Deal!
   getDeal(where: ID!): RestrictedDeal!
   getDealsAdmin(type: DealType, page: Int!, pageSize: Int): DealConnection!
   getDeals(page: Int!, pageSize: Int): RestrictedDealConnection!
-  getMyVodSubscriptions: [VodSubscription!]!
-  getMyVodSubscriptionCookies: Boolean!
   getTodos(boxId: ID!, completed: Boolean, assigneeId: ID, page: Int, pageSize: Int): TodoConnection!
   getTodayTodos(boxId: ID!, assigneeId: ID, page: Int, pageSize: Int): TodoConnection!
   getRecurrentTodos(boxId: ID!, assigneeId: ID, page: Int, pageSize: Int): RecurrentTodoConnection!
@@ -316,6 +247,7 @@ type Query {
   getTemplate(id: ID!): Template!
   getTemplates(boxId: ID!, workflowRelated: Boolean, type: TemplateType, page: Int!, pageSize: Int): TemplateConnection!
   getAllTemplates(boxId: ID!): [Template!]!
+  _empty: Boolean
   getWorkflow(where: ID!): Workflow!
   getWorkflows(where: ID!, page: Int!, pageSize: Int): WorkflowConnection!
   getAllPendingWorkflowExecutions(where: ID!): [WorkflowExecution!]!
@@ -327,7 +259,7 @@ type Query {
   getContactsWithUnreadMessages(boxId: ID!, page: Int!, pageSize: Int): UnreadContactConnection!
   getBoxHasUnseenMessage(boxId: ID!): Boolean!
   getForm(id: ID!): Form!
-  getActiveForm(id: ID!): Form!
+  getActiveForm(id: ID!): RestrictedForm!
   getForms(boxId: ID!, page: Int!, pageSize: Int): FormConnection!
   getNominativeForms(boxId: ID!): [Form!]!
   getFormSubmission(id: ID!): FormSubmission
@@ -335,9 +267,10 @@ type Query {
   getFormSubmissionForUserAndBox(userId: ID!, boxId: ID!): FormSubmission
   isFormAlreadySubmited(formId: ID!): Boolean!
   getFormSubmissions(formId: ID!, page: Int!, pageSize: Int): FormSubmissionConnection!
+  exportFormSubmissions(formId: ID!): String!
   getFormSubmissionFields(formFieldId: ID!, page: Int!, pageSize: Int): FormSubmissionFieldConnection!
   getFormFieldSubmissionCountByOption(formFieldId: ID!): [FormSubmissionFieldCountByOption!]!
-  getPendingForms: [Form!]!
+  getPendingForms: [RestrictedForm!]!
   forceAppUpdate(appVersion: String!): Boolean!
   forceMobileProAppUpdate(appVersion: String!): Boolean!
   getUpsell(code: String!): Upsell!
@@ -385,9 +318,9 @@ type Mutation {
   removeWorkoutBlock(where: ID!): Boolean!
   deleteExpense(where: ID!): Boolean!
   setupExpensePayment(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completeExpensePayment(where: ID!, paymentIntentId: String!): Invoice!
+  completeExpensePayment(where: ID!, paymentIntentId: String!): RestrictedInvoice!
   setupExpensesPayment(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completeExpensesPayment(where: ID!, paymentIntentId: String!): Invoice!
+  completeExpensesPayment(where: ID!, paymentIntentId: String!): RestrictedInvoice!
   resolveExpenses(data: ResolveExpensesInput!): [Invoice!]!
   createBox(data: BoxCreateInput!): Box!
   moveBoxToTest(where: ID!, data: BoxToTestInput!): Box!
@@ -431,7 +364,6 @@ type Mutation {
   updateSlotAdmin(where: ID!, data: UpdateSlotInputAdmin): Slot!
   removeSlot(where: ID!): Boolean!
   removeSlots(boxId: ID!, filters: RemoveSlotsInput, manuallyAddedSlotIdsForDeletion: [ID!], manuallyRemovedSlotIdsForDeletion: [ID!]): Boolean!
-  updateReservation(where: ID!, data: ReservationStatus!): Reservation!
   removeReservation(where: ID!): Boolean!
   createReservation(where: ID!, userId: ID!, enrollmentId: ID, forceMainList: Boolean, isRecurrent: Boolean, forceAfterCreditLimit: Boolean, onBehalfOf: String): Slot!
   createEventReservation(slotId: ID!, data: ManagerEventReservationCreationInput!): Slot!
@@ -471,22 +403,22 @@ type Mutation {
   updateStripeConfigurationMetadataInBatch: Boolean!
   createSepaAutoMandatesFor(boxId: ID!, checkOnly: Boolean): MandatesAdminCreationOutput!
   createEnrollment(where: ID!, data: CreateEnrollmentInput!, ignoreWarnings: Boolean): Enrollment!
-  acceptEnrollment(where: ID!): Enrollment!
+  acceptEnrollment(where: ID!): RestrictedEnrollment!
   refuseEnrollment(where: ID!): Boolean!
   deleteEnrollmentSanction(where: ID!, data: ID!): Enrollment!
   setupEnrollmentRetryPayment(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completeEnrollmentRetryPayment(where: ID!, paymentIntentId: String!): Enrollment!
+  completeEnrollmentRetryPayment(where: ID!, paymentIntentId: String!): RestrictedEnrollment!
   updateEnrollment(where: ID!, data: EnrollmentUpdateInput): Enrollment!
-  updateMyEnrollment(where: ID!, data: UpdateMyEnrollmentInput!): Enrollment!
+  updateMyEnrollment(where: ID!, data: UpdateMyEnrollmentInput!): RestrictedEnrollment!
   adjustEnrollmentCredits(where: ID!, creditBalance: Int!): Enrollment!
   updateEnrollmentAdmin(where: ID!, data: EnrollmentUpdateInputAdmin): Enrollment!
   cancelUserEnrollment(where: ID!): Enrollment!
   suspendUserEnrollment(where: ID!, data: SuspensionInput!): Enrollment!
   liftEnrollmentSuspension(where: ID!): Enrollment!
   setupPrepaidCardPayment(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completePrepaidCardPayment(where: ID!, paymentIntentId: String!): Enrollment!
+  completePrepaidCardPayment(where: ID!, paymentIntentId: String!): RestrictedEnrollment!
   setupEnrollmentUpfrontPayment(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completeEnrollmentUpfrontPayment(where: ID!, paymentIntentId: String!): Enrollment!
+  completeEnrollmentUpfrontPayment(where: ID!, paymentIntentId: String!): RestrictedEnrollment!
   switchEnrollment(data: SwitchEnrollmentInput!): Enrollment!
   createOffer(where: ID!, data: CreateOfferInput!): Offer!
   updateOffer(where: ID!, data: UpdateOfferInput!): Offer!
@@ -494,12 +426,12 @@ type Mutation {
   updateOfferSellConditions(where: ID!, data: [SellConditionInput!]): Offer!
   deleteOfferSellCondition(where: ID!): Boolean!
   deleteOfferAdmin(where: ID!): Boolean!
-  createOfferPaymentIntent(offerId: ID!, startDate: DateTime, skipPlatformFees: Boolean, utmTracking: UTMTrackingInput, transferCreditsFromEnrollmentId: ID, onBehalfOf: String): OfferPaymentIntent!
-  setupOfferPaymentIntent(offerPaymentIntentId: ID!, startDate: DateTime!, priceId: ID): OfferPaymentIntent!
-  updateOfferPaymentIntentOnBehalfOf(where: ID!, onBehalfOf: String): OfferPaymentIntent!
+  createOfferPaymentIntent(offerId: ID!, startDate: DateTime, skipPlatformFees: Boolean, utmTracking: UTMTrackingInput, transferCreditsFromEnrollmentId: ID, onBehalfOf: String): RestrictedOfferPaymentIntent!
+  setupOfferPaymentIntent(offerPaymentIntentId: ID!, startDate: DateTime!, priceId: ID): RestrictedOfferPaymentIntent!
+  updateOfferPaymentIntentOnBehalfOf(where: ID!, onBehalfOf: String): RestrictedOfferPaymentIntent!
   setupOfferPurchase(offerPaymentIntentId: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completeOfferPurchase(offerPaymentIntentId: ID!, paymentIntentId: String!): Enrollment!
-  setupFutureOfferStart(offerPaymentIntentId: ID!): Enrollment!
+  completeOfferPurchase(offerPaymentIntentId: ID!, paymentIntentId: String!): RestrictedEnrollment!
+  setupFutureOfferStart(offerPaymentIntentId: ID!): RestrictedEnrollment!
   createShopCategory(data: createShopCategoryInput!): ShopCategory!
   createShopItem(data: createShopItemInput!): ShopItem!
   updateShopCategory(where: ID!, data: updateShopCategoryInput!): ShopCategory!
@@ -530,48 +462,14 @@ type Mutation {
   voidInvoice(where: ID!): Invoice!
   createEInvoiceOnboardingURL(businessInfoId: ID!): EInvoiceOnboardingURLCreationResult!
   updateEInvoiceStatus(where: ID!, data: UpdateEInvoiceStatusInput!): EInvoice!
-  createCreator(data: CreateCreatorInput!): Creator!
-  updateCreator(where: ID!, data: UpdateCreatorInput!): Creator!
-  createCreatorIntroVideo(where: ID!): VideoWithUploadLink!
-  deleteCreator(where: ID!): Boolean!
-  addPartner(where: ID!, partnerId: ID!): Creator!
-  removePartner(where: ID!, partnerId: ID!): Creator!
   signup(data: UserRegisterInput!): UserWithAccessToken!
   setupSocialSignup(authProvider: SocialAuthProvider!, authToken: String!, userFirstname: String, userLastname: String): User!
   confirmSocialSignup(data: ConfirmSocialSignupInput!): UserWithAccessToken!
   confirmSocialSignupNative(data: ConfirmSocialSignupInput!): UserWithAccessToken!
   refreshAdminToken: AccessToken!
-  refreshCreatorToken: AccessToken!
   refreshPeppyToken: AccessToken!
-  refreshTeamToken: AccessToken!
   logoutAdmin: Boolean!
-  logoutCreator: Boolean!
   logoutPeppy: Boolean!
-  logoutTeam: Boolean!
-  updatePasswordCreator(currentPassword: String!, newPassword: String!): Boolean!
-  createLesson(data: CreateLessonInput!): Lesson!
-  updateLesson(where: ID!, data: UpdateLessonInput!): Lesson!
-  createPlanLesson(planId: ID!, data: CreatePlanLessonInput!): PlanLesson!
-  decrementPlanLessonsDay(data: DecrementPlanLessonsDayInput!): Boolean!
-  completeLesson(where: ID!, data: CompleteLessonInput!): Boolean!
-  createLessonReaction(where: ID!, type: ReactionType!): Reaction!
-  deleteLessonReaction(where: ID!): Boolean!
-  updatePlanLessonsOrder(orderedIds: [ID!]!): [Lesson!]
-  addPlanLesson(planId: ID!): Lesson!
-  deletePlanLesson(planId: ID!, lessonId: ID!): Boolean!
-  createPlan(data: CreatePlanInput!): Plan!
-  updateDraftPlan(where: ID!, data: UpdateDraftPlanInput!): Plan!
-  updatePlanState(where: ID!, state: ContentState!): Plan!
-  setupPlanPurchase(where: ID!, data: SetupPlanPaymentInput!): PaymentSetup!
-  setupPlanSubscription(where: ID!, data: SetupPlanPaymentInput!): PaymentSetup!
-  completePlanPurchase(where: ID!, paymentIntentId: String!): PlanPurchase!
-  completePlanSubscription(where: ID!, paymentIntentId: String!): PlanSubscription!
-  setupPlanSubscriptionPaymentRetry(where: ID!, data: SetupPaymentInput!): PaymentSetup!
-  completePlanSubscriptionPaymentRetry(where: ID!, paymentIntentId: String!): PlanSubscription!
-  resetPlanPurchaseProgress(where: ID!): PlanPurchase!
-  updatePlanPrices(where: ID!, prices: [CreatePriceInput!]!): Plan!
-  endPlanSubscription(where: ID!): PlanSubscription!
-  createVideo(data: CreateVideoInput!): VideoWithUploadLink!
   createBalanceOperation(where: ID!, data: CreateBalanceOperationInput): BalanceOperation!
   createUserBalanceOperation(userId: ID!, currency: Currency!, data: CreateUserBalanceOperationInput!): BalanceOperation!
   bankChequeOperations(where: ID!, operationIds: [ID!]!): BalanceOperation!
@@ -580,20 +478,15 @@ type Mutation {
   deleteBalanceOperation(where: ID!): Boolean!
   updateBalanceOperation(where: ID!, data: UpdateBalanceOperationInput): BalanceOperation!
   recalculateUserBalanceOperationsChain(userId: ID!, currency: Currency!, balanceType: BalanceType!): Boolean!
-  createCoupon(data: CreateCouponInput!): Coupon!
   createPromotionCode(data: CreatePromotionCodeInput!): PromotionCode!
   deactivateCoupon(where: ID!, planId: ID): Coupon!
   createPromotionCodeGroup(where: ID, data: CreatePromotionCodeGroupInput!): PromotionCodeGroup!
   deactivatePromotionCodeGroup(where: ID!): Boolean!
   generateBoxPlatformFeesPromotionCode(where: ID!): PromotionCode!
-  createCreatorBusiness(where: ID!, data: CreateCreatorBusinessInput!): BusinessInfo!
   createBusinessPartner(where: ID!, data: CreateBusinessPartnerInput!): BusinessPartner!
   updateBusinessPartner(where: ID!, data: UpdateBusinessPartnerInput!): BusinessPartner!
-  updateBusinessInfo(where: ID!, data: BusinessInfoInput!): BusinessInfo!
   updateBankAccount(where: ID!, bankAccountTokenId: String!): BankAccount!
-  generateCreatorStripeCustomAccountPortalLink(creatorId: ID!, accountTokenId: String): String!
-  createFeedback(data: CreateFeedbackInput!): Feedback!
-  createFeedbackForBox(data: CreateFeedbackForBoxInput!): Feedback!
+  createFeedbackForBox(data: CreateFeedbackForBoxInput!): RestrictedFeedback!
   createFeedbackResponse(where: ID!, comment: String!): Feedback!
   updateFeedbackResponse(where: ID!, comment: String!): Feedback!
   createProspect(data: CreateProspectInput!): Prospect!
@@ -601,42 +494,21 @@ type Mutation {
   deleteProspect(where: ID!): Boolean!
   setProspectAsConverted(where: ID!, conversionDate: DateTime!, toUserId: ID): Prospect!
   setProspectState(where: ID!, state: ProspectState!): Prospect!
-  createChannel: Channel!
-  createChannelVideo(title: String!, videoId: ID!): ChannelVideo!
-  updateChannelVideo(where: ID!, data: UpdateChannelVideoInput!): ChannelVideo!
-  deleteChannelVideo(where: ID!): Boolean!
-  updateChannelVideoVisibility(where: ID!, visibility: Visibility!): ChannelVideo!
-  createChannelPlaylist(name: String!): ChannelPlaylist!
-  updateChannelPlaylist(where: ID!, data: UpdateChannelPlaylistInput!): ChannelPlaylist!
-  addChannelVideosToPlaylist(channelVideoIds: [ID!]!, channelPlaylistId: ID!): Boolean!
-  removeChannelVideoFromPlaylist(channelVideoId: ID!, channelPlaylistId: ID!): Boolean!
-  updateChannelVideoPlaylistPosition(position: Int!, channelVideoId: ID!, channelPlaylistId: ID!): Boolean!
   createBoxOfferContract(data: CreateContractInput!): Contract!
   updateBoxOfferContract(where: ID!, data: UpdateContractInput!): Contract!
   createDropin(where: ID!, prospectId: ID, data: CreateDropinInput, utmSource: UTMSource): Slot!
   removeDropin(where: ID!): Boolean!
   setupDropinPurchase(slotId: ID!, promotionCodeId: ID, skipPlatformFees: Boolean, fromQuickSell: Boolean, fromFitMarket: Boolean, isTrial: Boolean, formSubmissionFields: [SubmitFormFieldInput!], utmTracking: UTMTrackingInput, data: SetupPaymentInput!): PaymentSetup!
-  completeDropinPurchase(slotId: ID!, paymentIntentId: String!): Dropin!
-  bookFreeDropinWithCode(slotId: ID!, promotionCodeId: ID, isTrial: Boolean, fromQuickSell: Boolean, fromFitMarket: Boolean, fromSEO: Boolean, formSubmissionFields: [SubmitFormFieldInput!], utmTracking: UTMTrackingInput): Dropin!
+  completeDropinPurchase(slotId: ID!, paymentIntentId: String!): RestrictedDropin!
+  bookFreeDropinWithCode(slotId: ID!, promotionCodeId: ID, isTrial: Boolean, fromQuickSell: Boolean, fromFitMarket: Boolean, fromSEO: Boolean, formSubmissionFields: [SubmitFormFieldInput!], utmTracking: UTMTrackingInput): RestrictedDropin!
   deleteDropin(where: ID!): Boolean!
-  makeDropinRequestForGym(input: MakeDropinRequestForGymInput!): DropinRequest!
+  makeDropinRequestForGym(input: MakeDropinRequestForGymInput!): RestrictedDropinRequest!
   updateDropinRequestForAdmin(where: ID!, input: UpdateDropinRequestInput!): DropinRequest!
-  cancelDropinRequest(where: ID!): DropinRequest!
-  confirmDropinRequest(where: ID!): DropinRequest!
-  createComment(where: ID, parentId: ID, text: String!): Comment!
-  updateComment(where: ID!, text: String!): Comment!
-  deleteComment(where: ID!): Boolean!
-  updateContent(where: ID!, data: UpdateContentInput!): RestrictedContent!
-  updateContentState(where: ID!, state: ContentState!): RestrictedContent!
-  createBlogPost(title: String!): BlogPost!
-  updateBlogPost(where: ID!, data: UpdateBlogPostInput!): BlogPost!
-  updateBlogPostState(where: ID!, state: ContentState!): BlogPost!
+  cancelDropinRequest(where: ID!): RestrictedDropinRequest!
+  confirmDropinRequest(where: ID!): RestrictedDropinRequest!
   createDeal(type: DealType!): Deal!
   updateDeal(where: ID!, data: UpdateDealInput!): Deal!
   contactDealBrand(where: ID!, data: ContactDealBrandInput!): Boolean!
-  createVodSubscription(data: CreateVodSubscriptionInput!): VodSubscription!
-  setupVodSubscriptionRetryPayment(where: ID!): PaymentSetup!
-  cancelVodSubscription(where: ID!): VodSubscription!
   createTodo(data: CreateTodoInput!): Todo!
   createRecurrentTodo(data: CreateRecurrentTodoInput!): RecurrentTodo!
   updateTodo(where: ID!, data: UpdateTodoInput!): Todo!
@@ -678,7 +550,7 @@ type Mutation {
   sendMemberCommunication(data: SendMemberCommunicationInput!): SendMemberCommunicationPayload!
   createForm(data: CreateFormInput!): Form!
   updateForm(id: ID!, data: UpdateFormInput!): Form!
-  submitForm(id: ID!, data: SubmitFormInput!): FormSubmission!
+  submitForm(id: ID!, data: SubmitFormInput!): RestrictedFormSubmission!
   toggleFormActivity(formId: ID!): Form!
   createPrice(offerId: ID!, data: CreatePriceInput!): Price!
   updatePrice(where: ID!, data: UpdatePriceInput!): Price!
@@ -737,12 +609,6 @@ input AddCardInput {
   setupIntentId: String!
   firstname: String
   lastname: String
-}
-
-input AddEmployeeVodSubscriptionInput {
-  firstname: String!
-  lastname: String!
-  email: String!
 }
 
 input AddUserInput {
@@ -1043,12 +909,6 @@ type Aggregate {
   sum: Int
 }
 
-enum AverageLessonDuration {
-  LESS_THAN_15
-  BETWEEN_15_30
-  MORE_THAN_30
-}
-
 type BalanceOperation {
   id: ID!
   invoice: Invoice
@@ -1119,30 +979,6 @@ type BasketItem {
   quantity: Int!
   item: ShopItem!
   sellingPrice: Float!
-}
-
-type BlogPost {
-  id: ID!
-  state: ContentState!
-  title: String!
-  titleSlug: String!
-  content: String
-  metaDescription: String
-  thumbnailUrl: String
-  timeToReadInMinutes: Int
-  updatedAt: DateTime
-  createdAt: DateTime
-}
-
-type BlogPostConnection {
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [BlogPostEdge!]
-}
-
-type BlogPostEdge {
-  node: BlogPost!
-  cursor: String!
 }
 
 enum BookingType {
@@ -1488,20 +1324,6 @@ type BusinessInfo {
   stripeConfigurationMetadata: JSON
 }
 
-input BusinessInfoInput {
-  businessName: String
-  legalEntityType: String
-  capital: Float
-  address: String
-  city: String
-  region: String
-  zipCode: String
-  siren: String
-  rcsNumber: String
-  tvaNumber: String
-  tokenId: String
-}
-
 type BusinessPartner {
   id: ID!
   firstname: String
@@ -1538,7 +1360,7 @@ type Campaign {
   publishDate: DateTime
   stats: CampaignStats
   invoice: Invoice
-  box: RestrictedBox
+  box: Box
   template: Template
   updatedAt: DateTime
   createdAt: DateTime
@@ -1702,152 +1524,6 @@ type CardSetup {
   paymentMethodId: String
 }
 
-type Channel {
-  id: ID!
-  creator: Creator!
-  content: Content!
-  videoCount: Int!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type ChannelConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [ChannelEdge!]
-}
-
-type ChannelEdge {
-  node: Channel!
-  cursor: String!
-}
-
-type ChannelPlaylist {
-  id: ID!
-  name: String!
-  nameSlug: String!
-  description: String
-  visibility: Visibility!
-  thumbnailUrl: String
-  videoCount: Int!
-  channel: Channel
-  tags: [Tag!]!
-}
-
-type ChannelPlaylistConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [ChannelPlaylistEdge!]
-}
-
-type ChannelPlaylistEdge {
-  node: ChannelPlaylist!
-  cursor: String!
-}
-
-enum ChannelPrice {
-  NO_COMMITMENT
-  COMMITMENT_3_MONTHS
-  COMMITMENT_6_MONTHS
-}
-
-type ChannelSubscription {
-  id: ID!
-  price: ChannelPrice!
-  channel: RestrictedChannel!
-  debitDay: Int!
-  user: User!
-  startDate: DateTime!
-  terminationDate: DateTime
-  commitmentEndDate: DateTime
-  lastPaymentDate: DateTime
-  trialPeriodEndDate: DateTime
-  status: ChannelSubscriptionStatus!
-  unpaidSince: DateTime
-  unpaidErrorCode: String
-  unpaidAmount: Int
-  stripeId: String
-  feedback: Feedback
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-enum ChannelSubscriptionStatus {
-  ONGOING
-  UNPAID
-  CANCELING
-  CANCELED
-}
-
-type ChannelVideo {
-  id: ID!
-  title: String!
-  titleSlug: String!
-  description: String
-  video: Video!
-  visibility: Visibility!
-  publishDate: DateTime
-  thumbnailUrl: String
-  isFree: Boolean!
-  playlists: [ChannelVideosOnPlaylists!]!
-  parts: [ChannelVideoPart!]!
-  tags: [Tag!]!
-  type: ChannelVideoType!
-  channel: Channel!
-  likeCount: Int!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type ChannelVideoConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [ChannelVideoEdge!]
-}
-
-type ChannelVideoEdge {
-  node: ChannelVideo!
-  cursor: String!
-}
-
-type ChannelVideoPart {
-  id: ID!
-  name: String!
-  duration: Int!
-  durationUnit: ChannelVideoPartDurationUnit!
-  description: String!
-  position: Int
-  timestamp: Int
-}
-
-enum ChannelVideoPartDurationUnit {
-  MINUTE
-  ROUND
-}
-
-type ChannelVideoReaction {
-  channelVideo: ChannelVideo!
-  user: User!
-  reaction: Reaction!
-  createdAt: DateTime!
-}
-
-enum ChannelVideoType {
-  MISCELLANEOUS
-  WORKOUT
-  NUTRITION
-}
-
-type ChannelVideosOnPlaylists {
-  position: Int!
-  channelVideo: ChannelVideo!
-  playlist: ChannelPlaylist!
-  assignedAt: DateTime!
-}
-
 type Charge {
   id: ID!
   amount: Int!
@@ -1894,7 +1570,6 @@ type Comment {
   author: User
   children: [Comment!]!
   parent: Comment
-  lesson: Lesson
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -1909,13 +1584,6 @@ type CommentConnection {
 type CommentEdge {
   node: Comment!
   cursor: String!
-}
-
-input CompleteLessonInput {
-  rating: Int
-  comment: String
-  feeling: FeelingType
-  planLessonId: ID
 }
 
 input CompleteTodoInput {
@@ -1971,63 +1639,7 @@ input ContactInfoInput {
 
 type Content {
   id: ID!
-  state: ContentState!
-  name: String!
-  nameSlug: String!
-  difficulty: Difficulty
-  tags: [Tag!]
-  description: String
-  thumbnailUrl: String
-  wideSplashUrl: String
-  titleLogoUrl: String
-  wideSplashDescription: String
-  introVideo: Video
-  participants: [Creator!]
-  categories: [ContentCategory!]!
-  duration: Int
-  durationUnit: TimeUnit
-  equipmentLevel: EquipmentLevel
-  equipments: [ContentEquipment!]!
-  averageRating: Float
-  ratingCount: Int!
-  publishDate: DateTime
-  prices: [Price!]
-  videoUploadLink: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type ContentCategory {
-  id: String!
-  name: String!
-  nameSlug: String!
-  thumbnailUrl: String
-}
-
-type ContentEquipment {
-  equipment: Equipment!
-  quantity: Int!
-}
-
-input ContentInput {
-  name: String!
-  difficulty: Difficulty!
-  description: String
-  participants: [ID!]!
-  state: ContentState!
-  tags: [TagInput!]
-  duration: Int!
-  durationUnit: TimeUnit!
-  equipmentLevel: EquipmentLevel!
-  prices: [CreatePriceInput!]!
-  introVideoId: ID!
-  thumbnail: Upload
-}
-
-enum ContentState {
-  DRAFT
-  PUBLISHED
-  HIDDEN
+  name: String
 }
 
 type Contract {
@@ -2133,48 +1745,12 @@ input CreateCampaignInput {
   metadata: JSON
 }
 
-input CreateChannelVideoPartInput {
-  name: String!
-  duration: Int!
-  durationUnit: ChannelVideoPartDurationUnit!
-  position: Int!
-  description: String!
-}
-
 input CreateContractInput {
   boxId: ID!
   name: String!
   file: Upload!
   withRenewal: Boolean!
   renewalType: RenewalType
-}
-
-input CreateCouponInput {
-  name: String!
-  planId: ID!
-  amountOff: Int
-  percentOff: Float
-  expirationDate: DateTime
-  maxRedemption: Int
-}
-
-input CreateCreatorAdminUser {
-  email: String!
-  firstname: String!
-  lastname: String!
-}
-
-input CreateCreatorBusinessInput {
-  partners: [CreateBusinessPartnerInput!]!
-  info: BusinessInfoInput!
-  bankAccountTokenId: String!
-}
-
-input CreateCreatorInput {
-  adminId: ID
-  userData: CreateCreatorAdminUser
-  displayName: String!
-  platformFeePercentage: Float!
 }
 
 input CreateDiscountInput {
@@ -2230,13 +1806,6 @@ input CreateFeedbackForBoxInput {
   comment: String
 }
 
-input CreateFeedbackInput {
-  planPurchaseId: ID
-  planSubscriptionId: ID
-  comment: String
-  rating: Int
-}
-
 input CreateFormInput {
   name: String!
   boxId: ID!
@@ -2270,21 +1839,6 @@ input CreateInvoiceLineInput {
   type: InvoiceLineType!
   unitAmount: Int!
   taxRate: Float!
-}
-
-input CreateLessonInput {
-  creatorId: ID!
-  content: ContentInput!
-  parts: [CreateLessonPartInput!]!
-  free: Boolean!
-}
-
-input CreateLessonPartInput {
-  name: String!
-  duration: Int!
-  durationUnit: LessonPartDurationUnit!
-  position: Int!
-  description: String!
 }
 
 input CreateMembershipInput {
@@ -2355,20 +1909,6 @@ input CreatePerformanceForRangeInput {
 input CreatePerformanceInput {
   exerciseId: ID!
   valuesForRange: [ValueForRange!]!
-}
-
-input CreatePlanInput {
-  creatorId: String!
-  name: String!
-  lessonCount: Int!
-}
-
-input CreatePlanLessonInput {
-  lessonId: ID!
-  day: Int!
-  week: Int
-  weekOfYear: Int
-  year: Int
 }
 
 input CreatePriceInput {
@@ -2557,27 +2097,6 @@ input CreateUserMembershipInput {
   bic: String
 }
 
-input CreateVideoInput {
-  creatorId: ID!
-  title: String!
-  description: String
-  isPublic: Boolean!
-}
-
-input CreateVodBusinessSubscriptionInput {
-  adminFirstname: String!
-  adminLastname: String!
-  adminEmail: String!
-  businessName: String!
-  thumbnail: Upload!
-  referralCreatorId: ID
-}
-
-input CreateVodSubscriptionInput {
-  promotionCodeId: ID
-  cardId: ID
-}
-
 input CreateWeekSlotsInput {
   mondayDate: DateTime!
   isPublished: Boolean
@@ -2613,58 +2132,8 @@ input CreateWorkoutType {
 
 type Creator {
   id: ID!
-  admin: User
-  partners: [Creator!]
-  displayName: String
-  displayNameSlug: String
-  aboutParagraph: String
-  socialNetworkLinks: SocialNetworkLinks
   profilePictureUrl: String
-  wallPaperUrl: String
-  introVideo: Video
-  programCount: Int
-  membershipCount: Int
-  platformFeePercentage: Float
-  tags: [Tag!]
-  businessInfo: BusinessInfo
-  channel: Channel
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type CreatorConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [CreatorEdge!]
-}
-
-type CreatorDiscoveries {
-  items: [RestrictedCreator!]!
-  hasMore: Boolean!
-  totalCount: Int!
-}
-
-type CreatorEdge {
-  node: Creator!
-  cursor: String!
-}
-
-type CreatorShopDiscoveries {
-  programs: PlanDiscoveries!
-  memberships: PlanDiscoveries!
-}
-
-type CreatorWithAccessibleAccounts {
-  creator: Creator!
-  accessibleAccounts: [Creator!]!
-}
-
-type CreatorWithTokenAndAccessibleAccounts {
-  creator: Creator!
-  accessibleAccounts: [Creator!]!
-  accessToken: String!
-  expiresIn: Int!
+  displayName: String
 }
 
 enum CreditRechargeMode {
@@ -2746,23 +2215,9 @@ enum DebitOption {
   OTHER
 }
 
-input DecrementPlanLessonsDayInput {
-  planId: ID!
-  fromDay: Int!
-  weekOfYear: Int!
-  year: Int!
-}
-
 enum DeprecatedPaymentType {
   AUTO
   MANUAL
-}
-
-enum Difficulty {
-  ALL
-  BEGINNER
-  MEDIUM
-  EXPERT
 }
 
 type Discount {
@@ -2791,13 +2246,6 @@ type DiscountClient {
   value: Float!
   start: DateTime!
   end: DateTime!
-}
-
-type Discoveries {
-  creators: CreatorDiscoveries
-  programs: PlanDiscoveries
-  memberships: PlanDiscoveries
-  lessons: LessonDiscoveries
 }
 
 input DisponibilityInput {
@@ -2853,8 +2301,8 @@ type DropinRequest {
   id: ID!
   status: DropinRequestStatus!
   metadata: JSON
-  box: RestrictedBox!
-  user: RestrictedUser!
+  box: Box!
+  user: User!
   createdAt: DateTime!
   updatedAt: DateTime!
   confirmedStartDate: DateTime
@@ -3164,35 +2612,6 @@ input EntriesInput {
   maxPerBillingCycle: Int
 }
 
-type Equipment {
-  id: ID!
-  name: String!
-  nameSlug: String!
-}
-
-type EquipmentConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [EquipmentEdge!]
-}
-
-type EquipmentEdge {
-  node: Equipment!
-  cursor: String!
-}
-
-input EquipmentInput {
-  id: ID!
-  quantity: Int!
-}
-
-enum EquipmentLevel {
-  NO_EQUIPMENT
-  HOME
-  GYM
-}
-
 type Exercise {
   id: ID!
   name: String!
@@ -3338,8 +2757,8 @@ enum FeaturePromotionStatus {
 
 type FeedPost {
   id: ID!
-  box: Box!
-  author: User!
+  box: RestrictedBox!
+  author: RestrictedUser!
   content: String!
   reactions: [FeedPostReactionSummary!]!
   createdAt: DateTime!
@@ -3363,7 +2782,7 @@ type FeedPostReaction {
   emoji: String!
   createdAt: DateTime!
   post: FeedPost!
-  user: User!
+  user: RestrictedUser!
 }
 
 type FeedPostReactionConnection {
@@ -3393,11 +2812,8 @@ type Feedback {
   rating: Rating
   comment: Comment
   author: User
-  box: RestrictedBox
-  planPurchase: PlanPurchase
-  planSubscription: PlanSubscription
+  box: Box
   response: Comment
-  lesson: Lesson
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -3538,7 +2954,7 @@ type Form {
   submissionEmail: String
   shouldCreateProspect: Boolean!
   isActive: Boolean!
-  box: RestrictedBox!
+  box: Box!
   submissions: [FormSubmission!]
   createdAt: DateTime!
   updatedAt: DateTime!
@@ -3648,17 +3064,6 @@ type FormSubmissionFieldCountByOption {
 type FormSubmissionFieldEdge {
   node: FormSubmissionField!
   cursor: String!
-}
-
-input GetChannelVideosInput {
-  channelId: ID
-  playlistId: ID
-  free: Boolean
-  search: String
-}
-
-input GetDiscoveriesInput {
-  search: String
 }
 
 input GetDropinsInput {
@@ -3864,129 +3269,11 @@ scalar JSON
 
 type Lesson {
   id: ID!
-  content: Content!
-  parts: [LessonPart!]
+  content: Content
+  creator: Creator
   free: Boolean!
   likeCount: Int
-  creator: Creator!
   position: Int
-  plan: RestrictedPlan
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type LessonConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [LessonEdge!]
-}
-
-type LessonDiscoveries {
-  items: [Lesson!]!
-  hasMore: Boolean!
-  totalCount: Int!
-}
-
-type LessonEdge {
-  node: Lesson!
-  cursor: String!
-}
-
-input LessonFiltersInput {
-  creatorId: ID
-  categoryId: ID
-  averageDuration: AverageLessonDuration
-  difficulty: Difficulty
-  free: Boolean
-  search: String
-  orderBy: LessonOrderByInput
-}
-
-enum LessonOrderByInput {
-  createdAt_DESC
-  createdAt_ASC
-}
-
-type LessonPart {
-  id: ID!
-  name: String!
-  duration: Int!
-  durationUnit: LessonPartDurationUnit!
-  description: String!
-  position: Int
-}
-
-enum LessonPartDurationUnit {
-  MINUTE
-  ROUND
-}
-
-type LockedContent {
-  id: ID!
-  state: ContentState!
-  name: String!
-  nameSlug: String!
-  difficulty: Difficulty
-  tags: [Tag!]
-  description: String
-  thumbnailUrl: String
-  wideSplashUrl: String
-  titleLogoUrl: String
-  wideSplashDescription: String
-  participants: [RestrictedCreator!]
-  duration: Int
-  durationUnit: TimeUnit
-  equipmentLevel: EquipmentLevel
-  averageRating: Float
-  ratingCount: Int!
-  publishDate: DateTime
-  prices: [Price!]
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type LockedLesson {
-  id: ID!
-  content: LockedContent!
-  free: Boolean!
-  creator: RestrictedCreator!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type LockedPlanLesson {
-  id: ID!
-  lesson: LockedLesson!
-  plan: Plan!
-  day: Int!
-  week: Int
-  weekOfYear: Int
-  year: Int
-}
-
-type LockedPlanLessonConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [LockedPlanLessonEdge!]
-}
-
-type LockedPlanLessonEdge {
-  node: LockedPlanLesson!
-  cursor: String!
-}
-
-type LockedVideo {
-  id: ID!
-  title: String!
-  titleSlug: String!
-  description: String
-  thumbnailUrl: String
-  state: VideoState!
-  creator: Creator!
-  durationInSeconds: Int
-  isPublic: Boolean!
   createdAt: DateTime!
   updatedAt: DateTime!
 }
@@ -4695,156 +3982,6 @@ enum PhoneCallTaskStatus {
   CALL_BACK_LATER
 }
 
-type Plan {
-  id: ID!
-  content: Content!
-  frequency: Int
-  frequencyUnit: TimeUnit
-  demoLesson: Lesson
-  lessonCount: Int
-  type: PlanType!
-  category: PlanCategory!
-  coupon: Coupon
-  promotionCodes: [PromotionCode!]
-  creator: Creator!
-  lessons: [RestrictedLesson!]!
-  averageLessonDurationInSeconds: Int
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-enum PlanCategory {
-  WORKOUT
-  NUTRITION
-}
-
-type PlanConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [PlanEdge!]
-}
-
-type PlanDiscoveries {
-  items: [RestrictedPlan!]!
-  hasMore: Boolean!
-  totalCount: Int!
-}
-
-type PlanEdge {
-  node: Plan!
-  cursor: String!
-}
-
-input PlanFiltersInput {
-  creatorId: String
-  search: String
-  categoryId: ID
-  state: ContentState
-  type: PlanType
-  category: PlanCategory
-  difficulty: Difficulty
-  averageDuration: AverageLessonDuration
-}
-
-type PlanLesson {
-  id: ID!
-  lesson: Lesson!
-  plan: Plan!
-  day: Int!
-  week: Int
-  weekOfYear: Int
-  year: Int
-}
-
-type PlanLessonAndDoneMark {
-  id: ID!
-  lesson: Lesson!
-  plan: Plan!
-  day: Int!
-  week: Int
-  weekOfYear: Int
-  year: Int
-  doneDate: DateTime
-}
-
-type PlanLessonAndDoneMarkConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [PlanLessonAndDoneMarkEdge!]
-}
-
-type PlanLessonAndDoneMarkEdge {
-  node: PlanLessonAndDoneMark!
-  cursor: String!
-}
-
-type PlanLessonConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [PlanLessonEdge!]
-}
-
-type PlanLessonEdge {
-  node: PlanLesson!
-  cursor: String!
-}
-
-input PlanLessonFiltersInput {
-  planId: ID!
-  day: Int
-  week: Int
-  weeksOfYear: [Int!]
-  year: Int
-  desc: Boolean
-}
-
-type PlanPurchase {
-  id: ID!
-  user: User!
-  plan: Plan!
-  invoice: Invoice
-  lessonDoneCount: Int!
-  currentWeek: Int!
-  nextPlanLesson: PlanLesson
-  feedback: Feedback
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type PlanSubscription {
-  id: ID!
-  user: User!
-  plan: Plan!
-  status: PlanSubscriptionStatus!
-  lessonDoneCount: Int!
-  invoices: [Invoice!]!
-  startDate: DateTime!
-  commitmentEndDate: DateTime
-  discount: Discount
-  price: Price
-  unpaidSince: DateTime
-  unpaidErrorCode: String
-  feedback: Feedback
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-enum PlanSubscriptionStatus {
-  FUTURE
-  SUSPENDED
-  UNPAID
-  EXPIRED
-  ONGOING
-}
-
-enum PlanType {
-  PROGRAM
-  MEMBERSHIP
-}
-
 input Point {
   latitude: Float
   longitude: Float
@@ -4862,7 +3999,6 @@ type Price {
   intervalUnit: TimeUnit
   offerId: ID
   offer: Offer
-  enrollments: [Enrollment!]
   isActive: Boolean!
   showOnQuickSell: Boolean!
   creditsPerRecharge: Int
@@ -4884,7 +4020,6 @@ input ProgramWorkoutInput {
 type PromotionCode {
   id: ID!
   code: String!
-  plan: Plan!
   coupon: Coupon!
   updatedAt: DateTime!
   createdAt: DateTime!
@@ -4947,6 +4082,11 @@ type ProspectEdge {
   cursor: String!
 }
 
+enum ProspectOrderByInput {
+  createdAt_DESC
+  name_ASC
+}
+
 enum ProspectReservationType {
   DROPIN
   TRIAL
@@ -4969,9 +4109,24 @@ type QuickSellConfiguration {
   secondaryColor: String
   pixelMetaId: String
   trialCheckoutFormId: String
-  trialCheckoutForm: Form
+  trialCheckoutForm: QuickSellForm
   dropinCheckoutFormId: String
-  dropinCheckoutForm: Form
+  dropinCheckoutForm: QuickSellForm
+}
+
+type QuickSellForm {
+  id: ID!
+  name: String!
+  description: String
+  fields: [FormField!]
+  isNominative: Boolean!
+  isForMembers: Boolean!
+  returnUrl: String
+  submissionEmail: String
+  shouldCreateProspect: Boolean!
+  isActive: Boolean!
+  createdAt: DateTime!
+  updatedAt: DateTime!
 }
 
 enum QuickSellFormType {
@@ -4981,16 +4136,16 @@ enum QuickSellFormType {
 
 type Ranking {
   id: ID!
-  workout: Workout
-  slot: Slot
-  user: User!
+  workout: RestrictedWorkout
+  slot: SlotExtended
+  user: RestrictedUser!
   performance: Float
   date: DateTime
   difficulty: SessionDifficulty
-  lesson: Lesson
   feeling: FeelingType
   isOfficial: Boolean
   feedback: String
+  lesson: RestrictedLesson
 }
 
 type RankingConnection {
@@ -5152,45 +4307,6 @@ type RecurrentWeek {
   updatedAt: DateTime!
 }
 
-type Referral {
-  id: String!
-  parent: User!
-  child: User!
-  parentCreditAmount: Int
-  childCreditAmount: Int
-  parentStatus: ReferralStatus
-  childStatus: ReferralStatus
-  parentAvailabilityDate: DateTime
-  childAvailabilityDate: DateTime
-  parentCanceledDate: DateTime
-  childCanceledDate: DateTime
-  createdAt: DateTime
-  updatedAt: DateTime
-}
-
-type ReferralConnection {
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [ReferralEdge!]
-}
-
-type ReferralEdge {
-  node: Referral!
-  cursor: String!
-}
-
-input ReferralFilters {
-  statuses: [ReferralStatus!]
-}
-
-enum ReferralStatus {
-  CREDITED
-  WAITING_TRIAL_END
-  WAITING_FIRST_MONTHLY_PAYMENT
-  IDLE
-  CANCELED
-}
-
 input RefundInput {
   paymentMethod: PaymentMethod!
   amount: Int!
@@ -5220,10 +4336,9 @@ enum RenewalType {
 
 type Reservation {
   id: ID!
-  user: User!
-  slot: Slot!
+  user: RestrictedUser!
+  slot: SlotExtended
   status: ReservationStatus!
-  userEnrollment: Enrollment
   userEnrollmentId: String
   tag: ReservationTag
   waitlistPosition: Int
@@ -5241,6 +4356,32 @@ type ReservationConnection {
 
 type ReservationEdge {
   node: Reservation!
+  cursor: String!
+}
+
+type ReservationExtended {
+  id: ID!
+  user: User!
+  slot: Slot!
+  status: ReservationStatus!
+  userEnrollment: Enrollment
+  userEnrollmentId: String
+  tag: ReservationTag
+  waitlistPosition: Int
+  calendarEventId: String
+  onBehalfOf: String
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type ReservationExtendedConnection {
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [ReservationExtendedEdge!]
+}
+
+type ReservationExtendedEdge {
+  node: ReservationExtended!
   cursor: String!
 }
 
@@ -5287,6 +4428,13 @@ type RestrcitedBusinessInfo {
   createdAt: DateTime
 }
 
+type RestrictedAccessRights {
+  id: ID!
+  box: RestrictedBox!
+  slotTypes: [RestrictedSlotType!]!
+  slotTypeLimits: [RestrictedSlotTypeLimit!]!
+}
+
 type RestrictedBox {
   id: ID!
   name: String!
@@ -5313,9 +4461,10 @@ type RestrictedBox {
   showOnMap: Boolean!
   isFavorite: Boolean!
   parameters: RestrictedBoxParameters
-  defaultRecurrentWeek: RecurrentWeek
+  defaultRecurrentWeek: RestrictedRecurrentWeek
   businessInfo: RestrcitedBusinessInfo
-  quickSellConfiguration: QuickSellConfiguration
+  quickSellConfiguration: RestrictedQuickSellConfiguration
+  paymentInfo: RestrictedPaymentInfo
 }
 
 type RestrictedBoxConnection {
@@ -5334,144 +4483,69 @@ type RestrictedBoxParameters {
   areSlotReservationsVisibleToMembers: Boolean
 }
 
-type RestrictedChannel {
+type RestrictedBusinessInfo {
   id: ID!
-  creator: RestrictedCreator!
-  content: RestrictedContent!
-  videoCount: Int!
+  businessName: String
+  logo: String
+  legalEntityType: String
+  capital: Float
+  address: String
+  city: String
+  region: String
+  zipCode: String
+  countryCode: CountryCode
+  siren: String
+  rcsNumber: String
+  tvaNumber: String
+  box: RestrictedBox
+  creator: RestrictedCreator
+  type: BusinessType
+  preferredCurrency: Currency!
+  updatedAt: DateTime
+  createdAt: DateTime
+}
+
+type RestrictedCampaign {
+  id: ID!
+  box: RestrictedBox
+}
+
+type RestrictedComment {
+  id: ID!
+  content: String!
   createdAt: DateTime!
-  updatedAt: DateTime!
+  author: RestrictedUser
+  children: [RestrictedComment!]!
 }
 
-type RestrictedChannelConnection {
+type RestrictedCommentConnection {
   totalCount: Int
   pageInfo: PageInfo!
   aggregate: Aggregate!
-  edges: [RestrictedChannelEdge!]
+  edges: [RestrictedCommentEdge!]
 }
 
-type RestrictedChannelEdge {
-  node: RestrictedChannel!
+type RestrictedCommentEdge {
+  node: RestrictedComment!
   cursor: String!
-}
-
-type RestrictedChannelPlaylist {
-  id: ID!
-  name: String!
-  nameSlug: String!
-  thumbnailUrl: String
-  description: String
-  videoCount: Int!
-  visibility: Visibility!
-  channel: RestrictedChannel
-  tags: [Tag!]!
-}
-
-type RestrictedChannelPlaylistConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [RestrictedChannelPlaylistEdge!]
-}
-
-type RestrictedChannelPlaylistEdge {
-  node: RestrictedChannelPlaylist!
-  cursor: String!
-}
-
-type RestrictedChannelVideo {
-  id: ID!
-  title: String!
-  titleSlug: String!
-  description: String
-  video: RestrictedVideo!
-  publishDate: DateTime
-  isFree: Boolean!
-  thumbnailUrl: String
-  likeCount: Int!
-  channel: RestrictedChannel!
-  parts: [ChannelVideoPart!]!
-  isPublic: Boolean!
-  visibility: Visibility!
-  playlists: [RestrictedChannelVideosOnPlaylists!]!
-  tags: [Tag!]!
-  type: ChannelVideoType!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type RestrictedChannelVideoConnection {
-  totalCount: Int
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [RestrictedChannelVideoEdge!]
-}
-
-type RestrictedChannelVideoEdge {
-  node: RestrictedChannelVideo!
-  cursor: String!
-}
-
-type RestrictedChannelVideosOnPlaylists {
-  position: Int!
-  channelVideo: RestrictedChannelVideo!
-  playlist: RestrictedChannelPlaylist!
-  assignedAt: DateTime!
 }
 
 type RestrictedContent {
   id: ID!
-  state: ContentState!
+  name: String
+}
+
+type RestrictedContract {
+  id: ID!
   name: String!
-  nameSlug: String!
-  difficulty: Difficulty
-  tags: [Tag!]
-  description: String
-  thumbnailUrl: String
-  wideSplashUrl: String
-  titleLogoUrl: String
-  wideSplashDescription: String
-  introVideo: Video
-  categories: [ContentCategory!]!
-  equipments: [ContentEquipment!]!
-  participants: [RestrictedCreator!]
-  duration: Int
-  durationUnit: TimeUnit
-  equipmentLevel: EquipmentLevel
-  averageRating: Float
-  ratingCount: Int!
-  publishDate: DateTime
-  prices: [Price!]
-  videoUploadLink: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
+  url: String!
+  withRenewal: Boolean!
 }
 
 type RestrictedCreator {
   id: ID!
-  displayName: String
-  displayNameSlug: String
-  aboutParagraph: String
-  socialNetworkLinks: SocialNetworkLinks
-  wallPaperUrl: String
   profilePictureUrl: String
-  introVideo: Video
-  programCount: Int
-  membershipCount: Int
-  channel: Channel
-  tags: [Tag!]
-}
-
-type RestrictedCreatorConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [RestrictedCreatorEdge!]
-}
-
-type RestrictedCreatorEdge {
-  node: RestrictedCreator!
-  cursor: String!
+  displayName: String
 }
 
 type RestrictedDeal {
@@ -5505,114 +4579,439 @@ type RestrictedDropin {
   firstname: String!
   lastname: String!
   user: RestrictedUser
+  slot: SlotExtended
+  dropinRequestId: String
+  dropinRequest: RestrictedDropinRequest
   fromMap: Boolean!
   fromSEO: Boolean!
   fromQuickSell: Boolean!
+  fromFitMarket: Boolean!
   isTrial: Boolean
   createdAt: DateTime!
   updatedAt: DateTime!
 }
 
+type RestrictedDropinConnection {
+  totalCount: Int
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedDropinEdge!]
+}
+
+type RestrictedDropinEdge {
+  node: RestrictedDropin!
+  cursor: String!
+}
+
+type RestrictedDropinRequest {
+  id: ID!
+  status: DropinRequestStatus!
+  metadata: JSON
+  confirmedStartDate: DateTime
+  box: RestrictedBox!
+  user: RestrictedUser!
+}
+
+type RestrictedEnrollment {
+  id: ID!
+  offer: RestrictedOffer!
+  status: EnrollmentStatus!
+  startDate: DateTime!
+  endDate: DateTime
+  createdAt: DateTime
+  paymentMethod: PaymentMethod!
+  paymentType: PaymentTypeDeprecated
+  renewal: Boolean!
+  upfrontPayment: Boolean
+  debitDay: Int
+  customPrice: Float
+  specialPrice: SpecialPrice
+  counters: Counters!
+  creditBalance: Int
+  nextCreditRechargeDate: DateTime
+  onBehalfOf: String
+  contract: RestrictedContract
+  price: RestrictedPrice
+  unpaidInvoices: [RestrictedInvoice!]
+}
+
+type RestrictedEnrollmentConnection {
+  totalCount: Int
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedEnrollmentEdge!]
+}
+
+type RestrictedEnrollmentEdge {
+  node: RestrictedEnrollment!
+  cursor: String!
+}
+
+type RestrictedExtendedSanction {
+  id: ID!
+  penaltyName: String!
+  penaltyCategory: PenaltyCategory!
+  suspensionPeriod: Int
+  suspensionEndDate: DateTime
+  amount: Float
+  category: SanctionCategory!
+  enrollment: RestrictedEnrollment
+  status: ExtendedSanctionStatus!
+  updatedAt: DateTime!
+  createdAt: DateTime!
+}
+
+type RestrictedExtendedSanctionConnection {
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedExtendedSanctionEdge!]
+}
+
+type RestrictedExtendedSanctionEdge {
+  node: RestrictedExtendedSanction!
+  cursor: String!
+}
+
+type RestrictedFeedback {
+  id: ID!
+  rating: RestrictedRating
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  author: RestrictedUser
+  box: RestrictedBox
+  comment: RestrictedComment
+  response: RestrictedComment
+}
+
+type RestrictedFeedbackConnection {
+  totalCount: Int
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedFeedbackEdge!]
+}
+
+type RestrictedFeedbackEdge {
+  node: RestrictedFeedback!
+  cursor: String!
+}
+
+type RestrictedForm {
+  id: ID!
+  name: String!
+  description: String
+  isNominative: Boolean!
+  isForMembers: Boolean!
+  returnUrl: String
+  isActive: Boolean!
+  box: RestrictedBox!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  fields: [RestrictedFormField!]
+}
+
+type RestrictedFormField {
+  id: ID!
+  formId: ID!
+  type: FormFieldType!
+  label: String
+  description: String
+  rules: JSON
+  position: Int
+  options: [String!]
+}
+
+type RestrictedFormSubmission {
+  id: ID!
+  prospectId: ID
+  prospect: RestrictedProspect
+  contactId: ID
+  contact: Contact
+  userId: ID
+  user: RestrictedUser
+  formId: ID!
+  form: RestrictedForm!
+  fields: [RestrictedFormSubmissionField!]
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type RestrictedFormSubmissionField {
+  id: ID!
+  formSubmissionId: ID!
+  fieldId: ID
+  field: RestrictedFormField
+  fieldCopy: JSON
+  valueString: String
+  valueNumber: Float
+  valueDate: DateTime
+  valueBoolean: Boolean
+  valueJson: JSON
+  createdAt: DateTime!
+  updatedAt: DateTime!
+}
+
+type RestrictedInvoice {
+  id: ID!
+  debtor: RestrictedUser
+  creditor: RestrictedBusinessInfo
+  enrollment: RestrictedEnrollment
+  lines: [RestrictedInvoiceLine!]
+  status: InvoiceStatus!
+  paymentMethod: PaymentMethod!
+  dueDate: DateTime
+  paymentDate: DateTime
+  sepaExport: RestrictedSepaExport
+  description: String
+  discounts: [Discount!]
+  charges: [Charge!]
+  charge: Charge
+  subtotal: Int!
+  tax: Int!
+  total: Int!
+  platformFees: Int
+  currency: Currency!
+  amountRefunded: Int!
+  stripePaymentIntentId: String
+  refunds: [RestrictedInvoice!]!
+  voidedAt: DateTime
+  updatedAt: DateTime!
+  createdAt: DateTime!
+}
+
+type RestrictedInvoiceEdge {
+  node: RestrictedInvoice!
+  cursor: String!
+}
+
+type RestrictedInvoiceLine {
+  id: ID!
+  amount: Int!
+  description: String
+  discounts: [Discount!]
+  shopItem: ShopItem
+  quantity: Int!
+  enrollment: RestrictedEnrollment
+  type: InvoiceLineType!
+  unitAmount: Int!
+  taxRate: Float!
+  updatedAt: DateTime!
+  createdAt: DateTime!
+}
+
+type RestrictedInvoicesConnection {
+  total: Int!
+  pageInfo: PageInfo!
+  aggregate: InvoiceAggregate!
+  edges: [RestrictedInvoiceEdge!]
+}
+
+type RestrictedInvoicesExtendedConnection {
+  total: Int!
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedInvoiceEdge!]
+  boxes: [RestrictedInvoicesExtendedConnectionBoxes!]
+}
+
+type RestrictedInvoicesExtendedConnectionBoxes {
+  box: RestrictedBox!
+  totalDue: Int!
+}
+
 type RestrictedLesson {
   id: ID!
-  content: RestrictedContent!
-  parts: [LessonPart!]
-  free: Boolean!
-  creator: RestrictedCreator!
-  likeCount: Int
-  position: Int
-  plan: RestrictedPlan
-  createdAt: DateTime!
+  content: RestrictedContent
+  creator: RestrictedCreator
+}
+
+type RestrictedNotification {
+  id: ID!
+  user: RestrictedUser
+  box: RestrictedBox
+  title: String!
+  content: String!
+  hasBeenSeen: Boolean!
+  redirection: NotificationRedirection
+  type: NotificationType!
+  metadata: JSON
+  notificationTemplate: NotificationTemplate
+  campaign: RestrictedCampaign
   updatedAt: DateTime!
+  createdAt: DateTime!
 }
 
-type RestrictedLessonConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [RestrictedLessonEdge!]
-}
-
-type RestrictedLessonEdge {
-  node: RestrictedLesson!
+type RestrictedNotificationEdge {
+  node: RestrictedNotification!
   cursor: String!
 }
 
-type RestrictedPlan {
-  id: ID!
-  content: RestrictedContent!
-  frequency: Int
-  frequencyUnit: TimeUnit
-  demoLesson: Lesson
-  lessonCount: Int
-  type: PlanType!
-  category: PlanCategory!
-  coupon: Coupon
-  creator: RestrictedCreator!
-  lessons: [RestrictedLesson!]!
-  averageLessonDurationInSeconds: Int
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type RestrictedPlanConnection {
-  totalCount: Int!
+type RestrictedNotificationsConnection {
   pageInfo: PageInfo!
   aggregate: Aggregate!
-  edges: [RestrictedPlanEdge!]
+  edges: [RestrictedNotificationEdge!]
 }
 
-type RestrictedPlanEdge {
-  node: RestrictedPlan!
-  cursor: String!
-}
-
-type RestrictedPlanLesson {
-  id: ID!
-  lesson: RestrictedLesson!
-  plan: Plan!
-  day: Int!
-  week: Int
-  weekOfYear: Int
-  year: Int
-}
-
-type RestrictedReservation {
-  id: ID!
-  user: RestrictedUser!
-  status: ReservationStatus!
-  userEnrollmentId: String
-  tag: ReservationTag
-  waitlistPosition: Int
-  onBehalfOf: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type RestrictedSlot {
+type RestrictedOffer {
   id: ID!
   box: RestrictedBox!
-  slotType: RestrictedSlotType
-  workoutType: WorkoutType
-  alternativeTitle: String
+  type: OfferType!
+  title: String!
+  titleSlug: String
+  image: String
   description: String
-  coaches: [RestrictedUser!]!
-  reservation: [RestrictedReservation!]!
-  start: DateTime!
-  end: DateTime!
-  listSize: Int!
-  eventPrice: Int
-  fromMapListSize: Int
-  fromQuickSellListSize: Int
-  quickSellDropinLimit: Int
-  quickSellTrialLimit: Int
-  trialListSize: Int
-  showOnMap: Boolean!
+  duration: Int
+  durationUnit: TimeUnit
+  price: Float
+  registrationFees: Float!
+  currency: Currency!
+  entries: SetupEntry!
+  accessRights: [RestrictedAccessRights!]
   isActive: Boolean!
-  isPublished: Boolean!
-  dropin: [RestrictedDropin!]!
+  isInShop: Boolean!
+  isOnQuickSell: Boolean!
+  contract: RestrictedContract
+  upfrontPaymentPrice: Float
+  sellConditions: [RestrictedSellCondition!]
+  prices: [RestrictedPrice!]
+}
+
+type RestrictedOfferConnection {
+  pageInfo: PageInfo!
+  aggregate: Aggregate!
+  edges: [RestrictedOfferEdge!]
+}
+
+type RestrictedOfferEdge {
+  node: RestrictedOffer!
+  cursor: String!
+}
+
+type RestrictedOfferPaymentIntent {
+  id: ID!
+  expires: DateTime!
+  nextPaymentDate: DateTime
+  nextPaymentAmount: Int
+  dueAmount: Int
+  registrationFees: Int
+  startDate: DateTime
+  needDebitCard: Boolean
+  nextAction: OfferSetupNextAction
+  isProrate: Boolean
+  offer: RestrictedOffer!
+  user: RestrictedUser!
+  price: RestrictedPrice
+  createdAt: DateTime!
+  onBehalfOf: String
+}
+
+type RestrictedPaymentInfo {
+  debitOption: DebitOption!
+  defaultDebitDay: Int
+}
+
+type RestrictedPrice {
+  id: ID!
+  mode: PriceMode!
+  numberOfPayments: Int
+  amount: Int!
+  commitment: Int
+  commitmentUnit: TimeUnit
+  currency: Currency!
+  interval: Int
+  intervalUnit: TimeUnit
+  offerId: ID
+  isActive: Boolean!
+  showOnQuickSell: Boolean!
+  creditsPerRecharge: Int
+  creditRechargeMode: CreditRechargeMode
+}
+
+type RestrictedProspect {
+  id: ID!
+  firstname: String!
+  lastname: String!
+}
+
+type RestrictedQuickSellConfiguration {
+  id: ID!
+  logoUrl: String
+  primaryColor: String
+  secondaryColor: String
+  pixelMetaId: String
+  trialCheckoutFormId: String
+  trialCheckoutForm: RestrictedForm
+  dropinCheckoutFormId: String
+  dropinCheckoutForm: RestrictedForm
+}
+
+type RestrictedRating {
+  id: ID!
+  value: Float!
+  max: Int!
+  percent: Float!
+  author: RestrictedUser!
+  details: JSON
   createdAt: DateTime!
   updatedAt: DateTime!
+}
+
+type RestrictedRecurrentSlot {
+  id: ID!
+  type: WorkoutType
+  slotType: RestrictedSlotType!
+  alternativeTitle: String
+  weekday: Int!
+  listSize: Int!
+  fromMapListSize: Int
+  trialListSize: Int
+  showOnMap: Boolean!
+  showOnQuickSell: Boolean!
+  fromQuickSellListSize: Int
+  quickSellTrialLimit: Int
+  quickSellDropinLimit: Int
+  fromFitMarketListSize: Int
+  showOnFitMarket: Boolean
+  startHour: String!
+  endHour: String!
+  coaches: [RestrictedUser!]!
+  createdAt: DateTime!
+  updatedAt: DateTime!
+  recurrentWeekId: ID
+}
+
+type RestrictedRecurrentWeek {
+  id: ID!
+  name: String!
+}
+
+type RestrictedSellCondition {
+  id: ID!
+  type: SellConditionType!
+  currentValue: Float
+  maxValue: Float
+  minValue: Float
+  maxDate: DateTime
+  minDate: DateTime
+  offerStartDate: DateTime
+  bindedOffer: RestrictedOffer
+}
+
+type RestrictedSepaExport {
+  id: ID!
+  total: Float
+  transactionCount: Int
+  closingDate: DateTime!
+  isResolved: Boolean!
+  createdAt: DateTime!
+}
+
+type RestrictedShopCategory {
+  id: ID!
+  name: String!
+  image: String
+  tva: Float
+  isActive: Boolean!
+  box: RestrictedBox
 }
 
 type RestrictedSlotConnection {
@@ -5622,37 +5021,8 @@ type RestrictedSlotConnection {
 }
 
 type RestrictedSlotEdge {
-  node: RestrictedSlotExtended!
+  node: SlotExtended!
   cursor: String!
-}
-
-type RestrictedSlotExtended {
-  id: ID!
-  box: RestrictedBox!
-  slotType: RestrictedSlotType
-  workoutType: WorkoutType
-  alternativeTitle: String
-  description: String
-  coaches: [RestrictedUser!]!
-  reservation: [RestrictedReservation!]!
-  numberOfReservation: Int!
-  numberOfWaiting: Int!
-  start: DateTime!
-  end: DateTime!
-  listSize: Int!
-  eventPrice: Int
-  fromMapListSize: Int
-  fromQuickSellListSize: Int
-  quickSellDropinLimit: Int
-  quickSellTrialLimit: Int
-  trialListSize: Int
-  showOnMap: Boolean!
-  isActive: Boolean!
-  isPublished: Boolean!
-  isEvent: Boolean!
-  dropin: [RestrictedDropin!]!
-  createdAt: DateTime!
-  updatedAt: DateTime!
 }
 
 type RestrictedSlotType {
@@ -5661,8 +5031,17 @@ type RestrictedSlotType {
   description: String
   color: String
   icon: String
+  boxId: ID
   multiplePrepaidCardReservationsAllowed: Boolean!
   creditCost: Int!
+  entries: SetupEntry
+}
+
+type RestrictedSlotTypeLimit {
+  id: ID!
+  slotTypeId: ID!
+  slotType: RestrictedSlotType!
+  entries: SetupEntry
 }
 
 type RestrictedUser {
@@ -5684,47 +5063,18 @@ type RestrictedUser {
   metadata: JSON
 }
 
-type RestrictedVideo {
-  id: ID!
-  url: String
-  title: String!
-  titleSlug: String!
-  description: String
-  thumbnailUrl: String
-  state: VideoState!
-  creator: RestrictedCreator!
-  durationInSeconds: Int
-  isPublic: Boolean!
-  visiblity: Visibility!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type RestrictedVideoConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [RestrictedVideoEdge!]
-}
-
-type RestrictedVideoEdge {
-  node: RestrictedVideo!
-  cursor: String!
-}
-
 type RestrictedWorkout {
   id: ID!
   name: String!
   slug: String!
-  box: Box
+  box: RestrictedBox
   advice: String
   category: WorkoutCategory
   type: WorkoutType
-  slotType: SlotType
+  slotType: RestrictedSlotType
   performanceType: PerformanceType
   session: [Session!]!
   blocks: [RestrictedWorkoutBlock!]
-  ranking: [Ranking!]!
   wodDate: String
   isPublished: Boolean!
   createdAt: DateTime!
@@ -5957,14 +5307,6 @@ input SetupPaymentInput {
   idempotencyKey: String
 }
 
-input SetupPlanPaymentInput {
-  promotionCodeId: ID
-  priceId: ID!
-  cardBrand: String!
-  cardCountry: String!
-  saveCard: Boolean
-}
-
 type ShopCategory {
   id: ID!
   name: String!
@@ -6022,7 +5364,7 @@ type Slot {
   alternativeTitle: String
   description: String
   coaches: [User!]!
-  reservation: [Reservation!]!
+  reservation: [ReservationExtended!]!
   start: DateTime!
   end: DateTime!
   listSize: Int!
@@ -6058,15 +5400,15 @@ type SlotEdge {
 
 type SlotExtended {
   id: ID!
-  box: Box!
-  workout: Workout
+  box: RestrictedBox!
+  workout: RestrictedWorkout
   workoutType: WorkoutType
-  slotType: SlotType
+  slotType: RestrictedSlotType
   alternativeTitle: String
   description: String
-  coaches: [User!]!
+  coaches: [RestrictedUser!]!
   reservation: [Reservation!]!
-  dropin: [Dropin!]!
+  dropin: [RestrictedDropin!]!
   numberOfReservation: Int!
   numberOfWaiting: Int!
   start: DateTime!
@@ -6085,7 +5427,7 @@ type SlotExtended {
   isEvent: Boolean!
   createdAt: DateTime!
   updatedAt: DateTime!
-  recurrentSlot: RecurrentSlot
+  recurrentSlot: RestrictedRecurrentSlot
 }
 
 enum SlotOrderBy {
@@ -6177,23 +5519,6 @@ enum SocialAuthProvider {
   FACEBOOK
   GOOGLE
   APPLE
-}
-
-type SocialNetworkLinks {
-  id: ID!
-  facebook: String
-  instagram: String
-  youtube: String
-  strava: String
-  twitter: String
-}
-
-input SocialNetworkLinksInput {
-  facebook: String
-  instagram: String
-  youtube: String
-  strava: String
-  twitter: String
 }
 
 type SpecialPrice {
@@ -6358,31 +5683,6 @@ input SwitchEnrollmentInput {
   endDateOption: EnrollmentSwitchEndDateOption
 }
 
-type Tag {
-  id: ID!
-  name: String!
-  slug: String!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type TagConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [TagEdge!]
-}
-
-type TagEdge {
-  node: Tag!
-  cursor: String!
-}
-
-input TagInput {
-  id: ID
-  name: String
-}
-
 input TempAddCardInput {
   cardToken: String!
   firstname: String
@@ -6396,7 +5696,7 @@ type Template {
   content: String
   design: JSON
   type: TemplateType
-  box: RestrictedBox
+  box: Box
   hidden: Boolean
   updatedAt: DateTime
   createdAt: DateTime
@@ -6574,14 +5874,6 @@ input UpdateBlockInput {
   color: String
 }
 
-input UpdateBlogPostInput {
-  title: String
-  content: String
-  metaDescription: String
-  thumbnail: Upload
-  timeToReadInMinutes: Int
-}
-
 input UpdateBoxTeamMemberInput {
   firstname: String
   lastname: String
@@ -6630,49 +5922,11 @@ input UpdateCampaignInput {
   metadata: JSON
 }
 
-input UpdateChannelPlaylistInput {
-  name: String
-  description: String
-  visibility: Visibility
-  thumbnail: Upload
-  tags: [TagInput!]
-}
-
-input UpdateChannelVideoInput {
-  title: String
-  description: String
-  thumbnail: Upload
-  type: ChannelVideoType
-  isFree: Boolean
-  parts: [CreateChannelVideoPartInput!]
-  tags: [TagInput!]
-}
-
-input UpdateContentInput {
-  name: String
-  difficulty: Difficulty
-  description: String
-  tags: [TagInput!]
-  equipments: [EquipmentInput!]
-  categories: [ID!]
-  thumbnail: Upload
-  withCreateVideo: Boolean
-}
-
 input UpdateContractInput {
   name: String
   withRenewal: Boolean
   renewalType: RenewalType
   isActive: Boolean
-}
-
-input UpdateCreatorInput {
-  displayName: String
-  aboutParagraph: String
-  socialNetworkLinks: SocialNetworkLinksInput
-  wallPaper: Upload
-  profilePicture: Upload
-  tags: [TagInput!]
 }
 
 input UpdateDealInput {
@@ -6687,33 +5941,6 @@ input UpdateDealInput {
   brandDescription: String
   brandContactEmail: String
   isVisible: Boolean
-}
-
-input UpdateDraftContentInput {
-  name: String!
-  difficulty: Difficulty
-  description: String
-  participants: [ID!]
-  state: ContentState
-  introVideoId: ID
-  tags: [TagInput!]
-  duration: Int
-  durationUnit: TimeUnit
-  equipmentLevel: EquipmentLevel
-  prices: [CreatePriceInput!]
-  thumbnail: Upload
-}
-
-input UpdateDraftPlanInput {
-  creatorId: ID!
-  content: UpdateDraftContentInput!
-  frequency: Int
-  frequencyUnit: TimeUnit
-  demoLessonId: ID
-  type: PlanType!
-  lessonCount: Int
-  category: PlanCategory!
-  planLessons: [CreatePlanLessonInput!]
 }
 
 input UpdateDropinRequestInput {
@@ -6766,12 +5993,6 @@ input UpdateInvoiceInput {
   paymentDate: DateTime
   discounts: [ID!]
   isRefund: Boolean
-}
-
-input UpdateLessonInput {
-  content: ContentInput!
-  parts: [CreateLessonPartInput!]!
-  free: Boolean!
 }
 
 input UpdateMembershipInput {
@@ -7148,17 +6369,6 @@ type UserPaymentDetail {
   brand: String
 }
 
-type UserPlans {
-  programs: UserPrograms!
-  subscriptions: UserSubscriptions!
-}
-
-type UserPrograms {
-  items: [PlanPurchase!]!
-  hasMore: Boolean!
-  totalCount: Int!
-}
-
 type UserRanking {
   position: Int!
   ranking: Ranking!
@@ -7229,16 +6439,13 @@ type UserState {
   createdAt: DateTime
 }
 
-type UserSubscriptions {
-  items: [PlanSubscription!]!
-  hasMore: Boolean!
-  totalCount: Int!
-}
-
 input UserUpdateAdminInput {
   firstname: String
   lastname: String
   email: String
+  oldPassword: String
+  password: String
+  confirmPassword: String
   gender: UserGender
   phone: String
   birthdate: String
@@ -7297,22 +6504,17 @@ type UserWithAccessToken {
   expiresIn: Int!
 }
 
-type UserWithBoxes {
-  user: User!
-  boxes: [Box!]
-}
-
 type UserWithEnrollment {
   user: User!
   token: String
-  enrollments: [Enrollment!]
+  enrollments: [RestrictedEnrollment!]
   hasPendingReservations: Boolean
   hasEnrollments: Boolean!
 }
 
 type UserWithEnrollmentAndAccessToken {
   user: User!
-  enrollments: [Enrollment!]
+  enrollments: [RestrictedEnrollment!]
   hasPendingReservations: Boolean
   accessToken: String
   expiresIn: Int
@@ -7324,152 +6526,20 @@ type UserWithMembership {
   memberships: [Membership!]!
 }
 
+type UserWithRestrictedBoxes {
+  user: User!
+  boxes: [RestrictedBox!]
+}
+
 type UserWithToken {
   user: User!
   token: String!
-}
-
-type UserWithVodBusinessSubscriptions {
-  user: User!
-  vodBusinessSubscriptions: [VodBusinessSubscription!]!
-}
-
-type UserWithVodBusinessSubscriptionsAndAccessToken {
-  user: User!
-  vodBusinessSubscriptions: [VodBusinessSubscription!]!
-  accessToken: String
-  expiresIn: Int
 }
 
 input ValueForRange {
   range: Int
   value: Float!
   date: DateTime
-}
-
-type Video {
-  id: ID!
-  url: String
-  title: String!
-  titleSlug: String!
-  description: String
-  thumbnailUrl: String
-  state: VideoState!
-  creator: Creator!
-  durationInSeconds: Int
-  isPublic: Boolean!
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type VideoConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [VideoEdge!]
-}
-
-type VideoEdge {
-  node: Video!
-  cursor: String!
-}
-
-input VideoFiltersInput {
-  creatorId: ID
-  search: String
-}
-
-enum VideoState {
-  UPLOADING
-  TRANSCODING
-  AVAILABLE
-}
-
-type VideoWithUploadLink {
-  video: Video!
-  uploadLink: String!
-}
-
-enum Visibility {
-  HIDDEN
-  PUBLISHED
-  PROGRAMMED
-}
-
-type VodBusinessSubscription {
-  id: ID!
-  debitDay: Int
-  admin: User!
-  startDate: DateTime
-  terminationDate: DateTime
-  lastPaymentDate: DateTime
-  status: VodBusinessSubscriptionStatus!
-  unpaidSince: DateTime
-  unpaidErrorCode: String
-  unpaidAmount: Int
-  stripeSubId: String
-  stripeClientId: String
-  businessInfo: BusinessInfo
-  activeSubCount: Int!
-  referralCreator: Creator
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type VodBusinessSubscriptionConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [VodBusinessSubscriptionEdge!]
-}
-
-type VodBusinessSubscriptionEdge {
-  node: VodBusinessSubscription!
-  cursor: String!
-}
-
-enum VodBusinessSubscriptionStatus {
-  CALIBRATING
-  ONGOING
-  UNPAID
-  CANCELED
-  CANCELING
-}
-
-type VodSubscription {
-  id: ID!
-  debitDay: Int!
-  user: User!
-  startDate: DateTime!
-  terminationDate: DateTime
-  lastPaymentDate: DateTime
-  trialPeriodEndDate: DateTime
-  status: VodSubscriptionStatus!
-  unpaidSince: DateTime
-  unpaidErrorCode: String
-  unpaidAmount: Int
-  stripeId: String
-  createdAt: DateTime!
-  updatedAt: DateTime!
-}
-
-type VodSubscriptionConnection {
-  totalCount: Int!
-  pageInfo: PageInfo!
-  aggregate: Aggregate!
-  edges: [VodSubscriptionEdge!]
-}
-
-type VodSubscriptionEdge {
-  node: VodSubscription!
-  cursor: String!
-}
-
-enum VodSubscriptionStatus {
-  ONGOING
-  UNPAID
-  CANCELED
-  CANCELING
 }
 
 input WodSchedulingInput {
