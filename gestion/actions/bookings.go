@@ -20,6 +20,10 @@ var (
 	ErrAlreadyBooked  = refuse("Cette personne est déjà inscrite à ce cours")
 	ErrNoSubscription = refuse("Aucun abonnement valide pour ce cours : inscris-la de force ou ajoute une formule")
 	ErrClassFull      = refuse("Le cours est complet")
+
+	// What a member booking on their own reads instead of the front desk's wording...
+	ErrAlreadyBookedSelf  = refuse("Tu es déjà inscrit à ce cours")
+	ErrNoSubscriptionSelf = refuse("Tu n'as pas de formule valide pour ce cours : passe à l'accueil ou choisis une formule")
 )
 
 type BookOptions struct {
@@ -27,6 +31,13 @@ type BookOptions struct {
 	Force bool
 	// SelfService is a member booking on their own: the box's booking window applies too...
 	SelfService bool
+}
+
+func (o BookOptions) refusal(desk, self error) error {
+	if o.SelfService {
+		return self
+	}
+	return desk
 }
 
 // BookMember signs a member up for a class, or puts them on its waitlist when it is full...
@@ -54,7 +65,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 		if existing.ID != 0 {
 			// A forced booking lets a waitlisted member in past the capacity...
 			if existing.Status != models.Waitlisted || !opts.Force {
-				return ErrAlreadyBooked
+				return opts.refusal(ErrAlreadyBooked, ErrAlreadyBookedSelf)
 			}
 			if err := model.Update(ctx, &existing, db.Values{"status": models.Booked, "waitlist_position": nil, "forced": true}); err != nil {
 				return err
@@ -81,7 +92,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 		}
 		if !opts.Force {
 			if sub == nil {
-				return ErrNoSubscription
+				return opts.refusal(ErrNoSubscription, ErrNoSubscriptionSelf)
 			}
 			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box.Location()); err != nil {
 				return err

@@ -114,7 +114,7 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                                     <button
                                         className={`btn btn-sm ${left > 0 ? 'btn-primary' : ''}`}
                                         disabled={!!blocked || (left <= 0 && !rules.waitlist_enabled)}
-                                        onClick={() => router.post(`/espace/cours/${c.id}/reservation`, {}, { preserveScroll: true })}
+                                        onClick={() => router.post(`/espace/cours/${c.id}/reservations`, {}, { preserveScroll: true })}
                                     >
                                         {left > 0 ? 'Réserver' : "Liste d'attente"}
                                     </button>

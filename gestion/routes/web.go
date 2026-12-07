@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
+	"go.laravel.com/middleware"
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
@@ -69,15 +70,15 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/deconnexion", sessions.Destroy).Name("logout")
 
 	// The demo stand-in for Stripe Checkout, opened by members from their payment email...
-	route.Get("/paiement-demo/{subscription}", demopayments.Show)
-	route.Post("/paiement-demo/{subscription}", demopayments.Store)
+	route.Get("/paiement-demo/{subscription}", demopayments.Show).Name("demo-payment").Middleware(middleware.ValidateSignature{})
+	route.Post("/paiement-demo/{subscription}", demopayments.Store).Middleware(middleware.ValidateSignature{})
 	route.Get("/paiement-merci", demopayments.Thanks)
 
 	// The members' own space: their planning, bookings and account...
 	route.Middleware(auth.Authenticate{}, team.Members{}).Group(func(route *routing.Router) {
 		route.Get("/espace", myclasses.Index)
 		route.Get("/espace/cours/{class}", myclasses.Show)
-		route.Post("/espace/cours/{class}/reservation", mybookings.Store)
+		route.Post("/espace/cours/{class}/reservations", mybookings.Store)
 		route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
 		route.Get("/espace/compte", myaccount.Show)
 		route.Put("/espace/mot-de-passe", passwords.Update)
@@ -107,7 +108,7 @@ func staffRoutes(route *routing.Router) {
 
 	route.Get("/programmation", workouts.Index)
 	route.Get("/programmation/tableau", whiteboards.Show)
-	route.Post("/programmation/copie", workoutcopies.Store)
+	route.Post("/programmation/copies", workoutcopies.Store)
 	route.Post("/programmation", workouts.Store)
 	route.Put("/programmation/{workout}", workouts.Update)
 	route.Delete("/programmation/{workout}", workouts.Destroy)

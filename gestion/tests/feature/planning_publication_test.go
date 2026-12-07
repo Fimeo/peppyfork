@@ -129,7 +129,7 @@ func TestMembersOnlySeeAndBookThePublishedPlanning(t *testing.T) {
 			})
 	}
 	client.Get(fmt.Sprintf("/espace/cours/%d", later.ID)).AssertNotFound()
-	client.Post(fmt.Sprintf("/espace/cours/%d/reservation", later.ID), nil)
+	client.Post(fmt.Sprintf("/espace/cours/%d/reservations", later.ID), nil)
 
 	client.AssertDatabaseCount("bookings", 0)
 }

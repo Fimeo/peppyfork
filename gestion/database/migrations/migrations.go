@@ -16,4 +16,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_090000_add_booking_rules_and_workout_visibility", Run: addBookingRulesAndWorkoutVisibility},
 	{Name: "2026_12_08_100000_tie_classes_to_their_template_day", Run: tieClassesToTheirTemplateDay},
 	{Name: "2026_12_08_110000_add_customized_classes_and_planning_publication", Run: addCustomizedClassesAndPlanningPublication},
+	{Name: "2026_12_08_120000_tighten_payments_and_indexes", Run: tightenPaymentsAndIndexes},
 }

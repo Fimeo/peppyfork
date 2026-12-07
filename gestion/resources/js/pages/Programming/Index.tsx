@@ -144,7 +144,7 @@ function CopyForm({ week, onDone }: { week: string; onDone: () => void }) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.post('/programmation/copie', { preserveScroll: true, onSuccess: onDone });
+                form.post('/programmation/copies', { preserveScroll: true, onSuccess: onDone });
             }}
             className="space-y-3"
         >

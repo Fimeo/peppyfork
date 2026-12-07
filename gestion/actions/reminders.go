@@ -2,6 +2,7 @@ package actions
 
 import (
 	"context"
+	"log/slog"
 	"strconv"
 	"time"
 
@@ -200,9 +201,11 @@ func RunAllReminders(ctx context.Context) error {
 		return err
 	}
 	for _, rule := range rules {
-		if _, err := RunReminder(ctx, rule); err != nil {
+		sent, err := RunReminder(ctx, rule)
+		if err != nil {
 			return err
 		}
+		slog.InfoContext(ctx, "Reminder rule run.", "reminder_rule_id", rule.ID, "kind", rule.Kind, "sent", sent)
 	}
 	return nil
 }

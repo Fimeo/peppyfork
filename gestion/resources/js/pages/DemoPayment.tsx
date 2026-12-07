@@ -8,9 +8,10 @@ interface Props {
     box?: { name: string; logo_url: string };
     fee?: number;
     done?: boolean;
+    action?: string;
 }
 
-export default function DemoPayment({ subscription, box, fee = 0, done }: Props) {
+export default function DemoPayment({ subscription, box, fee = 0, done, action }: Props) {
     return (
         <div className="flex min-h-dvh items-center justify-center bg-[#f6f7f9] px-4 py-10 text-[#1a1a1a]">
             <Head title="Paiement" />
@@ -51,7 +52,7 @@ export default function DemoPayment({ subscription, box, fee = 0, done }: Props)
                             {subscription.status === 'active' ? (
                                 <p className="text-center text-sm text-green-600">Cet abonnement est déjà réglé.</p>
                             ) : (
-                                <Form action={`/paiement-demo/${subscription.id}`} method="post">
+                                <Form action={action} method="post">
                                     {({ processing }) => (
                                         <>
                                             <input disabled value="4242 4242 4242 4242" className="mb-3 w-full rounded-lg border px-3 py-2 text-sm text-gray-500" />

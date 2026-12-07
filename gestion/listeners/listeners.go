@@ -13,7 +13,7 @@ import (
 )
 
 var All = slices.Concat(
-	audited[models.User]("member", "password", "remember_token", "last_login_at", "iban"),
+	audited[models.User]("member", "password", "remember_token", "last_login_at", "iban", "bic", "iban_holder", "stripe_customer_id"),
 	audited[models.BoxSettings]("box"),
 	audited[models.ClassType]("class_type"),
 	audited[models.ScheduleTemplate]("schedule_template"),
@@ -21,7 +21,7 @@ var All = slices.Concat(
 	audited[models.Booking]("booking"),
 	audited[models.Workout]("workout"),
 	audited[models.Offer]("offer"),
-	audited[models.Subscription]("subscription"),
+	audited[models.Subscription]("subscription", "stripe_checkout_url"),
 	audited[models.Payment]("payment"),
 	audited[models.Product]("product"),
 	audited[models.Sale]("sale"),
@@ -30,6 +30,9 @@ var All = slices.Concat(
 	audited[models.ReminderRule]("reminder_rule"),
 	audited[models.CoachTimeEntry]("coach_time"),
 )
+
+// masked columns show in the history that they changed, never their value...
+var masked = []string{"password", "iban", "bic", "iban_holder"}
 
 type auditable interface {
 	AuditLabel() string
@@ -48,7 +51,7 @@ func audited[M auditable](entity string, hidden ...string) []laravel.Listener {
 			changes := map[string]models.Change{}
 			for _, change := range e.Changes {
 				if slices.Contains(hidden, change.Column) {
-					if change.Column == "iban" || change.Column == "password" {
+					if slices.Contains(masked, change.Column) {
 						changes[change.Column] = models.Change{Old: "•••", New: "modifié"}
 					}
 					continue

@@ -21,7 +21,7 @@ func TestMembersBookAndCancelTheirOwnClasses(t *testing.T) {
 	class := client.Create(factories.Class.State(factories.StartingIn(30 * time.Hour)))
 	client = client.ActingAs(&member)
 
-	client.Post(fmt.Sprintf("/espace/cours/%d/reservation", class.ID), nil)
+	client.Post(fmt.Sprintf("/espace/cours/%d/reservations", class.ID), nil)
 	booking := bookingOf(t, client, class.ID, member.ID)
 	if booking.Status != models.Booked {
 		t.Fatalf("booking is %q, want booked", booking.Status)
@@ -43,7 +43,7 @@ func TestMembersCannotBookBeforeTheBookingWindowOpens(t *testing.T) {
 	member, _ := model.Find[models.User](client.Context(), sub.UserID)
 	class := client.Create(factories.Class.State(factories.StartingIn(10 * 24 * time.Hour)))
 
-	client.ActingAs(&member).Post(fmt.Sprintf("/espace/cours/%d/reservation", class.ID), nil)
+	client.ActingAs(&member).Post(fmt.Sprintf("/espace/cours/%d/reservations", class.ID), nil)
 
 	client.AssertDatabaseCount("bookings", 0)
 }
@@ -73,7 +73,7 @@ func TestTheOfferDecidesWhetherMembersSeeTheWorkoutAndTheAttendees(t *testing.T)
 	}
 
 	client.ActingAs(&member).Get(fmt.Sprintf("/espace/cours/%d", class.ID)).
-		AssertOK().AssertInertia("Member/Class").AssertProp("workouts", []any{}).AssertProp("attendees", []any{})
+		AssertOK().AssertInertia("MySpace/Class").AssertProp("workouts", []any{}).AssertProp("attendees", []any{})
 }
 
 func TestMembersSeeTheRevealedWorkoutAndWhoComes(t *testing.T) {

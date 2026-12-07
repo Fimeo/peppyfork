@@ -53,7 +53,7 @@ export default function MemberClass({ session, booking, membership, workouts, at
                             </button>
                         )}
                         {!past && !cancelled && !booking && (
-                            <button className="btn btn-primary" disabled={left <= 0 && !rules.waitlist_enabled} onClick={() => router.post(`/espace/cours/${session.id}/reservation`, {}, { preserveScroll: true })}>
+                            <button className="btn btn-primary" disabled={left <= 0 && !rules.waitlist_enabled} onClick={() => router.post(`/espace/cours/${session.id}/reservations`, {}, { preserveScroll: true })}>
                                 {left > 0 ? 'Réserver ma place' : "M'inscrire sur la liste d'attente"}
                             </button>
                         )}

@@ -451,7 +451,7 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                 </button>
                 <button
                     className="btn btn-primary"
-                    onClick={() => router.delete(`/inscriptions/${booking.id}?late=${isLate ? 1 : 0}&notify=${notify ? 1 : 0}`, { preserveScroll: true, onSuccess: onDone })}
+                    onClick={() => router.delete(`/inscriptions/${booking.id}?tardive=${isLate ? 1 : 0}&prevenir=${notify ? 1 : 0}`, { preserveScroll: true, onSuccess: onDone })}
                 >
                     Désinscrire
                 </button>

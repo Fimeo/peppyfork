@@ -26,6 +26,8 @@ go run . queue:work --queue emails,default   # envoie les e-mails (relances, con
 go run . schedule:work                       # tâches planifiées (voir plus bas)
 ```
 
+Les journaux passent par `log/slog`. Chaque message est une phrase fixe, suivie de champs `snake_case` (`event_type`, `subscription_id`…), et ne contient jamais d'e-mail, d'IBAN ni de jeton. Utilisez `LOG_FORMAT=json` en production. Les mots de passe provisoires ne sont jamais enregistrés dans l'historique des e-mails : ils partent chiffrés avec le message et ne sont ajoutés qu'au moment de l'envoi.
+
 Avec `MAIL_MAILER=log`, les e-mails sont écrits dans la sortie du worker. Avec `MAIL_MAILER=smtp`, ils partent vers Mailpit, consultable sur http://localhost:8025.
 
 ### Comptes de démo
@@ -61,10 +63,10 @@ npx tsc --noEmit     # typage du front
 | Domaine | Ce qu'on peut faire |
 | --- | --- |
 | **Tableau de bord** | Adhérents actifs, encaissements du mois, remplissage de la semaine, impayés, cours du jour, adhérents à relancer, fins d'abonnement |
-| **Planning** | Vue semaine (grille sur ordinateur, liste par jour sur téléphone), filtre par coach. Créer, modifier ou annuler un cours, avec e-mail aux inscrits et séance recréditée. Planning type hebdomadaire et génération automatique des cours. Types de cours avec couleurs |
-| **Cours** | Inscrire un adhérent. Inscription forcée qui ignore la jauge, l'abonnement et le quota. Drop-in et séance d'essai, toujours rattachés à un compte avec un téléphone (création du compte à la volée ou compte existant). Jauge +/−, qui fait entrer automatiquement la liste d'attente. Liste d'attente avec « Faire entrer ». Présences et absences. Désinscription, tardive ou non. WOD du jour |
+| **Planning** | Vue semaine (grille sur ordinateur, liste par jour sur téléphone), filtre par coach. Créer, modifier ou annuler un cours, avec e-mail aux inscrits et séance recréditée. Planning type hebdomadaire et génération automatique des cours. Un changement du planning type peut s'appliquer aux séances déjà générées, sauf à celles modifiées à la main. Retirer un créneau retire ses séances à venir sans inscrit. Cours ponctuels hors cycle. Types de cours avec couleurs |
+| **Cours** | Jauge, horaire, coach modifiables sur une seule séance, même du cycle (« Créneau hebdo », « Ponctuel », « Modifiée à la main »). Inscrire un adhérent. Inscription forcée qui ignore la jauge, l'abonnement et le quota. Drop-in et séance d'essai, toujours rattachés à un compte avec un téléphone (création du compte à la volée ou compte existant). Jauge +/−, qui fait entrer automatiquement la liste d'attente. Liste d'attente avec « Faire entrer ». Présences et absences. Désinscription, tardive ou non. WOD du jour |
 | **Programmation** | Semaine à préparer à l'avance, par jour et par type de cours. Séance écrite en texte libre, en blocs (échauffement, mobilité, skill, force, haltéro, WOD, accessoires, retour au calme). Macros : format (For Time, AMRAP, EMOM, Tabata, Chipper, Intervalles…), time cap, lignes toutes faites (21-15-9, 5 × 5 @ 75 %…), structures de séance et benchmarks. Notes coachs jamais montrées aux adhérents. Visibilité : brouillon, coachs, ou adhérents (à partir de l'heure réglée dans les paramètres). Copie d'une semaine, publication de la semaine en un clic, vue **Tableau** plein écran / imprimable à recopier au tableau ou à projeter |
-| **Espace adhérent** (`/espace`) | Planning de la semaine, réservation et annulation (annulation tardive signalée), liste d'attente, compteur de séances et de réservations, WOD et liste des inscrits si la formule le permet, mes prochains cours, mes formules, changement de mot de passe. Pensé pour téléphone |
+| **Espace adhérent** (`/espace`) | Planning publié selon le réglage de la box, réservation, réservation et annulation (annulation tardive signalée), liste d'attente, compteur de séances et de réservations, WOD et liste des inscrits si la formule le permet, mes prochains cours, mes formules, changement de mot de passe. Pensé pour téléphone |
 | **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct, archivage. Statistiques de fréquentation et historique |
 | **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement Stripe |
 | **Paiements** | Liste filtrable, encaissement manuel (espèces, chèque, virement, CB), marquage payé ou refusé, export CSV pour la comptabilité |
@@ -73,7 +75,7 @@ npx tsc --noEmit     # typage du front
 | **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
 | **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
 | **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
-| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Activation de chaque notification |
+| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
 
 ### Qui peut faire quoi
 
@@ -93,14 +95,14 @@ npx tsc --noEmit     # typage du front
 
 | Heure (UTC) | Tâche |
 | --- | --- |
-| 04:00 | Génère les cours des 4 prochaines semaines à partir du planning type |
+| 04:00 | Génère les cours à partir du planning type, au moins 4 semaines à l'avance et assez loin pour couvrir le planning publié |
 | 05:00 | Clôture les abonnements arrivés à échéance, prévient les adhérents à J-7, termine les pauses |
 | 05:30 | Crée les échéances mensuelles des abonnements hors Stripe (SEPA, virement…) |
 | 09:00 | Envoie les relances automatiques actives |
 
 ## Stripe
 
-Sans clé Stripe, l'application est en **mode démo**. Le lien de paiement ouvre une page `/paiement-demo/{id}` qui simule un paiement réussi : l'abonnement passe en actif et le paiement est marqué payé.
+Sans clé Stripe, l'application est en **mode démo**. Le lien de paiement ouvre une page `/paiement-demo/{id}`, signée et valable 7 jours, qui simule un paiement réussi : l'abonnement passe en actif et le paiement est marqué payé.
 
 Pour brancher un vrai compte Stripe :
 

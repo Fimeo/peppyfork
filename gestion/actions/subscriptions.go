@@ -3,12 +3,13 @@ package actions
 import (
 	"context"
 	"fmt"
-	"strconv"
+	"log/slog"
 	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/urls"
 
 	"app/billing"
 	"app/models"
@@ -91,8 +92,14 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 		return "", err
 	}
 
-	link := appURL(ctx, "/paiement-demo/"+strconv.FormatInt(sub.ID, 10))
-	if stripe.Enabled() {
+	link := ""
+	if !stripe.Enabled() {
+		// The demo page acts on a subscription without logging in: only a signed link opens it...
+		link, err = urls.TemporarySignedRoute(ctx, "demo-payment", 7*24*time.Hour, "subscription", sub.ID)
+		if err != nil {
+			return "", err
+		}
+	} else {
 		customerID, err := EnsureStripeCustomer(ctx, &member)
 		if err != nil {
 			return "", err
@@ -198,14 +205,16 @@ func CancelSubscription(ctx context.Context, sub models.Subscription, endDate da
 // whose subscription ends in a week...
 func ExpireSubscriptions(ctx context.Context) error {
 	today := date.Today(ctx)
-	if _, err := model.Query[models.Subscription]().
+	expired, err := model.Query[models.Subscription]().
 		WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue, models.Paused}).
 		WhereNotNull("end_date").WhereLt("end_date", today).
-		Update(ctx, db.Values{"status": models.Expired}); err != nil {
+		Update(ctx, db.Values{"status": models.Expired})
+	if err != nil {
 		return err
 	}
-	if _, err := model.Query[models.Subscription]().WhereEq("status", models.Paused).WhereLt("paused_until", today).
-		Update(ctx, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil}); err != nil {
+	resumed, err := model.Query[models.Subscription]().WhereEq("status", models.Paused).WhereLt("paused_until", today).
+		Update(ctx, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil})
+	if err != nil {
 		return err
 	}
 
@@ -221,6 +230,7 @@ func ExpireSubscriptions(ctx context.Context) error {
 			return err
 		}
 	}
+	slog.InfoContext(ctx, "Subscriptions brought up to date.", "expired", expired, "resumed", resumed, "warned", len(ending))
 	return nil
 }
 
@@ -239,7 +249,7 @@ func BillMemberships(ctx context.Context) (int, error) {
 		if sub.Offer == nil || !sub.Offer.IsRecurring() || sub.PriceCents == 0 {
 			continue
 		}
-		if sub.StartDate.In(paris()).Day() != today.In(paris()).Day() || sub.StartDate == today {
+		if !billingDay(sub.StartDate, today) || sub.StartDate == today {
 			continue
 		}
 		label := fmt.Sprintf("%s · %s %d", sub.Offer.Name, frenchMonths[today.In(paris()).Month()], today.In(paris()).Year())
@@ -273,3 +283,12 @@ func Euros(cents int64) string {
 var parisLoc, _ = time.LoadLocation("Europe/Paris")
 
 func paris() *time.Location { return parisLoc }
+
+// billingDay tells whether today is a subscription's monthly due day: the day it started, or the
+// month's last day when the month is too short for it (a subscription from the 31st pays on the 30th
+// of April and the 28th of February)...
+func billingDay(start, today date.Date) bool {
+	t := today.In(time.UTC)
+	last := time.Date(t.Year(), t.Month()+1, 0, 0, 0, 0, 0, time.UTC).Day()
+	return min(start.In(time.UTC).Day(), last) == t.Day()
+}

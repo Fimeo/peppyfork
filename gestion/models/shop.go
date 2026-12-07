@@ -10,8 +10,8 @@ type Product struct {
 	PriceCents        int64     `json:"price_cents" db:",default"`
 	CostCents         int64     `json:"cost_cents" db:",default"`
 	Stock             int64     `json:"stock" db:",default"`
-	LowStockThreshold int64     `json:"low_stock_threshold" db:",default"`
-	Active            bool      `json:"active" db:",default"`
+	LowStockThreshold int64     `json:"low_stock_threshold"`
+	Active            bool      `json:"active"`
 	CreatedAt         time.Time `json:"created_at"`
 	UpdatedAt         time.Time `json:"updated_at"`
 }

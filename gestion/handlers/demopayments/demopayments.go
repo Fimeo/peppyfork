@@ -31,7 +31,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	return inertia.Render("DemoPayment", inertia.Props{
 		"subscription": sub, "box": map[string]string{"name": box.Name, "logo_url": box.LogoURL()},
-		"fee": registrationFee(sub),
+		"fee": registrationFee(sub), "action": r.URL.RequestURI(),
 	})
 }
 

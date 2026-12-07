@@ -5,9 +5,11 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"go.laravel.com/config"
+	"go.laravel.com/crypt"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/mail"
@@ -150,7 +152,12 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 	}
 
 	values := map[string]string{"prenom": firstName, "box": box.Name}
+	secrets := map[string]string{}
 	for k, v := range vars {
+		if secretVars[k] {
+			secrets[k] = v
+			continue
+		}
 		values[k] = v
 	}
 	sent := models.SentEmail{
@@ -165,9 +172,19 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 		return err
 	}
 
-	_, err = queue.Dispatch(ctx, SendEmailJob{SentEmailID: sent.ID})
+	job := SendEmailJob{SentEmailID: sent.ID}
+	if len(secrets) > 0 {
+		if job.Secrets, err = crypt.Encrypt(ctx, secrets); err != nil {
+			return err
+		}
+	}
+	_, err = queue.Dispatch(ctx, job)
 	return err
 }
+
+// secretVars are filled in only when the email leaves: the copy kept in the history and shown to
+// the team keeps their placeholder, and the queued job carries them encrypted...
+var secretVars = map[string]bool{"mot_de_passe": true}
 
 func Fill(text string, values map[string]string) string {
 	pairs := make([]string, 0, len(values)*2)
@@ -209,6 +226,7 @@ func notificationOn(box models.BoxSettings, key string) bool {
 // SendEmailJob delivers one email from the outbox and records how it went...
 type SendEmailJob struct {
 	SentEmailID int64
+	Secrets     string
 }
 
 func (SendEmailJob) JobOptions() queue.Options {
@@ -231,14 +249,25 @@ func (j SendEmailJob) Handle(ctx context.Context) error {
 		return err
 	}
 
+	body := sent.Body
+	if j.Secrets != "" {
+		secrets, err := crypt.Decrypt[map[string]string](ctx, j.Secrets)
+		if err != nil {
+			return err
+		}
+		body = Fill(body, secrets)
+	}
 	message := mails.Templated{
 		Subject:    sent.Subject,
-		Paragraphs: strings.Split(strings.ReplaceAll(sent.Body, "\r\n", "\n"), "\n\n"),
+		Paragraphs: strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n\n"),
 		BoxName:    box.Name,
 		Footer:     strings.TrimSpace(box.Name + " · " + box.Address + " " + box.Zip + " " + box.City),
 	}
 	if err := mail.To(mail.Addr(sent.ToEmail)).Send(ctx, message); err != nil {
-		model.Update(ctx, &sent, db.Values{"status": "failed", "error": err.Error()})
+		slog.WarnContext(ctx, "Email could not be sent.", "sent_email_id", sent.ID, "template", sent.TemplateKey, "error", err)
+		if updateErr := model.Update(ctx, &sent, db.Values{"status": "failed", "error": err.Error()}); updateErr != nil {
+			return errors.Join(err, updateErr)
+		}
 		return err
 	}
 

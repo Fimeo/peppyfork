@@ -12,8 +12,8 @@ type ClassType struct {
 	Name               string    `json:"name"`
 	Color              string    `json:"color" db:",default"`
 	Description        string    `json:"description" db:",default"`
-	DefaultCapacity    int64     `json:"default_capacity" db:",default"`
-	DefaultDurationMin int64     `json:"default_duration_min" db:",default"`
+	DefaultCapacity    int64     `json:"default_capacity"`
+	DefaultDurationMin int64     `json:"default_duration_min"`
 	Archived           bool      `json:"archived" db:",default"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
@@ -26,8 +26,8 @@ type ScheduleTemplate struct {
 	ClassTypeID int64     `json:"class_type_id"`
 	Weekday     int64     `json:"weekday"`
 	StartTime   string    `json:"start_time"`
-	DurationMin int64     `json:"duration_min" db:",default"`
-	Capacity    int64     `json:"capacity" db:",default"`
+	DurationMin int64     `json:"duration_min"`
+	Capacity    int64     `json:"capacity"`
 	CoachID     *int64    `json:"coach_id"`
 	Active      bool      `json:"active"`
 	CreatedAt   time.Time `json:"created_at"`

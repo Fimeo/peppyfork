@@ -2,6 +2,7 @@ package sessions
 
 import (
 	"errors"
+	"log/slog"
 	"strings"
 
 	"go.laravel.com/auth"
@@ -54,14 +55,20 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if user == nil {
-		_ = rate.Hit(r, key, limit)
+		if err := rate.Hit(r, key, limit); err != nil {
+			return web.Fail(err)
+		}
 		return web.Invalid("email", "E-mail ou mot de passe incorrect.")
 	}
-	_ = rate.Clear(r, key)
+	if err := rate.Clear(r, key); err != nil {
+		slog.WarnContext(r, "Login attempts could not be cleared.", "user_id", user.ID, "error", err)
+	}
 	if err := auth.Login(r, user, form.Remember); err != nil {
 		return web.Fail(err)
 	}
-	_ = model.Update(r, user, db.Values{"last_login_at": date.Now(r)})
+	if err := model.Update(r, user, db.Values{"last_login_at": date.Now(r)}); err != nil {
+		slog.WarnContext(r, "Last login could not be recorded.", "user_id", user.ID, "error", err)
+	}
 
 	return auth.RedirectIntended("/")
 }

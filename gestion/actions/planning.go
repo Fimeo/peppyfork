@@ -118,7 +118,7 @@ func CancelClass(ctx context.Context, class models.Class, reason string) error {
 func atTime(day date.Date, hhmm string, loc *time.Location) (time.Time, error) {
 	clock, err := time.Parse("15:04", hhmm)
 	if err != nil {
-		return time.Time{}, refuse("heure invalide %q", hhmm)
+		return time.Time{}, refuse("L'heure « %s » n'est pas valide (format HH:MM)", hhmm)
 	}
 	d := day.In(loc)
 	return time.Date(d.Year(), d.Month(), d.Day(), clock.Hour(), clock.Minute(), 0, 0, loc), nil

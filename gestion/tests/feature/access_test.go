@@ -20,7 +20,7 @@ func TestMembersAreSentToTheirOwnSpace(t *testing.T) {
 
 	client.Get("/planning").AssertRedirect("/espace")
 	client.Post("/cours", nil).AssertForbidden()
-	client.Get("/espace").AssertOK().AssertInertia("Member/Planning")
+	client.Get("/espace").AssertOK().AssertInertia("MySpace/Planning")
 }
 
 func TestTheTeamStaysInTheBackOffice(t *testing.T) {

@@ -30,7 +30,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Member/Account", inertia.Props{
+	return inertia.Render("MySpace/Account", inertia.Props{
 		"me": me, "subscriptions": subscriptions, "upcoming": upcoming, "membership": membership,
 	})
 }

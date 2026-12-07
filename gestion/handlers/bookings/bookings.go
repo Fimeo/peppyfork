@@ -65,8 +65,8 @@ func Update(r *web.Request) *web.Response {
 }
 
 type Cancellation struct {
-	Late   bool `json:"late"`
-	Notify bool `json:"notify"`
+	Late   bool `json:"tardive"`
+	Notify bool `json:"prevenir"`
 }
 
 func Destroy(r *web.Request) *web.Response {

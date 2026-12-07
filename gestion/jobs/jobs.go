@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"log/slog"
 
 	"go.laravel.com/date"
 	"go.laravel.com/model"
@@ -32,8 +33,13 @@ func (j GenerateClasses) Handle(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	_, err = actions.GenerateClasses(ctx, date.Today(ctx), max(j.Weeks, box.PlanningWeeksAhead()))
-	return err
+	weeks := max(j.Weeks, box.PlanningWeeksAhead())
+	created, err := actions.GenerateClasses(ctx, date.Today(ctx), weeks)
+	if err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "Classes generated from the weekly template.", "created", created, "weeks", weeks)
+	return nil
 }
 
 type ExpireSubscriptions struct{}
@@ -45,8 +51,12 @@ func (ExpireSubscriptions) Handle(ctx context.Context) error {
 type BillMemberships struct{}
 
 func (BillMemberships) Handle(ctx context.Context) error {
-	_, err := actions.BillMemberships(ctx)
-	return err
+	created, err := actions.BillMemberships(ctx)
+	if err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "Monthly payments created.", "created", created)
+	return nil
 }
 
 type RunReminders struct{}
@@ -72,6 +82,7 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	sent := 0
 	members := model.Query[models.User]().Scope(models.Members).WhereEq("status", "active")
 	for batch, err := range members.ChunkByID(ctx, 200) {
 		if err != nil {
@@ -81,7 +92,9 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 			if err := actions.Notify(ctx, "new_feed_post", member, map[string]string{"titre": post.Title, "texte": post.Body}); err != nil {
 				return err
 			}
+			sent++
 		}
 	}
+	slog.InfoContext(ctx, "Feed post broadcast.", "post_id", post.ID, "members", sent)
 	return nil
 }

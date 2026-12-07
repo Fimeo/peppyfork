@@ -7,7 +7,7 @@ type FeedPost struct {
 	Title         string    `json:"title"`
 	Body          string    `json:"body" db:",default"`
 	Pinned        bool      `json:"pinned" db:",default"`
-	Published     bool      `json:"published" db:",default"`
+	Published     bool      `json:"published"`
 	NotifyMembers bool      `json:"notify_members" db:",default"`
 	AuthorID      *int64    `json:"author_id"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -23,7 +23,7 @@ type EmailTemplate struct {
 	Key       string    `json:"key"`
 	Subject   string    `json:"subject"`
 	Body      string    `json:"body"`
-	Enabled   bool      `json:"enabled" db:",default"`
+	Enabled   bool      `json:"enabled"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }
@@ -58,11 +58,11 @@ type ReminderRule struct {
 	ID           int64        `json:"id"`
 	Name         string       `json:"name"`
 	Kind         ReminderKind `json:"kind"`
-	Days         int64        `json:"days" db:",default"`
-	DropPercent  int64        `json:"drop_percent" db:",default"`
-	CooldownDays int64        `json:"cooldown_days" db:",default"`
+	Days         int64        `json:"days"`
+	DropPercent  int64        `json:"drop_percent"`
+	CooldownDays int64        `json:"cooldown_days"`
 	TemplateKey  string       `json:"template_key"`
-	Active       bool         `json:"active" db:",default"`
+	Active       bool         `json:"active"`
 	LastRunAt    *time.Time   `json:"last_run_at"`
 	CreatedAt    time.Time    `json:"created_at"`
 	UpdatedAt    time.Time    `json:"updated_at"`

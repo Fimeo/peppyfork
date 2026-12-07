@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"strconv"
 
 	"go.laravel.com/date"
@@ -60,6 +61,8 @@ func HandleStripeEvent(ctx context.Context, event StripeEvent) error {
 	}
 	sub, err := model.Query[models.Subscription]().With("offer", "user").Find(ctx, obj.subscriptionRef())
 	if errors.Is(err, sql.ErrNoRows) {
+		slog.InfoContext(ctx, "Stripe event ignored: no matching subscription.",
+			"event_id", event.ID, "event_type", event.Type, "subscription_id", obj.subscriptionRef())
 		return nil
 	}
 	if err != nil {
@@ -117,11 +120,18 @@ func HandleStripeEvent(ctx context.Context, event StripeEvent) error {
 
 // settlePending marks the subscription's waiting payment as paid, or records a new one...
 func settlePending(ctx context.Context, sub models.Subscription, ref string, amount int64) error {
-	exists, err := model.Query[models.Payment]().WhereEq("stripe_ref", ref).Exists(ctx)
-	if err != nil || exists {
+	now := date.Now(ctx)
+	// A refused invoice paid on a later attempt keeps its reference: the same payment becomes paid...
+	known, err := model.Query[models.Payment]().WhereEq("stripe_ref", ref).First(ctx)
+	if err == nil {
+		if known.Status == "paid" {
+			return nil
+		}
+		return model.Update(ctx, &known, db.Values{"status": "paid", "paid_at": now, "failure_reason": ""})
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	now := date.Now(ctx)
 	pending, err := model.Query[models.Payment]().WhereEq("subscription_id", sub.ID).WhereEq("status", "pending").OrderBy("id").First(ctx)
 	if err == nil {
 		return model.Update(ctx, &pending, db.Values{"status": "paid", "paid_at": now, "stripe_ref": ref, "method": "stripe"})
@@ -129,7 +139,12 @@ func settlePending(ctx context.Context, sub models.Subscription, ref string, amo
 	if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	label := sub.Offer.Name + " · " + frenchMonths[now.In(paris()).Month()] + " " + strconv.Itoa(now.In(paris()).Year())
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	local := now.In(box.Location())
+	label := sub.Offer.Name + " · " + frenchMonths[local.Month()] + " " + strconv.Itoa(local.Year())
 	payment := models.Payment{
 		UserID: &sub.UserID, SubscriptionID: &sub.ID, AmountCents: amount, Status: "paid",
 		Method: "stripe", StripeRef: ref, Label: label, PaidAt: &now,

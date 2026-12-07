@@ -55,7 +55,12 @@ func TestTheDemoCheckoutActivatesAStripeSubscription(t *testing.T) {
 		t.Fatalf("subscription is %q before payment, want pending", sub.Status)
 	}
 
-	client.Post(fmt.Sprintf("/paiement-demo/%d", sub.ID), url.Values{}).AssertRedirect("/paiement-merci")
+	client.Post(fmt.Sprintf("/paiement-demo/%d", sub.ID), url.Values{}).AssertForbidden()
+	link, err := url.Parse(sub.StripeCheckoutURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.Post(link.RequestURI(), url.Values{}).AssertRedirect("/paiement-merci")
 
 	client.AssertDatabaseHas("subscriptions", db.Values{"id": sub.ID, "status": models.Active})
 	client.AssertDatabaseHas("payments", db.Values{"subscription_id": sub.ID, "status": "paid"})

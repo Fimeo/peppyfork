@@ -58,7 +58,7 @@ func TestAWeekIsCopiedAsDraftsAndThenPublished(t *testing.T) {
 	}
 	next := monday.AddDays(7).Format("2006-01-02")
 
-	client.Post("/programmation/copie", url.Values{"from": {monday.Format("2006-01-02")}, "to": {next}})
+	client.Post("/programmation/copies", url.Values{"from": {monday.Format("2006-01-02")}, "to": {next}})
 	client.AssertDatabaseHas("workouts", db.Values{"date": monday.AddDays(7), "title": "Fran", "visibility": models.WorkoutDraft})
 
 	client.Put("/programmation/semaine/publication", url.Values{"week": {next}, "visibility": {"members"}})

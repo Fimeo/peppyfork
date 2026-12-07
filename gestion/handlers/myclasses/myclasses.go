@@ -55,7 +55,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Member/Planning", inertia.Props{
+	return inertia.Render("MySpace/Planning", inertia.Props{
 		"week": monday, "classes": classes, "bookings": mine, "membership": membership, "rules": rules(box),
 		"publication": map[string]any{
 			"visible_until": visibleUntil, "next": box.NextPlanningPublication(now),
@@ -118,7 +118,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Member/Class", inertia.Props{
+	return inertia.Render("MySpace/Class", inertia.Props{
 		"session": class, "booking": mine, "membership": membership, "workouts": workouts,
 		"attendees": attendees, "late_cancellation": late, "rules": rules(box),
 	})
