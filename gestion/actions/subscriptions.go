@@ -21,8 +21,10 @@ type NewSubscription struct {
 	StartDate     date.Date
 	PaymentMethod string
 	PriceCents    *int64
-	PaidNow       bool
-	Notes         string
+	// RegistrationFeeCents is the fee the desk chose to charge, nil for the formula's own.
+	RegistrationFeeCents *int64
+	PaidNow              bool
+	Notes                string
 }
 
 // Subscribe gives a member a formula: its dates, sessions and first payment. An online payment
@@ -41,6 +43,10 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 	}
 	if in.PriceCents != nil {
 		sub.PriceCents = *in.PriceCents
+	}
+	sub.RegistrationFee = offer.RegistrationFeeCents
+	if in.RegistrationFeeCents != nil {
+		sub.RegistrationFee = *in.RegistrationFeeCents
 	}
 	if offer.ValidityDays != nil {
 		sub.EndDate = new(in.StartDate.AddDays(int(*offer.ValidityDays) - 1))
@@ -71,7 +77,7 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 		if err := model.Create(ctx, &sub); err != nil {
 			return err
 		}
-		amount := firstMonth + offer.RegistrationFeeCents
+		amount := firstMonth + sub.RegistrationFee
 		if amount == 0 {
 			return nil
 		}
@@ -79,7 +85,7 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 			UserID: &member.ID, SubscriptionID: &sub.ID, AmountCents: amount, Status: "pending",
 			Method: in.PaymentMethod, Label: label, DueDate: &in.StartDate,
 		}
-		if offer.RegistrationFeeCents > 0 {
+		if sub.RegistrationFee > 0 {
 			payment.Label += " + frais d'inscription"
 		}
 		if in.PaidNow {
@@ -127,7 +133,7 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 		}
 		fee := int64(0)
 		if sub.Status == models.Pending {
-			fee = offer.RegistrationFeeCents
+			fee = sub.RegistrationFee
 		}
 		link, err = provider.CheckoutURL(ctx, billing.Checkout{
 			CustomerRef:    customer,

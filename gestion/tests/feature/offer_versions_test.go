@@ -63,3 +63,24 @@ func TestCorrectingAFormulaForAllKeepsEachMembersPrice(t *testing.T) {
 	client.AssertDatabaseHas("offers", db.Values{"id": offer.ID, "name": "Illimité (corrigé)", "price_cents": 12000})
 	client.AssertDatabaseHas("subscriptions", db.Values{"id": sub.ID, "price_cents": 8900})
 }
+
+func TestTheDeskDecidesWhetherToChargeTheRegistrationFee(t *testing.T) {
+	client, _ := newBox(t)
+	offer := client.Create(factories.Offer.State(func(_ *factory.Faker, o *models.Offer) { o.RegistrationFeeCents = 3000 }))
+	charged, waived := client.Create(factories.User), client.Create(factories.User)
+	form := func(extra map[string]any) map[string]any {
+		f := map[string]any{"offer_id": offer.ID, "start_date": "2026-12-01", "payment_method": "cash", "price_cents": 8900}
+		for k, v := range extra {
+			f[k] = v
+		}
+		return f
+	}
+
+	client.PostJSON(fmt.Sprintf("/adherents/%d/abonnements", charged.ID), form(nil))
+	client.PostJSON(fmt.Sprintf("/adherents/%d/abonnements", waived.ID), form(map[string]any{"registration_fee_cents": 0}))
+
+	client.AssertDatabaseHas("subscriptions", db.Values{"user_id": charged.ID, "registration_fee_cents": 3000})
+	client.AssertDatabaseHas("payments", db.Values{"user_id": charged.ID, "amount_cents": 11900})
+	client.AssertDatabaseHas("subscriptions", db.Values{"user_id": waived.ID, "registration_fee_cents": 0})
+	client.AssertDatabaseHas("payments", db.Values{"user_id": waived.ID, "amount_cents": 8900})
+}

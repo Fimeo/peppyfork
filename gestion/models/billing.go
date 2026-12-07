@@ -83,6 +83,7 @@ type Subscription struct {
 	CommitmentUntil *date.Date         `json:"commitment_until"`
 	SessionsLeft    *int64             `json:"sessions_left"`
 	PriceCents      int64              `json:"price_cents"`
+	RegistrationFee int64              `json:"registration_fee_cents" db:"registration_fee_cents,default"`
 	PaymentMethod   string             `json:"payment_method" db:",default"`
 	PaymentProvider string             `json:"payment_provider" db:",default"`
 	BillingAnchor   string             `json:"billing_anchor" db:",default"`

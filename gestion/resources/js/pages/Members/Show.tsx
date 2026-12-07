@@ -545,7 +545,13 @@ export default function MemberShow({
             </Modal>
             <Modal open={dialog === 'subscribe'} onClose={close} title="Ajouter une formule">
                 {dialog === 'subscribe' && (
-                    <SubscribeForm member={member} offers={offers} online={online} onDone={close} />
+                    <SubscribeForm
+                        member={member}
+                        offers={offers}
+                        online={online}
+                        returning={subscriptions.length > 0}
+                        onDone={close}
+                    />
                 )}
             </Modal>
             <Modal
@@ -684,20 +690,25 @@ function SubscribeForm({
     member,
     offers,
     online,
+    returning,
     onDone,
 }: {
     member: User;
     offers: Offer[];
     online: SharedProps['online_payments'];
+    returning: boolean;
     onDone: () => void;
 }) {
     const current = offers.filter((o) => o.active);
+    // Registration fees are a desk decision: suggested for a first subscription, never imposed.
+    const feeFor = (o?: Offer) => (returning ? 0 : (o?.registration_fee_cents ?? 0));
     const former = offers.filter((o) => !o.active);
     const form = useForm({
         offer_id: current[0]?.id ?? 0,
         start_date: todayISO(),
         payment_method: member.iban_last4 ? 'sepa' : 'card',
         price_cents: current[0]?.price_cents ?? 0,
+        registration_fee_cents: feeFor(current[0]),
         paid_now: false,
         send_link: true,
         notes: '',
@@ -721,6 +732,7 @@ function SubscribeForm({
                             ...d,
                             offer_id: Number(e.target.value),
                             price_cents: o?.price_cents ?? 0,
+                            registration_fee_cents: feeFor(o),
                             payment_method: o?.price_cents === 0 ? 'free' : d.payment_method,
                         }));
                     }}
@@ -773,6 +785,24 @@ function SubscribeForm({
                     className="field"
                     value={form.data.price_cents / 100}
                     onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))}
+                />
+            </Field>
+            <Field
+                label="Frais d'inscription (€)"
+                error={form.errors.registration_fee_cents}
+                hint={
+                    offer && offer.registration_fee_cents > 0
+                        ? `Formule : ${euros(offer.registration_fee_cents)}. 0 pour les offrir.`
+                        : 'À la discrétion de la box'
+                }
+            >
+                <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="field"
+                    value={form.data.registration_fee_cents / 100}
+                    onChange={(e) => form.setData('registration_fee_cents', Math.round(Number(e.target.value) * 100))}
                 />
             </Field>
             <Field label="Paiement" error={form.errors.payment_method} className="col-span-2">

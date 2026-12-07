@@ -150,6 +150,7 @@ export interface Subscription {
     commitment_until: string | null;
     sessions_left: number | null;
     price_cents: number;
+    registration_fee_cents: number;
     payment_method: string;
     payment_provider: string;
     provider_subscription_ref: string;

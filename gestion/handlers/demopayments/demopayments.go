@@ -59,8 +59,8 @@ func Thanks(r *web.Request) *web.Response {
 }
 
 func registrationFee(sub models.Subscription) int64 {
-	if sub.Status == models.Pending && sub.Offer != nil {
-		return sub.Offer.RegistrationFeeCents
+	if sub.Status == models.Pending {
+		return sub.RegistrationFee
 	}
 	return 0
 }
