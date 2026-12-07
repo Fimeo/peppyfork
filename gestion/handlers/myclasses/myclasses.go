@@ -143,11 +143,7 @@ func attendeeNames(r *web.Request, classID int64) ([]string, error) {
 		if b.User == nil {
 			continue
 		}
-		name := b.User.FirstName
-		if b.User.LastName != "" {
-			name += " " + string([]rune(b.User.LastName)[:1]) + "."
-		}
-		names = append(names, name)
+		names = append(names, b.User.ShortName())
 	}
 	return names, nil
 }

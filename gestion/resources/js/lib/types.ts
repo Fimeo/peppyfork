@@ -117,6 +117,7 @@ export interface Workout {
     coach_notes: string;
     visibility: WorkoutVisibility;
     author_id: number | null;
+    score_type: ScoreType | null;
     author?: User;
     class_type?: ClassType;
 }
@@ -398,4 +399,48 @@ export interface BookingRules {
     booking_closes_minutes: number;
     cancellation_hours: number;
     waitlist_enabled: boolean;
+}
+
+export type ScoreType = 'load' | 'time' | 'reps' | 'distance' | 'rounds_reps' | 'calories';
+
+export type ExerciseCategory = 'weightlifting' | 'strength' | 'gymnastics' | 'cardio' | 'benchmark' | 'other';
+
+export interface Exercise {
+    id: number;
+    name: string;
+    category: ExerciseCategory;
+    score_type: ScoreType;
+    description: string;
+    archived: boolean;
+    author_id: number | null;
+    performances_count?: number;
+}
+
+export interface Performance {
+    id: number;
+    user_id: number;
+    exercise_id: number | null;
+    workout_id: number | null;
+    date: string;
+    score_type: ScoreType;
+    value: number;
+    reps: number;
+    rx: boolean;
+    note: string;
+    entered_by_id: number | null;
+    is_record: boolean;
+    created_at: string;
+    exercise?: Exercise;
+    workout?: Workout;
+    entered_by?: User;
+}
+
+export interface LeaderboardEntry {
+    rank: number;
+    name: string;
+    score_type: ScoreType;
+    value: number;
+    reps: number;
+    rx: boolean;
+    mine: boolean;
 }

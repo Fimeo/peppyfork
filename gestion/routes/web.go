@@ -23,6 +23,7 @@ import (
 	"app/handlers/demopayments"
 	"app/handlers/emails"
 	"app/handlers/emailtemplates"
+	"app/handlers/exercises"
 	"app/handlers/feedposts"
 	"app/handlers/guests"
 	"app/handlers/history"
@@ -32,11 +33,15 @@ import (
 	"app/handlers/memberemails"
 	"app/handlers/memberibans"
 	"app/handlers/memberpasswords"
+	"app/handlers/memberperformances"
 	"app/handlers/members"
 	"app/handlers/myaccount"
 	"app/handlers/mybookings"
 	"app/handlers/myclasses"
 	"app/handlers/myfeed"
+	"app/handlers/myperformances"
+	"app/handlers/mywods"
+	"app/handlers/mywodscores"
 	"app/handlers/offers"
 	"app/handlers/offerversions"
 	"app/handlers/passwords"
@@ -90,6 +95,12 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/espace/checkin", checkins.Store)
 		route.Get("/espace/actus", myfeed.Index)
 		route.Get("/espace/actus/{post}", myfeed.Show)
+		route.Get("/espace/performances", myperformances.Index)
+		route.Post("/espace/performances", myperformances.Store)
+		route.Put("/espace/performances/{performance}", myperformances.Update)
+		route.Delete("/espace/performances/{performance}", myperformances.Destroy)
+		route.Get("/espace/wods/{workout}", mywods.Show)
+		route.Post("/espace/wods/{workout}/scores", mywodscores.Store)
 		route.Get("/espace/compte", myaccount.Show)
 		route.Put("/espace/mot-de-passe", passwords.Update)
 	})
@@ -126,6 +137,11 @@ func staffRoutes(route *routing.Router) {
 
 	route.Get("/adherents", members.Index)
 	route.Get("/adherents/{member}", members.Show)
+	route.Post("/adherents/{member}/performances", memberperformances.Store)
+	route.Delete("/performances/{performance}", memberperformances.Destroy)
+
+	route.Get("/mouvements", exercises.Index)
+	route.Post("/mouvements", exercises.Store)
 
 	route.Get("/boutique", shop.Index)
 	route.Post("/ventes", sales.Store)
@@ -156,6 +172,8 @@ func managerRoutes(route *routing.Router) {
 	route.Delete("/planning/modeles/{template}", scheduletemplates.Destroy)
 	route.Post("/planning/generation", classgenerations.Store)
 	route.Post("/types-cours", classtypes.Store)
+	route.Put("/mouvements/{exercise}", exercises.Update)
+	route.Delete("/mouvements/{exercise}", exercises.Destroy)
 	route.Put("/types-cours/{type}", classtypes.Update)
 
 	route.Post("/adherents", members.Store)

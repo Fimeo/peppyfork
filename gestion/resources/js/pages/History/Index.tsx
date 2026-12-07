@@ -26,6 +26,7 @@ export const entityLabel: Record<string, string> = {
     reminder_rule: 'Relance',
     box_settings: 'Paramètres',
     coach_time_entry: 'Temps coach',
+    exercise: 'Mouvement',
 };
 
 const actionLabel: Record<string, { text: string; tone: string }> = {
@@ -65,7 +66,9 @@ export function HistoryList({ logs }: { logs: AuditLog[] }) {
                             <ul className="mt-2 space-y-0.5 rounded-lg bg-surface-2 p-2 font-mono text-xs">
                                 {changes.map(([field, change]) => (
                                     <li key={field} className="truncate">
-                                        <span className="text-muted">{field}</span> : <span className="text-danger line-through">{show(change.old)}</span> → <span className="text-ok">{show(change.new)}</span>
+                                        <span className="text-muted">{field}</span> :{' '}
+                                        <span className="text-danger line-through">{show(change.old)}</span> →{' '}
+                                        <span className="text-ok">{show(change.new)}</span>
                                     </li>
                                 ))}
                             </ul>
@@ -86,10 +89,14 @@ interface Props {
 
 export default function HistoryIndex({ logs, filters, types, actors }: Props) {
     const [q, setQ] = useState(filters.q ?? '');
-    const apply = (patch: Record<string, unknown>) => router.get('/historique', { ...filters, ...patch }, { preserveState: true, replace: true });
+    const apply = (patch: Record<string, unknown>) =>
+        router.get('/historique', { ...filters, ...patch }, { preserveState: true, replace: true });
     return (
         <AppLayout title="Historique">
-            <PageHeader title="Historique des modifications" subtitle="Qui a changé quoi, et quand : inscriptions forcées, jauges, abonnements, paiements…" />
+            <PageHeader
+                title="Historique des modifications"
+                subtitle="Qui a changé quoi, et quand : inscriptions forcées, jauges, abonnements, paiements…"
+            />
             <div className="mb-4 flex flex-wrap gap-2">
                 <form
                     className="min-w-52 flex-1"
@@ -98,7 +105,12 @@ export default function HistoryIndex({ logs, filters, types, actors }: Props) {
                         apply({ q });
                     }}
                 >
-                    <input className="field" placeholder="Rechercher (nom, cours…)" value={q} onChange={(e) => setQ(e.target.value)} />
+                    <input
+                        className="field"
+                        placeholder="Rechercher (nom, cours…)"
+                        value={q}
+                        onChange={(e) => setQ(e.target.value)}
+                    />
                 </form>
                 <select className="field w-auto" value={filters.type} onChange={(e) => apply({ type: e.target.value })}>
                     <option value="">Tout</option>
@@ -108,7 +120,11 @@ export default function HistoryIndex({ logs, filters, types, actors }: Props) {
                         </option>
                     ))}
                 </select>
-                <select className="field w-auto" value={filters.acteur || ''} onChange={(e) => apply({ acteur: e.target.value || undefined })}>
+                <select
+                    className="field w-auto"
+                    value={filters.acteur || ''}
+                    onChange={(e) => apply({ acteur: e.target.value || undefined })}
+                >
                     <option value="">Tout le monde</option>
                     {actors.map((a) => (
                         <option key={a.id} value={a.id}>
@@ -116,7 +132,11 @@ export default function HistoryIndex({ logs, filters, types, actors }: Props) {
                         </option>
                     ))}
                 </select>
-                <select className="field w-auto" value={filters.action} onChange={(e) => apply({ action: e.target.value })}>
+                <select
+                    className="field w-auto"
+                    value={filters.action}
+                    onChange={(e) => apply({ action: e.target.value })}
+                >
                     <option value="">Toutes actions</option>
                     <option value="created">Créations</option>
                     <option value="updated">Modifications</option>

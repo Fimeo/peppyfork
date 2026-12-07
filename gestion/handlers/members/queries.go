@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -204,8 +205,17 @@ func loadProfile(ctx context.Context, member models.User, manager bool) (inertia
 	if !manager {
 		stats.Spent, stats.Due = 0, 0
 	}
+	performances, err := actions.PerformanceHistory(ctx, member.ID)
+	if err != nil {
+		return nil, err
+	}
+	exercises, err := model.Query[models.Exercise]().WhereEq("archived", false).OrderBy("name").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
 	return inertia.Props{
 		"member": member, "subscriptions": subs, "payments": payments, "bookings": bookings,
 		"emails": emails, "history": history, "offers": offers, "stats": stats, "purchases": purchases,
+		"performances": performances, "exercises": exercises,
 	}, nil
 }

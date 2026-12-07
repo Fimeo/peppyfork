@@ -1,0 +1,119 @@
+package seeders
+
+import (
+	"context"
+	"math/rand/v2"
+
+	"go.laravel.com/date"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+// scoreTypeOf reads how a demo session is scored from the format of its WOD.
+func scoreTypeOf(blocks []models.WorkoutBlock) *models.ScoreType {
+	for _, b := range blocks {
+		if b.Kind != "metcon" {
+			continue
+		}
+		score := models.ScoreReps
+		switch b.Format {
+		case "for_time", "chipper", "rounds":
+			score = models.ScoreTime
+		case "amrap":
+			score = models.ScoreRoundsReps
+		}
+		return &score
+	}
+	return nil
+}
+
+func demoWodScores(ctx context.Context, w models.Workout, members []models.User, rng *rand.Rand) error {
+	var scores []models.Performance
+	for _, m := range members {
+		if rng.IntN(100) < 55 {
+			continue
+		}
+		p := models.Performance{UserID: m.ID, WorkoutID: &w.ID, Date: w.Date, ScoreType: *w.ScoreType, RX: rng.IntN(100) < 60, EnteredByID: &m.ID}
+		switch p.ScoreType {
+		case models.ScoreTime:
+			p.Value = int64(300 + rng.IntN(900))
+		case models.ScoreRoundsReps:
+			p.Value, p.Reps = int64(3+rng.IntN(6)), int64(rng.IntN(20))
+		default:
+			p.Value = int64(60 + rng.IntN(120))
+		}
+		scores = append(scores, p)
+	}
+	if len(scores) == 0 {
+		return nil
+	}
+	return model.CreateMany(ctx, scores)
+}
+
+// demoPerformances gives members a few months of progress on the classic lifts and benchmarks,
+// part of it noted by a coach on a test day.
+func demoPerformances(ctx context.Context, members []models.User, coach models.User, today date.Date, rng *rand.Rand) error {
+	exercises, err := model.Query[models.Exercise]().Get(ctx)
+	if err != nil {
+		return err
+	}
+	byName := map[string]models.Exercise{}
+	for _, e := range exercises {
+		byName[e.Name] = e
+	}
+	plans := []struct {
+		name      string
+		low, high int64 // first score range
+		step      int64 // usual progress between two tries
+	}{
+		{"Back Squat", 60_000, 120_000, 2_500},
+		{"Deadlift", 80_000, 160_000, 5_000},
+		{"Clean & Jerk", 40_000, 90_000, 2_500},
+		{"Snatch", 30_000, 70_000, 2_500},
+		{"Strict Press", 30_000, 60_000, 2_500},
+		{"Pull-ups max", 3, 20, 1},
+		{"Fran", 240, 600, -15},
+		{"2 km rameur", 450, 560, -5},
+		{"Cindy", 10, 20, 1},
+	}
+	var performances []models.Performance
+	for i, m := range members {
+		for k := 0; k < 4; k++ {
+			plan := plans[(i+k*2)%len(plans)]
+			exercise, ok := byName[plan.name]
+			if !ok {
+				continue
+			}
+			value := plan.low + rng.Int64N(plan.high-plan.low+1)
+			if exercise.ScoreType == models.ScoreLoad {
+				value -= value % 2_500
+			}
+			tries := 3 + rng.IntN(3)
+			for t := 0; t < tries; t++ {
+				day := today.AddDays(-180 + t*180/tries + rng.IntN(20))
+				if day.After(today) {
+					day = today
+				}
+				entered := m.ID
+				if t == 0 && i%3 == 0 {
+					entered = coach.ID
+				}
+				p := models.Performance{UserID: m.ID, ExerciseID: &exercise.ID, Date: day, ScoreType: exercise.ScoreType, Value: value,
+					RX: rng.IntN(100) < 75, EnteredByID: &entered}
+				if exercise.ScoreType == models.ScoreRoundsReps {
+					p.Reps = int64(rng.IntN(30))
+				}
+				performances = append(performances, p)
+				// Some days are off, most are a little better...
+				if rng.IntN(100) < 25 {
+					value -= plan.step
+				} else {
+					value += plan.step * int64(1+rng.IntN(2))
+				}
+				value = max(value, 1)
+			}
+		}
+	}
+	return model.CreateMany(ctx, performances)
+}

@@ -26,5 +26,6 @@ var All = []db.Migration{
 	{Name: "2026_12_08_184000_add_feed_post_notified_at", Run: addFeedPostNotifiedAt},
 	{Name: "2026_12_08_190000_add_feed_post_audience", Run: addFeedPostAudience},
 	{Name: "2026_12_08_192000_add_subscription_registration_fee", Run: addSubscriptionRegistrationFee},
+	{Name: "2026_12_09_100000_add_performance_tracking", Run: addPerformanceTracking},
 	{Name: "2026_12_09_200000_add_self_checkin", Run: addSelfCheckin},
 }

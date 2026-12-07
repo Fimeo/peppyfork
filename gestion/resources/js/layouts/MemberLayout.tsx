@@ -7,8 +7,9 @@ import { Icon } from '@/lib/ui';
 const nav = [
     { href: '/espace', label: 'Planning', icon: 'calendar', match: ['/espace', '/espace/cours'] },
     { href: '/espace/checkin', label: 'Pointer', icon: 'qr', match: ['/espace/checkin'], checkin: true },
+    { href: '/espace/performances', label: 'Perfs', icon: 'trophy', match: ['/espace/performances', '/espace/wods'] },
     { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
-    { href: '/espace/compte', label: 'Mon compte', icon: 'user', match: ['/espace/compte'] },
+    { href: '/espace/compte', label: 'Compte', icon: 'user', match: ['/espace/compte'] },
 ];
 
 // MemberLayout is the members' own space, phone first: a top bar and tabs at the bottom...
