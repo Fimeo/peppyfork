@@ -127,3 +127,28 @@ func TestCancellingTheSameBookingTwiceGivesTheSessionBackOnce(t *testing.T) {
 
 	client.AssertDatabaseHas("subscriptions", db.Values{"id": sub.ID, "sessions_left": 5})
 }
+
+func TestTheWaitlistSkipsAMemberWhoseFormulaNoLongerCoversTheClass(t *testing.T) {
+	client, _ := newBox(t)
+	class := client.Create(factories.Class.State(factories.Capacity(1)))
+	first := client.Create(factories.Subscription)
+	lapsed := client.Create(factories.Subscription.State(sessionsLeft(1)))
+	next := client.Create(factories.Subscription)
+	path := fmt.Sprintf("/cours/%d/inscriptions", class.ID)
+	for _, sub := range []models.Subscription{first, lapsed, next} {
+		client.Post(path, url.Values{"user_id": {fmt.Sprint(sub.UserID)}})
+	}
+	if _, err := db.Exec(client.Context(), "update subscriptions set sessions_left = 0 where id = $1", lapsed.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Delete(fmt.Sprintf("/inscriptions/%d", bookingOf(t, client, class.ID, first.UserID).ID))
+
+	if got := bookingOf(t, client, class.ID, lapsed.UserID); got.Status != models.Waitlisted {
+		t.Errorf("member without sessions left is %q, want still waitlisted", got.Status)
+	}
+	if got := bookingOf(t, client, class.ID, next.UserID); got.Status != models.Booked {
+		t.Errorf("next eligible member is %q, want booked", got.Status)
+	}
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": lapsed.ID, "sessions_left": 0})
+}

@@ -85,3 +85,17 @@ func TestTheBookingWindowOpensOnTheBoxsDayNotTheServers(t *testing.T) {
 
 	client.AssertDatabaseHas("bookings", db.Values{"class_id": thursday.ID, "user_id": member.ID, "status": models.Booked})
 }
+
+func TestAWaitlistedMemberWithinTheQuotaIsPromoted(t *testing.T) {
+	client, _ := newBox(t)
+	offer := client.Create(factories.Offer.State(factories.Rules(1, "week", 1)))
+	sub := client.Create(factories.Subscription.For("offer", offer))
+	full := client.Create(factories.Class.State(factories.StartingIn(26*time.Hour), factories.Capacity(1)))
+	taken := client.Create(factories.Subscription)
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", full.ID), url.Values{"user_id": {fmt.Sprint(taken.UserID)}})
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", full.ID), url.Values{"user_id": {fmt.Sprint(sub.UserID)}})
+
+	client.Delete(fmt.Sprintf("/inscriptions/%d", bookingOf(t, client, full.ID, taken.UserID).ID))
+
+	client.AssertDatabaseHas("bookings", db.Values{"class_id": full.ID, "user_id": sub.UserID, "status": models.Booked})
+}

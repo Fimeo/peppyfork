@@ -94,7 +94,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 			if sub == nil {
 				return opts.refusal(ErrNoSubscription, ErrNoSubscriptionSelf)
 			}
-			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box.Location()); err != nil {
+			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box.Location(), 0); err != nil {
 				return err
 			}
 		}
@@ -263,19 +263,23 @@ func CancelBooking(ctx context.Context, booking models.Booking, late bool, notif
 	})
 }
 
-// PromoteWaitlist moves people from the waitlist into the class while spots are free...
+// PromoteWaitlist moves people from the waitlist into the class while spots are free. Each member
+// is checked again as when booking: someone whose formula has since ended, run out or hit its quota
+// keeps their place in line and the spot goes to the next one...
 func PromoteWaitlist(ctx context.Context, class models.Class) error {
 	box, err := models.Box(ctx)
 	if err != nil {
 		return err
 	}
+	day := date.Of(class.StartsAt.In(box.Location()))
+	skipped := []int64{0}
 	for {
 		booked, err := bookedCount(ctx, class.ID)
 		if err != nil || booked >= class.Capacity {
 			return err
 		}
 		next, err := model.Query[models.Booking]().With("user").
-			WhereEq("class_id", class.ID).WhereEq("status", models.Waitlisted).
+			WhereEq("class_id", class.ID).WhereEq("status", models.Waitlisted).WhereNotIn("id", skipped).
 			OrderBy("waitlist_position").OrderBy("id").First(ctx)
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil
@@ -283,12 +287,33 @@ func PromoteWaitlist(ctx context.Context, class models.Class) error {
 		if err != nil {
 			return err
 		}
-		if err := model.Update(ctx, &next, db.Values{"status": models.Booked, "waitlist_position": nil}); err != nil {
+		values := db.Values{"status": models.Booked, "waitlist_position": nil}
+		var sub *models.Subscription
+		if next.Kind == "member" && next.UserID != nil {
+			sub, err = subscriptionFor(ctx, *next.UserID, day)
+			if err != nil {
+				return err
+			}
+			if sub == nil {
+				skipped = append(skipped, next.ID)
+				continue
+			}
+			err = checkBookingRules(ctx, *sub, *next.UserID, class.StartsAt, box.Location(), next.ID)
+			var refusal Refusal
+			if errors.As(err, &refusal) {
+				skipped = append(skipped, next.ID)
+				continue
+			}
+			if err != nil {
+				return err
+			}
+			values["subscription_id"] = sub.ID
+		}
+		if err := model.Update(ctx, &next, values); err != nil {
 			return err
 		}
-		if next.SubscriptionID != nil {
-			if _, err := model.Query[models.Subscription]().WhereEq("id", *next.SubscriptionID).WhereNotNull("sessions_left").
-				Decrement(ctx, "sessions_left", 1); err != nil {
+		if sub != nil && sub.SessionsLeft != nil {
+			if err := model.Decrement(ctx, sub, "sessions_left", 1); err != nil {
 				return err
 			}
 		}
@@ -349,8 +374,8 @@ func subscriptionFor(ctx context.Context, userID int64, day date.Date) (*models.
 }
 
 // checkBookingRules applies the offer's rules: sessions per week or month, and how many
-// classes the member may have booked ahead at once...
-func checkBookingRules(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location) error {
+// classes the member may have booked ahead at once. except leaves out a booking being promoted...
+func checkBookingRules(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location, except int64) error {
 	offer := sub.Offer
 	if offer == nil {
 		return nil
@@ -363,6 +388,7 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 			WhereEq("bookings.user_id", userID).
 			WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
 			WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).
+			WhereNe("bookings.id", except).
 			Count(ctx)
 		if err != nil {
 			return err
@@ -381,6 +407,7 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 			WhereEq("bookings.user_id", userID).
 			WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
 			WhereGt("classes.starts_at", date.Now(ctx)).
+			WhereNe("bookings.id", except).
 			Count(ctx)
 		if err != nil {
 			return err
