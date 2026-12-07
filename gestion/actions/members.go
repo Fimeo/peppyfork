@@ -6,6 +6,7 @@ import (
 	"math/big"
 	"strings"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/hash"
 	"go.laravel.com/model"
@@ -79,4 +80,40 @@ func NormalizeIBAN(raw string) (string, bool) {
 		}
 	}
 	return iban, remainder == 1
+}
+
+// ArchiveMember closes a member's account: their upcoming bookings are cancelled (freeing spots for
+// the waitlist) and their formulas end today, at the payment provider too, commitment or not.
+// Payments still owed stay on their file...
+func ArchiveMember(ctx context.Context, member models.User) (bookings, subscriptions int, err error) {
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		upcoming, err := model.Query[models.Booking]().WhereEq("user_id", member.ID).
+			WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).
+			WhereRaw("class_id in (select id from classes where starts_at > ?)", date.Now(ctx)).Get(ctx)
+		if err != nil {
+			return err
+		}
+		for _, booking := range upcoming {
+			if err := CancelBooking(ctx, booking, false, false); err != nil {
+				return err
+			}
+		}
+		running, err := model.Query[models.Subscription]().WhereEq("user_id", member.ID).
+			WhereIn("status", []models.SubscriptionStatus{models.Pending, models.Active, models.Paused, models.PastDue}).Get(ctx)
+		if err != nil {
+			return err
+		}
+		today, err := boxToday(ctx)
+		if err != nil {
+			return err
+		}
+		for _, sub := range running {
+			if err := CancelSubscription(ctx, sub, today, true); err != nil {
+				return err
+			}
+		}
+		bookings, subscriptions = len(upcoming), len(running)
+		return model.Update(ctx, &member, db.Values{"status": "archived"})
+	})
+	return bookings, subscriptions, err
 }

@@ -126,7 +126,7 @@ export default function MemberShow({
                             <button
                                 className="btn btn-danger"
                                 onClick={() =>
-                                    confirm('Archiver ce compte ?') &&
+                                    confirm("Archiver ce compte ? Ses réservations à venir sont annulées et ses formules prennent fin aujourd'hui, y compris chez le prestataire de paiement et pendant un engagement.") &&
                                     router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })
                                 }
                             >
