@@ -651,7 +651,7 @@ function EmailForm({ member, onDone }: { member: User; onDone: () => void }) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.post(`/adherents/${member.id}/emails`, { preserveScroll: true, onSuccess: onDone });
+                form.post(`/adherents/${member.id}/emails`, { preserveScroll: true, onSuccess: (page) => !page.flash.error && onDone() });
             }}
             className="space-y-3"
         >

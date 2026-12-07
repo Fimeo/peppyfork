@@ -280,3 +280,77 @@ func TestExpiringSubscriptionsAreWarnedOnceWhenTheJobRunsTwice(t *testing.T) {
 		t.Errorf("%d expiry warnings sent, want 1", n)
 	}
 }
+
+func turnOff(t *testing.T, client *laraveltest.Client, key string) {
+	t.Helper()
+	if err := actions.EnsureTemplates(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Table("email_templates").WhereEq("key", key).Update(client.Context(), db.Values{"enabled": false}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEmailsSentByHandAreRefusedWhenTheirTemplateIsOff(t *testing.T) {
+	client, _ := newBox(t)
+	sub := client.Create(factories.Subscription.State(func(_ *factory.Faker, s *models.Subscription) { s.Status = models.PastDue }))
+	member, err := model.Find[models.User](client.Context(), sub.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rule := reminderRule(t, client, models.ReminderRule{Kind: models.Inactive, Days: 14, TemplateKey: "reminder_inactive"})
+	for _, key := range []string{"message", "reminder_inactive", "password_reset", "payment_link"} {
+		turnOff(t, client, key)
+	}
+	off := func(label string) string {
+		return "Le modèle « " + label + " » est désactivé : active-le dans E-mails & relances pour l'envoyer."
+	}
+
+	client.Post("/emails/test", url.Values{"key": {"reminder_inactive"}}).AssertFlash("error", off("Relance : absence prolongée"))
+	client.Post("/emails/campagnes", url.Values{"segment": {"past_due"}, "subject": {"Impayé"}, "message": {"Merci de régulariser."}}).
+		AssertFlash("error", off("Message libre (e-mails envoyés à la main)"))
+	client.Post(fmt.Sprintf("/adherents/%d/emails", member.ID), url.Values{"subject": {"Coucou"}, "message": {"À lundi !"}}).
+		AssertFlash("error", off("Message libre (e-mails envoyés à la main)"))
+	client.Post(fmt.Sprintf("/relances/%d/envoi", rule.ID), nil).AssertFlash("error", off("Relance : absence prolongée"))
+	client.Post(fmt.Sprintf("/adherents/%d/mot-de-passe", member.ID), nil).AssertFlash("error", off("Nouveau mot de passe"))
+	client.Post(fmt.Sprintf("/abonnements/%d/lien-paiement", sub.ID), url.Values{}).AssertFlash("error", off("Lien de paiement"))
+
+	if n, err := model.Query[models.SentEmail]().Count(client.Context()); err != nil || n != 0 {
+		t.Errorf("%d emails recorded (%v), want none", n, err)
+	}
+	client.AssertDatabaseMissing("reminder_logs", db.Values{"reminder_rule_id": rule.ID})
+	client.AssertDatabaseHas("users", db.Values{"id": member.ID, "password": member.Password})
+}
+
+func TestATestEmailIgnoresTheBoxNotificationSwitches(t *testing.T) {
+	client, manager := newBox(t)
+	if _, err := db.Table("box_settings").Update(client.Context(), db.Values{"notifications": db.NewJSON(models.Notifications{})}); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.ForgetBox(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if err := actions.EnsureTemplates(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Post("/emails/test", url.Values{"key": {"booking_confirmed"}}).AssertFlash("toast", "E-mail de test envoyé à "+manager.Email)
+	client.AssertDatabaseHas("sent_emails", db.Values{"user_id": manager.ID, "template_key": "booking_confirmed"})
+
+	member := client.Create(factories.User)
+	if err := actions.Notify(client.Context(), "booking_confirmed", member, nil); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseMissing("sent_emails", db.Values{"user_id": member.ID})
+}
+
+func TestAutomaticEmailsStillSkipATurnedOffTemplateSilently(t *testing.T) {
+	client, _ := newBox(t)
+	member := client.Create(factories.User)
+	turnOff(t, client, "booking_confirmed")
+
+	if err := actions.Notify(client.Context(), "booking_confirmed", member, map[string]string{"cours": "WOD"}); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseMissing("sent_emails", db.Values{"user_id": member.ID})
+}

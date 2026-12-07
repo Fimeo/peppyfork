@@ -32,6 +32,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	err = actions.Notify(r, "message", member, map[string]string{"sujet": form.Subject, "message": form.Message})
+	err = actions.RequireTemplate(r, "message")
+	if err == nil {
+		err = actions.Notify(r, "message", member, map[string]string{"sujet": form.Subject, "message": form.Message})
+	}
 	return support.Outcome(r, err, "E-mail envoyé à "+member.FirstName)
 }

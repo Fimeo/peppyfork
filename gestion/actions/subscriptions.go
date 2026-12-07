@@ -106,6 +106,11 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 	if _, billed := providerOf(ctx, sub); billed {
 		return "", refuse("%s prélève déjà cet abonnement chaque mois : pas besoin d'un nouveau lien de paiement", provider.Label())
 	}
+	if sendEmail {
+		if err := RequireTemplate(ctx, "payment_link"); err != nil {
+			return "", err
+		}
+	}
 	member, err := model.Find[models.User](ctx, sub.UserID)
 	if err != nil {
 		return "", err
