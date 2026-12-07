@@ -22,11 +22,15 @@ type Offer struct {
 	Description          string    `json:"description" db:",default"`
 	PriceCents           int64     `json:"price_cents" db:",default"`
 	RegistrationFeeCents int64     `json:"registration_fee_cents" db:",default"`
-	SessionsPerWeek      *int64    `json:"sessions_per_week"`
+	MaxSessions          *int64    `json:"max_sessions"`
+	QuotaPeriod          string    `json:"quota_period" db:",default"`
+	MaxFutureBookings    *int64    `json:"max_future_bookings"`
+	ShowWorkout          bool      `json:"show_workout"`
+	ShowAttendees        bool      `json:"show_attendees"`
 	SessionsCount        *int64    `json:"sessions_count"`
 	ValidityDays         *int64    `json:"validity_days"`
 	CommitmentMonths     int64     `json:"commitment_months" db:",default"`
-	Active               bool      `json:"active" db:",default"`
+	Active               bool      `json:"active"`
 	Position             int64     `json:"position" db:",default"`
 	CreatedAt            time.Time `json:"created_at"`
 	UpdatedAt            time.Time `json:"updated_at"`
@@ -38,6 +42,17 @@ type Offer struct {
 func (o Offer) AuditLabel() string { return o.Name }
 
 func (o Offer) IsRecurring() bool { return o.Kind == Membership }
+
+// QuotaWindow is the week or month around at (in the box's time zone) that the offer's session
+// quota counts over...
+func (o Offer) QuotaWindow(at time.Time) (from, until time.Time) {
+	if o.QuotaPeriod == "month" {
+		from = date.FirstOfMonth(at)
+		return from, from.AddDate(0, 1, 0)
+	}
+	from = date.StartOfWeek(at)
+	return from, from.AddDate(0, 0, 7)
+}
 
 type SubscriptionStatus string
 

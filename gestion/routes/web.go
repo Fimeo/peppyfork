@@ -30,6 +30,9 @@ import (
 	"app/handlers/memberibans"
 	"app/handlers/memberpasswords"
 	"app/handlers/members"
+	"app/handlers/myaccount"
+	"app/handlers/mybookings"
+	"app/handlers/myclasses"
 	"app/handlers/offers"
 	"app/handlers/passwords"
 	"app/handlers/paymentexports"
@@ -51,6 +54,9 @@ import (
 	"app/handlers/subscriptions"
 	"app/handlers/testemails"
 	"app/handlers/timeentries"
+	"app/handlers/whiteboards"
+	"app/handlers/workoutcopies"
+	"app/handlers/workoutpublications"
 	"app/handlers/workouts"
 	"app/team"
 )
@@ -66,6 +72,16 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/paiement-demo/{subscription}", demopayments.Show)
 	route.Post("/paiement-demo/{subscription}", demopayments.Store)
 	route.Get("/paiement-merci", demopayments.Thanks)
+
+	// The members' own space: their planning, bookings and account...
+	route.Middleware(auth.Authenticate{}, team.Members{}).Group(func(route *routing.Router) {
+		route.Get("/espace", myclasses.Index)
+		route.Get("/espace/cours/{class}", myclasses.Show)
+		route.Post("/espace/cours/{class}/reservation", mybookings.Store)
+		route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
+		route.Get("/espace/compte", myaccount.Show)
+		route.Put("/espace/mot-de-passe", passwords.Update)
+	})
 
 	route.Middleware(auth.Authenticate{}, team.Staff{}).Group(func(route *routing.Router) {
 		staffRoutes(route)
@@ -90,6 +106,8 @@ func staffRoutes(route *routing.Router) {
 	route.Delete("/inscriptions/{booking}", bookings.Destroy)
 
 	route.Get("/programmation", workouts.Index)
+	route.Get("/programmation/tableau", whiteboards.Show)
+	route.Post("/programmation/copie", workoutcopies.Store)
 	route.Post("/programmation", workouts.Store)
 	route.Put("/programmation/{workout}", workouts.Update)
 	route.Delete("/programmation/{workout}", workouts.Destroy)
@@ -116,6 +134,7 @@ func staffRoutes(route *routing.Router) {
 
 // managerRoutes change the box's business: members, money, team, settings.
 func managerRoutes(route *routing.Router) {
+	route.Put("/programmation/semaine/publication", workoutpublications.Update)
 	route.Post("/cours", classes.Store)
 	route.Post("/cours/{class}/annulation", classcancellations.Store)
 	route.Get("/planning/modeles", scheduletemplates.Index)

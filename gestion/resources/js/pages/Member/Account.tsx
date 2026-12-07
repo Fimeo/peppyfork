@@ -1,0 +1,132 @@
+import { Link, router, useForm } from '@inertiajs/react';
+
+import MembershipCard from '@/components/MembershipCard';
+import MemberLayout from '@/layouts/MemberLayout';
+import { bookingRules, date, day, euros, subStatusLabel, time } from '@/lib/format';
+import type { Booking, Membership, Subscription, User } from '@/lib/types';
+import { Badge, Card, Empty, Field, statusTone } from '@/lib/ui';
+
+interface Props {
+    me: User;
+    subscriptions: Subscription[];
+    upcoming: Booking[];
+    membership: Membership;
+}
+
+export default function MemberAccount({ me, subscriptions, upcoming, membership }: Props) {
+    return (
+        <MemberLayout title="Mon compte">
+            <h1 className="h-display mb-4 text-4xl">Mon compte</h1>
+            <div className="space-y-4">
+                <MembershipCard membership={membership} />
+
+                <Card title={`Mes prochains cours (${upcoming.length})`} padded={false}>
+                    {upcoming.length === 0 ? (
+                        <Empty>
+                            Rien de prévu. <Link href="/espace" className="text-volt">Réserver →</Link>
+                        </Empty>
+                    ) : (
+                        <ul className="divide-y divide-line">
+                            {upcoming.map((b) => (
+                                <li key={b.id} className="flex items-center gap-3 px-4 py-3">
+                                    <Link href={`/espace/cours/${b.class_id}`} className="min-w-0 flex-1">
+                                        <span className="block font-semibold capitalize">
+                                            {b.class && day(b.class.starts_at)} · {b.class && time(b.class.starts_at)}
+                                        </span>
+                                        <span className="block text-xs text-muted">{b.class?.class_type?.name}</span>
+                                    </Link>
+                                    {b.status === 'waitlist' ? <Badge tone="warn">Attente n°{b.waitlist_position}</Badge> : <Badge tone="volt">Réservé</Badge>}
+                                    <button
+                                        className="btn btn-sm"
+                                        onClick={() => confirm('Annuler cette réservation ?') && router.delete(`/espace/reservations/${b.id}`, { preserveScroll: true })}
+                                    >
+                                        Annuler
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+
+                <Card title="Mes formules" padded={false}>
+                    {subscriptions.length === 0 ? (
+                        <Empty>Aucune formule en cours.</Empty>
+                    ) : (
+                        <ul className="divide-y divide-line">
+                            {subscriptions.map((s) => (
+                                <li key={s.id} className="px-4 py-3">
+                                    <div className="flex items-center justify-between gap-2">
+                                        <span className="font-semibold">{s.offer?.name}</span>
+                                        <Badge tone={statusTone[s.status]}>{subStatusLabel[s.status] ?? s.status}</Badge>
+                                    </div>
+                                    <div className="text-xs text-muted">
+                                        Depuis le {date(s.start_date)}
+                                        {s.end_date && ` · jusqu'au ${date(s.end_date)}`} · {euros(s.price_cents)}
+                                        {s.offer && bookingRules(s.offer).map((r) => ` · ${r}`)}
+                                    </div>
+                                    {s.status === 'pending' && s.stripe_checkout_url && (
+                                        <a href={s.stripe_checkout_url} className="btn btn-sm btn-primary mt-2">
+                                            Régler mon abonnement
+                                        </a>
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </Card>
+
+                <Card title="Mes informations">
+                    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                        <div>
+                            <dt className="label">Nom</dt>
+                            <dd>
+                                {me.first_name} {me.last_name}
+                            </dd>
+                        </div>
+                        <div>
+                            <dt className="label">E-mail</dt>
+                            <dd>{me.email}</dd>
+                        </div>
+                        <div>
+                            <dt className="label">Téléphone</dt>
+                            <dd>{me.phone || '—'}</dd>
+                        </div>
+                    </dl>
+                    <p className="mt-3 text-xs text-faint">Pour changer tes informations ou ta formule, passe à l'accueil.</p>
+                </Card>
+
+                <PasswordForm />
+            </div>
+        </MemberLayout>
+    );
+}
+
+function PasswordForm() {
+    const form = useForm({ current_password: '', password: '', password_confirmation: '' });
+    return (
+        <Card title="Mot de passe">
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.put('/espace/mot-de-passe', { preserveScroll: true, onSuccess: () => form.reset() });
+                }}
+                className="grid gap-3 sm:grid-cols-3"
+            >
+                <Field label="Actuel" error={form.errors.current_password}>
+                    <input type="password" className="field" value={form.data.current_password} onChange={(e) => form.setData('current_password', e.target.value)} autoComplete="current-password" />
+                </Field>
+                <Field label="Nouveau" error={form.errors.password}>
+                    <input type="password" className="field" value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} autoComplete="new-password" />
+                </Field>
+                <Field label="Confirmation" error={form.errors.password_confirmation}>
+                    <input type="password" className="field" value={form.data.password_confirmation} onChange={(e) => form.setData('password_confirmation', e.target.value)} autoComplete="new-password" />
+                </Field>
+                <div className="sm:col-span-3">
+                    <button className="btn btn-primary" disabled={form.processing}>
+                        Changer mon mot de passe
+                    </button>
+                </div>
+            </form>
+        </Card>
+    );
+}

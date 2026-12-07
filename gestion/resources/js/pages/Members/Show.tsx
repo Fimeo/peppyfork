@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import MemberForm from '@/components/MemberForm';
 import AppLayout from '@/layouts/AppLayout';
-import { date, dateTime, euros, methodLabel, offerKindLabel, paymentStatusLabel, relative, subStatusLabel, time, day, todayISO } from '@/lib/format';
+import { date, dateTime, euros, methodLabel, offerKindLabel, paymentStatusLabel, relative, subStatusLabel, time, day, todayISO, bookingRules } from '@/lib/format';
 import type { AuditLog, Booking, Offer, Payment, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
@@ -411,7 +411,7 @@ function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offer
                     {offer.description || offerKindLabel[offer.kind]}
                     {offer.registration_fee_cents > 0 && ` · frais d'inscription ${euros(offer.registration_fee_cents)}`}
                     {offer.commitment_months > 0 && ` · engagement ${offer.commitment_months} mois`}
-                    {offer.sessions_per_week && ` · ${offer.sessions_per_week} séances/semaine`}
+                    {bookingRules(offer).map((r) => ` · ${r}`)}
                     {offer.sessions_count && ` · ${offer.sessions_count} séance(s)`}
                     {offer.validity_days && ` · valable ${offer.validity_days} jours`}
                 </p>

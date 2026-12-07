@@ -96,8 +96,12 @@ export interface ScheduleTemplate {
 export interface WorkoutBlock {
     title: string;
     kind: string;
+    format?: string;
+    time_cap_min?: number | null;
     content: string;
 }
+
+export type WorkoutVisibility = 'draft' | 'coaches' | 'members';
 
 export interface Workout {
     id: number;
@@ -106,7 +110,8 @@ export interface Workout {
     title: string;
     blocks: WorkoutBlock[] | null;
     coach_notes: string;
-    published: boolean;
+    visibility: WorkoutVisibility;
+    author_id: number | null;
     author?: User;
     class_type?: ClassType;
 }
@@ -118,7 +123,11 @@ export interface Offer {
     description: string;
     price_cents: number;
     registration_fee_cents: number;
-    sessions_per_week: number | null;
+    max_sessions: number | null;
+    quota_period: 'week' | 'month';
+    max_future_bookings: number | null;
+    show_workout: boolean;
+    show_attendees: boolean;
     sessions_count: number | null;
     validity_days: number | null;
     commitment_months: number;
@@ -317,6 +326,7 @@ export interface BoxSettings {
     booking_window_days: number;
     cancellation_hours: number;
     booking_closes_minutes: number;
+    wod_reveal: 'immediate' | 'day_before' | 'same_day';
     waitlist_enabled: boolean;
     late_cancel_uses_session: boolean;
     dropin_price_cents: number;
@@ -331,4 +341,19 @@ export interface SharedProps {
     auth: { user: { id: number; first_name: string; last_name: string; email: string; role: Role; is_admin: boolean } | null };
     box: { name: string; logo_url: string } | null;
     [key: string]: unknown;
+}
+
+export interface Membership {
+    subscription: Subscription | null;
+    used: number;
+    upcoming: number;
+    show_workout: boolean;
+    show_attendees: boolean;
+}
+
+export interface BookingRules {
+    booking_window_days: number;
+    booking_closes_minutes: number;
+    cancellation_hours: number;
+    waitlist_enabled: boolean;
 }

@@ -35,6 +35,7 @@ type Form struct {
 	BookingWindowDays     int64                `json:"booking_window_days"`
 	CancellationHours     int64                `json:"cancellation_hours"`
 	BookingClosesMinutes  int64                `json:"booking_closes_minutes"`
+	WodReveal             string               `json:"wod_reveal"`
 	WaitlistEnabled       bool                 `json:"waitlist_enabled"`
 	LateCancelUsesSession bool                 `json:"late_cancel_uses_session"`
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
@@ -59,6 +60,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BookingWindowDays, rule.Between(1, 60)),
 		rule.Field(&f.CancellationHours, rule.Between(0, 72)),
 		rule.Field(&f.BookingClosesMinutes, rule.Between(0, 1440)),
+		rule.Field(&f.WodReveal, rule.Required, rule.In("immediate", "day_before", "same_day")),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
 		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp", "svg"), rule.Max(2048)),
@@ -77,7 +79,7 @@ func Update(r *web.Request) *web.Response {
 	values := db.Values{"name": form.Name, "description": form.Description, "address": form.Address, "zip": form.Zip,
 		"city": form.City, "phone": form.Phone, "email": form.Email, "website": form.Website, "instagram": form.Instagram,
 		"timezone": form.Timezone, "booking_window_days": form.BookingWindowDays, "cancellation_hours": form.CancellationHours,
-		"booking_closes_minutes": form.BookingClosesMinutes, "waitlist_enabled": form.WaitlistEnabled,
+		"booking_closes_minutes": form.BookingClosesMinutes, "wod_reveal": form.WodReveal, "waitlist_enabled": form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications)}
 	disk := storage.Use("public")

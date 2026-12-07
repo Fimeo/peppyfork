@@ -123,3 +123,46 @@ func firstWord(s string) string {
 	}
 	return s
 }
+
+// CopyWeekProgramming copies a week's sessions onto another week as drafts, skipping the days and
+// class types already programmed there...
+func CopyWeekProgramming(ctx context.Context, from, to date.Date, authorID int64) (int, error) {
+	if from == to {
+		return 0, refuse("Choisis une autre semaine que celle affichée")
+	}
+	source, err := model.Query[models.Workout]().WhereGe("date", from).WhereLt("date", from.AddDays(7)).OrderBy("date").Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	if len(source) == 0 {
+		return 0, refuse("Rien n'est programmé cette semaine-là")
+	}
+	offset := from.DaysUntil(to)
+	copied := 0
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		for _, w := range source {
+			day := w.Date.AddDays(offset)
+			taken := model.Query[models.Workout]().WhereEq("date", day)
+			if w.ClassTypeID == nil {
+				taken = taken.WhereNull("class_type_id")
+			} else {
+				taken = taken.WhereEq("class_type_id", *w.ClassTypeID)
+			}
+			exists, err := taken.Exists(ctx)
+			if err != nil {
+				return err
+			}
+			if exists {
+				continue
+			}
+			copy := models.Workout{Date: day, ClassTypeID: w.ClassTypeID, Title: w.Title, Blocks: w.Blocks,
+				CoachNotes: w.CoachNotes, Visibility: models.WorkoutDraft, AuthorID: &authorID}
+			if err := model.Create(ctx, &copy); err != nil {
+				return err
+			}
+			copied++
+		}
+		return nil
+	})
+	return copied, err
+}

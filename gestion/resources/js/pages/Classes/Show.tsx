@@ -2,7 +2,8 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import ClassForm from '@/components/ClassForm';
-import MemberPicker from '@/components/MemberPicker';
+import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
+import WorkoutView from '@/components/WorkoutView';
 import AppLayout from '@/layouts/AppLayout';
 import { euros, fullName, longDay, methodLabel, time } from '@/lib/format';
 import type { Booking, ClassSession, ClassType, SharedProps, User, Workout } from '@/lib/types';
@@ -161,7 +162,15 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                                 {b.forced && <Badge tone="warn">Forcé</Badge>}
                                             </div>
                                             <div className="text-xs text-muted">
-                                                {b.user ? (b.subscription?.offer?.name ?? 'Sans formule') : [b.guest_email, b.guest_phone].filter(Boolean).join(' · ') || 'Invité'}
+                                                {b.kind === 'member' ? (
+                                                    (b.subscription?.offer?.name ?? 'Sans formule')
+                                                ) : (b.user?.phone ?? b.guest_phone) ? (
+                                                    <a href={`tel:${(b.user?.phone ?? b.guest_phone).replace(/\s/g, '')}`} className="hover:text-volt">
+                                                        {b.user?.phone ?? b.guest_phone}
+                                                    </a>
+                                                ) : (
+                                                    b.guest_email || 'Invité'
+                                                )}
                                                 {b.kind !== 'member' && b.price_cents > 0 && ` · ${euros(b.price_cents)}`}
                                             </div>
                                         </div>
@@ -234,27 +243,12 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                     )}
                 </div>
 
-                <Card title="WOD du jour" actions={<Link href="/programmation" className="text-xs font-semibold text-volt">Programmation →</Link>}>
+                <Card title="WOD du jour" actions={<Link href={`/programmation/tableau?jour=${session.starts_at.slice(0, 10)}`} className="text-xs font-semibold text-volt">Tableau →</Link>}>
                     {workouts.length === 0 ? (
                         <p className="text-sm text-muted">Pas de séance programmée pour ce jour.</p>
                     ) : (
-                        workouts.map((w) => (
-                            <div key={w.id} className="space-y-3">
-                                <div className="h-display text-2xl">{w.title}</div>
-                                {(w.blocks ?? []).map((block, i) => (
-                                    <div key={i}>
-                                        <div className="label">{block.title}</div>
-                                        <p className="text-sm whitespace-pre-line">{block.content}</p>
-                                    </div>
-                                ))}
-                                {w.coach_notes && (
-                                    <div className="rounded-lg bg-surface-2 p-3 text-xs text-muted">
-                                        <span className="font-semibold text-ink">Notes coach : </span>
-                                        {w.coach_notes}
-                                    </div>
-                                )}
-                            </div>
-                        ))
+                        workouts.map((w) => <WorkoutView key={w.id} workout={w} />
+                        )
                     )}
                 </Card>
             </div>
@@ -276,7 +270,30 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
 }
 
 function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind: 'dropin' | 'trial'; price: number; onDone: () => void }) {
-    const form = useForm({ kind, name: '', email: '', phone: '', price_cents: price, paid: false, method: 'card', force: false });
+    const [existing, setExisting] = useState<MemberOption | null>(null);
+    const [mode, setMode] = useState<'existing' | 'new'>('new');
+    const form = useForm({
+        kind,
+        user_id: null as number | null,
+        first_name: '',
+        last_name: '',
+        email: '',
+        phone: '',
+        send_welcome: true,
+        price_cents: price,
+        paid: false,
+        method: 'card',
+        force: false,
+    });
+    const pick = (m: MemberOption) => {
+        setExisting(m);
+        form.setData((d) => ({ ...d, user_id: m.id, phone: m.phone ?? '' }));
+    };
+    const switchMode = (m: 'existing' | 'new') => {
+        setMode(m);
+        setExisting(null);
+        form.setData((d) => ({ ...d, user_id: null, phone: '' }));
+    };
     return (
         <form
             onSubmit={(e) => {
@@ -285,14 +302,53 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
             }}
             className="grid grid-cols-2 gap-3"
         >
-            <Field label="Nom et prénom" error={form.errors.name} className="col-span-2">
-                <input className="field" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required autoFocus />
-            </Field>
-            <Field label="E-mail" error={form.errors.email}>
-                <input type="email" className="field" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} />
-            </Field>
-            <Field label="Téléphone" error={form.errors.phone}>
-                <input className="field" value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} />
+            <p className="col-span-2 text-sm text-muted">Un compte avec un numéro de téléphone est nécessaire pour pouvoir joindre la personne.</p>
+            <div className="col-span-2 flex rounded-xl bg-surface-2 p-1 text-sm">
+                {(
+                    [
+                        ['new', 'Nouvelle personne'],
+                        ['existing', 'A déjà un compte'],
+                    ] as const
+                ).map(([m, label]) => (
+                    <button key={m} type="button" onClick={() => switchMode(m)} className={`flex-1 rounded-lg px-3 py-2 font-semibold ${mode === m ? 'bg-volt text-black' : 'text-muted'}`}>
+                        {label}
+                    </button>
+                ))}
+            </div>
+            {mode === 'existing' ? (
+                <div className="col-span-2">
+                    {existing ? (
+                        <div className="flex items-center justify-between rounded-xl bg-surface-2 px-3 py-2">
+                            <span>
+                                <span className="font-semibold">
+                                    {existing.first_name} {existing.last_name}
+                                </span>
+                                <span className="block text-xs text-muted">{existing.email}</span>
+                            </span>
+                            <button type="button" className="btn btn-sm" onClick={() => switchMode('existing')}>
+                                Changer
+                            </button>
+                        </div>
+                    ) : (
+                        <MemberPicker onPick={pick} placeholder="Rechercher le compte…" autoFocus />
+                    )}
+                    {form.errors.user_id && <p className="mt-1 text-xs text-danger">{form.errors.user_id}</p>}
+                </div>
+            ) : (
+                <>
+                    <Field label="Prénom" error={form.errors.first_name}>
+                        <input className="field" value={form.data.first_name} onChange={(e) => form.setData('first_name', e.target.value)} required autoFocus />
+                    </Field>
+                    <Field label="Nom" error={form.errors.last_name}>
+                        <input className="field" value={form.data.last_name} onChange={(e) => form.setData('last_name', e.target.value)} required />
+                    </Field>
+                    <Field label="E-mail" error={form.errors.email} className="col-span-2 sm:col-span-1">
+                        <input type="email" className="field" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} required />
+                    </Field>
+                </>
+            )}
+            <Field label="Téléphone" error={form.errors.phone} className={mode === 'new' ? 'col-span-2 sm:col-span-1' : 'col-span-2'}>
+                <input type="tel" className="field" value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} required placeholder="06 12 34 56 78" />
             </Field>
             <Field label="Prix (€)" error={form.errors.price_cents}>
                 <input type="number" step="0.5" min="0" className="field" value={form.data.price_cents / 100} onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))} />
@@ -309,6 +365,11 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
             <label className="col-span-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.data.paid} onChange={(e) => form.setData('paid', e.target.checked)} className="accent-[#d8ff3e]" /> Déjà payé
             </label>
+            {mode === 'new' && (
+                <label className="col-span-2 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.data.send_welcome} onChange={(e) => form.setData('send_welcome', e.target.checked)} className="accent-[#d8ff3e]" /> Envoyer ses identifiants par e-mail
+                </label>
+            )}
             <label className="col-span-2 flex items-center gap-2 text-sm text-muted">
                 <input type="checkbox" checked={form.data.force} onChange={(e) => form.setData('force', e.target.checked)} className="accent-[#d8ff3e]" /> Forcer même si le cours est complet
             </label>
@@ -316,7 +377,7 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
                 <button type="button" className="btn" onClick={onDone}>
                     Annuler
                 </button>
-                <button className="btn btn-primary" disabled={form.processing}>
+                <button className="btn btn-primary" disabled={form.processing || (mode === 'existing' && !existing)}>
                     Ajouter
                 </button>
             </div>

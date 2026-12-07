@@ -19,13 +19,14 @@ var (
 	ErrClassCancelled = refuse("Ce cours est annulé")
 	ErrAlreadyBooked  = refuse("Cette personne est déjà inscrite à ce cours")
 	ErrNoSubscription = refuse("Aucun abonnement valide pour ce cours : inscris-la de force ou ajoute une formule")
-	ErrWeeklyQuota    = refuse("Quota de séances de la semaine atteint")
 	ErrClassFull      = refuse("Le cours est complet")
 )
 
 type BookOptions struct {
-	// Force books past the capacity, the subscription and the weekly quota, as the front desk may...
+	// Force books past the capacity, the subscription and its booking rules, as the front desk may...
 	Force bool
+	// SelfService is a member booking on their own: the box's booking window applies too...
+	SelfService bool
 }
 
 // BookMember signs a member up for a class, or puts them on its waitlist when it is full...
@@ -73,11 +74,16 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 		if err != nil {
 			return err
 		}
+		if opts.SelfService {
+			if err := checkBookingWindow(ctx, locked, box); err != nil {
+				return err
+			}
+		}
 		if !opts.Force {
 			if sub == nil {
 				return ErrNoSubscription
 			}
-			if err := checkWeeklyQuota(ctx, *sub, member.ID, locked.StartsAt, box.Location()); err != nil {
+			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box.Location()); err != nil {
 				return err
 			}
 		}
@@ -125,16 +131,14 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 
 type Guest struct {
 	Kind       string // dropin or trial
-	Name       string
-	Email      string
-	Phone      string
 	PriceCents int64
 	Paid       bool
 	Method     string
 }
 
-// AddGuest books a drop-in or a trial visitor who has no account, and records what they paid...
-func AddGuest(ctx context.Context, class models.Class, guest Guest, force bool) (models.Booking, error) {
+// AddGuest books a drop-in or a trial session for a member account (so the box can reach them),
+// outside any subscription, and records what they paid...
+func AddGuest(ctx context.Context, class models.Class, member models.User, guest Guest, force bool) (models.Booking, error) {
 	var booking models.Booking
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
@@ -145,6 +149,15 @@ func AddGuest(ctx context.Context, class models.Class, guest Guest, force bool) 
 		if locked.IsCancelled() {
 			return ErrClassCancelled
 		}
+		taken, err := model.Query[models.Booking]().
+			WhereEq("class_id", class.ID).WhereEq("user_id", member.ID).
+			WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if taken {
+			return ErrAlreadyBooked
+		}
 		booked, err := bookedCount(ctx, class.ID)
 		if err != nil {
 			return err
@@ -154,13 +167,14 @@ func AddGuest(ctx context.Context, class models.Class, guest Guest, force bool) 
 		}
 
 		booking = models.Booking{
-			ClassID: class.ID, Kind: guest.Kind, Status: models.Booked, Forced: force,
-			GuestName: guest.Name, GuestEmail: guest.Email, GuestPhone: guest.Phone,
+			ClassID: class.ID, UserID: &member.ID, Kind: guest.Kind, Status: models.Booked, Forced: force,
+			GuestName: member.Name(), GuestEmail: member.Email, GuestPhone: member.Phone,
 			PriceCents: guest.PriceCents, Paid: guest.Paid,
 		}
 		if creator := models.CurrentUser(ctx); creator != nil {
 			booking.CreatedBy = &creator.ID
 		}
+		booking.User = &member
 		if err := model.Create(ctx, &booking); err != nil {
 			return err
 		}
@@ -170,7 +184,7 @@ func AddGuest(ctx context.Context, class models.Class, guest Guest, force bool) 
 				label = "Séance d'essai"
 			}
 			payment := models.Payment{
-				BookingID: &booking.ID, Label: label + " · " + guest.Name, AmountCents: guest.PriceCents,
+				UserID: &member.ID, BookingID: &booking.ID, Label: label + " · " + member.Name(), AmountCents: guest.PriceCents,
 				Status: "pending", Method: guest.Method,
 			}
 			if guest.Paid {
@@ -318,21 +332,63 @@ func subscriptionFor(ctx context.Context, userID int64, day date.Date) (*models.
 	return best, nil
 }
 
-func checkWeeklyQuota(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location) error {
-	if sub.Offer == nil || sub.Offer.SessionsPerWeek == nil {
+// checkBookingRules applies the offer's rules: sessions per week or month, and how many
+// classes the member may have booked ahead at once...
+func checkBookingRules(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location) error {
+	offer := sub.Offer
+	if offer == nil {
 		return nil
 	}
-	start := date.StartOfWeek(at.In(loc))
-	n, err := model.Query[models.Booking]().
-		Join("classes", "classes.id", "=", "bookings.class_id").
-		WhereEq("bookings.user_id", userID).WhereEq("bookings.status", models.Booked).
-		WhereGe("classes.starts_at", start).WhereLt("classes.starts_at", start.AddDate(0, 0, 7)).
-		Count(ctx)
-	if err != nil {
-		return err
+	if offer.MaxSessions != nil {
+		from, until := offer.QuotaWindow(at.In(loc))
+		n, err := model.Query[models.Booking]().
+			Join("classes", "classes.id", "=", "bookings.class_id").
+			WhereEq("bookings.user_id", userID).WhereEq("bookings.status", models.Booked).
+			WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).
+			Count(ctx)
+		if err != nil {
+			return err
+		}
+		if int64(n) >= *offer.MaxSessions {
+			period := "cette semaine"
+			if offer.QuotaPeriod == "month" {
+				period = "ce mois-ci"
+			}
+			return refuse("Quota atteint : %d séance(s) sur %d %s avec la formule %s", n, *offer.MaxSessions, period, offer.Name)
+		}
 	}
-	if int64(n) >= *sub.Offer.SessionsPerWeek {
-		return fmt.Errorf("%w (%d/%d)", ErrWeeklyQuota, n, *sub.Offer.SessionsPerWeek)
+	if offer.MaxFutureBookings != nil {
+		n, err := model.Query[models.Booking]().
+			Join("classes", "classes.id", "=", "bookings.class_id").
+			WhereEq("bookings.user_id", userID).
+			WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
+			WhereGt("classes.starts_at", date.Now(ctx)).
+			Count(ctx)
+		if err != nil {
+			return err
+		}
+		if int64(n) >= *offer.MaxFutureBookings {
+			return refuse("Déjà %d réservation(s) à venir : la formule %s en permet %d à la fois", n, offer.Name, *offer.MaxFutureBookings)
+		}
+	}
+	return nil
+}
+
+// checkBookingWindow keeps self-service bookings between the box's opening of bookings and
+// their closing before the class...
+func checkBookingWindow(ctx context.Context, class models.Class, box models.BoxSettings) error {
+	now := date.Now(ctx)
+	if !class.StartsAt.After(now) {
+		return refuse("Ce cours a déjà commencé")
+	}
+	if box.BookingClosesMinutes > 0 && class.StartsAt.Sub(now) < time.Duration(box.BookingClosesMinutes)*time.Minute {
+		return refuse("Les réservations ferment %d min avant le cours", box.BookingClosesMinutes)
+	}
+	if box.BookingWindowDays > 0 {
+		opens := date.Of(class.StartsAt.In(box.Location())).AddDays(-int(box.BookingWindowDays))
+		if date.Today(ctx).Before(opens) {
+			return refuse("Les réservations de ce cours ouvrent le %s", FrenchDate(opens.In(box.Location())))
+		}
 	}
 	return nil
 }
@@ -356,4 +412,47 @@ var frenchMonths = []string{"", "janvier", "février", "mars", "avril", "mai", "
 
 func FrenchDate(t time.Time) string {
 	return fmt.Sprintf("%s %d %s", frenchDays[t.Weekday()], t.Day(), frenchMonths[t.Month()])
+}
+
+// Membership is what a member's subscription allows around a given moment: the quota used in its
+// week or month, the bookings ahead, and what the member may see of a class...
+type Membership struct {
+	Subscription  *models.Subscription `json:"subscription"`
+	Used          int64                `json:"used"`
+	Upcoming      int64                `json:"upcoming"`
+	ShowWorkout   bool                 `json:"show_workout"`
+	ShowAttendees bool                 `json:"show_attendees"`
+}
+
+func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership, error) {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return Membership{}, err
+	}
+	sub, err := subscriptionFor(ctx, memberID, date.Of(at.In(box.Location())))
+	if err != nil {
+		return Membership{}, err
+	}
+	// Drop-ins and trials have no subscription: they see the session, not who comes...
+	m := Membership{Subscription: sub, ShowWorkout: true}
+	upcoming, err := model.Query[models.Booking]().
+		Join("classes", "classes.id", "=", "bookings.class_id").
+		WhereEq("bookings.user_id", memberID).
+		WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
+		WhereGt("classes.starts_at", date.Now(ctx)).Count(ctx)
+	if err != nil {
+		return m, err
+	}
+	m.Upcoming = int64(upcoming)
+	if sub == nil || sub.Offer == nil {
+		return m, nil
+	}
+	m.ShowWorkout, m.ShowAttendees = sub.Offer.ShowWorkout, sub.Offer.ShowAttendees
+	from, until := sub.Offer.QuotaWindow(at.In(box.Location()))
+	used, err := model.Query[models.Booking]().
+		Join("classes", "classes.id", "=", "bookings.class_id").
+		WhereEq("bookings.user_id", memberID).WhereEq("bookings.status", models.Booked).
+		WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).Count(ctx)
+	m.Used = int64(used)
+	return m, err
 }

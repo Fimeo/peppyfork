@@ -152,11 +152,15 @@ func demo(ctx context.Context) error {
 
 	offers := []models.Offer{
 		{Name: "Illimité", Kind: models.Membership, PriceCents: 9900, RegistrationFeeCents: 4900, CommitmentMonths: 12, Active: true, Position: 1,
-			Description: "Accès à tous les cours, engagement 12 mois."},
-		{Name: "Illimité sans engagement", Kind: models.Membership, PriceCents: 12000, RegistrationFeeCents: 4900, Active: true, Position: 2},
-		{Name: "3 séances / semaine", Kind: models.Membership, PriceCents: 8500, RegistrationFeeCents: 4900, CommitmentMonths: 6, SessionsPerWeek: new(int64(3)), Active: true, Position: 3},
-		{Name: "2 séances / semaine", Kind: models.Membership, PriceCents: 6900, RegistrationFeeCents: 4900, CommitmentMonths: 6, SessionsPerWeek: new(int64(2)), Active: true, Position: 4},
-		{Name: "Carte 10 séances", Kind: models.Pack, PriceCents: 19000, SessionsCount: new(int64(10)), ValidityDays: new(int64(180)), Active: true, Position: 5},
+			Description: "Accès à tous les cours, engagement 12 mois.", ShowWorkout: true, ShowAttendees: true},
+		{Name: "Illimité sans engagement", Kind: models.Membership, PriceCents: 12000, RegistrationFeeCents: 4900, Active: true, Position: 2,
+			ShowWorkout: true, ShowAttendees: true},
+		{Name: "3 séances / semaine", Kind: models.Membership, PriceCents: 8500, RegistrationFeeCents: 4900, CommitmentMonths: 6, MaxSessions: new(int64(3)), MaxFutureBookings: new(int64(3)), Active: true, Position: 3,
+			ShowWorkout: true, ShowAttendees: true},
+		{Name: "2 séances / semaine", Kind: models.Membership, PriceCents: 6900, RegistrationFeeCents: 4900, CommitmentMonths: 6, MaxSessions: new(int64(2)), MaxFutureBookings: new(int64(2)), Active: true, Position: 4,
+			ShowWorkout: true, ShowAttendees: true},
+		{Name: "Carte 10 séances", Kind: models.Pack, PriceCents: 19000, SessionsCount: new(int64(10)), ValidityDays: new(int64(180)), Active: true, Position: 5,
+			MaxSessions: new(int64(8)), QuotaPeriod: "month", MaxFutureBookings: new(int64(2)), ShowWorkout: true},
 		{Name: "Séance d'essai", Kind: models.Trial, PriceCents: 0, SessionsCount: new(int64(1)), ValidityDays: new(int64(14)), Active: true, Position: 6},
 		{Name: "Drop-in", Kind: models.Dropin, PriceCents: 2000, SessionsCount: new(int64(1)), ValidityDays: new(int64(1)), Active: true, Position: 7},
 	}
@@ -184,6 +188,11 @@ func demo(ctx context.Context) error {
 			Source:    []string{"Instagram", "Bouche-à-oreille", "Google", "Passage devant la box", "Entreprise"}[rng.IntN(5)],
 			CreatedAt: joined, UpdatedAt: joined})
 	}
+	// Everyone can sign in to the members' space with demo1234; adherent@demo.fr is the one to try...
+	members[0].FirstName, members[0].LastName, members[0].Email = "Léa", "Martin", "adherent@demo.fr"
+	for i := range members {
+		members[i].Password = password
+	}
 	if err := model.CreateMany(ctx, members); err != nil {
 		return err
 	}
@@ -198,6 +207,8 @@ func demo(ctx context.Context) error {
 	for i, m := range members {
 		var offer models.Offer
 		switch r := rng.IntN(100); {
+		case i == 0:
+			offer = offers[2]
 		case r < 45:
 			offer = offers[0]
 		case r < 55:
@@ -253,8 +264,15 @@ func demo(ctx context.Context) error {
 
 	var bookings []models.Booking
 	counts := map[int64]int64{}
+	offerOf := map[int64]models.Offer{}
+	for _, o := range offers {
+		offerOf[o.ID] = o
+	}
 	for i, m := range members {
 		p := profiles[i]
+		offer := offerOf[p.sub.OfferID]
+		perWindow := map[time.Time]int64{}
+		ahead := int64(0)
 		for _, c := range classes {
 			if c.StartsAt.Before(m.CreatedAt) || date.Of(c.StartsAt).Before(p.sub.StartDate) {
 				continue
@@ -275,6 +293,18 @@ func demo(ctx context.Context) error {
 			}
 			if rng.IntN(100) >= chance || counts[c.ID] >= c.Capacity {
 				continue
+			}
+			// Keep to the offer's rules, as the booking engine would (Léa keeps room to try it)...
+			window, _ := offer.QuotaWindow(c.StartsAt.In(paris))
+			if offer.MaxSessions != nil && perWindow[window] >= *offer.MaxSessions {
+				continue
+			}
+			if !past && ((offer.MaxFutureBookings != nil && ahead >= *offer.MaxFutureBookings) || (i == 0 && ahead >= 1)) {
+				continue
+			}
+			perWindow[window]++
+			if !past {
+				ahead++
 			}
 			counts[c.ID]++
 			b := models.Booking{ClassID: c.ID, UserID: &m.ID, SubscriptionID: &p.sub.ID, Kind: "member", Status: models.Booked,
@@ -302,8 +332,16 @@ func demo(ctx context.Context) error {
 				price = 0
 			}
 			name := firstNames[rng.IntN(len(firstNames))] + " " + lastNames[rng.IntN(len(lastNames))]
-			bookings = append(bookings, models.Booking{ClassID: c.ID, Kind: kind, GuestName: name,
-				GuestEmail: strings.ToLower(asciiOnly(strings.ReplaceAll(name, " ", ".")) + "@exemple.fr"), Status: models.Booked,
+			first, last, _ := strings.Cut(name, " ")
+			guest := models.User{FirstName: first, LastName: last, Role: models.Member, Status: "active", Password: password,
+				Email:  fmt.Sprintf("%s.%d@exemple.fr", strings.ToLower(asciiOnly(strings.ReplaceAll(name, " ", "."))), i),
+				Phone:  fmt.Sprintf("06 %02d %02d %02d %02d", rng.IntN(100), rng.IntN(100), rng.IntN(100), rng.IntN(100)),
+				Source: map[string]string{"dropin": "Drop-in", "trial": "Séance d'essai"}[kind]}
+			if err := model.Create(ctx, &guest); err != nil {
+				return err
+			}
+			bookings = append(bookings, models.Booking{ClassID: c.ID, UserID: &guest.ID, Kind: kind, GuestName: name,
+				GuestEmail: guest.Email, GuestPhone: guest.Phone, Status: models.Booked,
 				PriceCents: price, Paid: price > 0 && c.StartsAt.Before(now), CreatedAt: c.StartsAt.AddDate(0, 0, -1), UpdatedAt: c.StartsAt.AddDate(0, 0, -1)})
 			counts[c.ID]++
 		}
@@ -404,21 +442,13 @@ func demo(ctx context.Context) error {
 		}
 	}
 
-	// This week's programming...
+	// Two weeks of programming: this week for everyone, next week ready for the coaches...
 	monday := date.Of(date.StartOfWeek(now.In(paris)))
-	wods := []struct{ title, warmup, strength, metcon string }{
-		{"Fran revisité", "3 tours : 10 air squats, 10 PVC pass-through, 200 m row", "Front squat 5×3 @ 80 %", "21-15-9 : thrusters 43/30 kg, tractions\nCap 10 min"},
-		{"Engine day", "10 min EMOM : 12/10 cal bike + 8 burpees", "Strict press 5×5", "AMRAP 20 : 400 m run, 15 wall balls, 10 toes-to-bar"},
-		{"Barbell cycling", "Mobilité hanches / épaules 8 min", "Power clean : 1 rep toutes les 45 s pendant 12 min", "For time : 30 clean & jerk 60/40 kg\nCap 8 min"},
-		{"Partner WOD", "Jeu de relais par équipes", "Deadlift 4×6", "En binôme, 3 tours : 50 cal row, 40 KB swings, 30 box jumps, 20 burpees"},
-		{"Hero WOD", "2 tours : 400 m run, 10 inchworms", "Bench press 5×5", "For time : 1 mile run, 100 tractions, 200 pompes, 300 squats, 1 mile run (partition libre)"},
-		{"Saturday sweat", "Échauffement collectif 10 min", "Back squat 3×8", "En équipe de 3 : AMRAP 30 de 100 du, 50 KB swings, 25 burpees"},
-	}
-	for i, w := range wods {
+	for i, w := range demoWorkouts {
+		day := monday.AddDays(i + i/6) // Monday to Saturday, twice
 		ct := cf.ID
-		workout := models.Workout{Date: monday.AddDays(i), ClassTypeID: &ct, Title: w.title, Published: monday.AddDays(i).Before(today.AddDays(2)), AuthorID: &coaches[i%3].ID,
-			Blocks:     db.NewJSON([]models.WorkoutBlock{{Title: "Échauffement", Kind: "warmup", Content: w.warmup}, {Title: "Force", Kind: "strength", Content: w.strength}, {Title: "WOD", Kind: "metcon", Content: w.metcon}}),
-			CoachNotes: "Scaling : réduire la charge de 30 % et adapter les tractions (bandes ou ring rows)."}
+		workout := models.Workout{Date: day, ClassTypeID: &ct, Title: w.title, Visibility: workoutVisibility(day, today), AuthorID: &coaches[i%3].ID,
+			Blocks: db.NewJSON(w.blocks), CoachNotes: w.notes}
 		if err := model.Create(ctx, &workout); err != nil {
 			return err
 		}
@@ -484,4 +514,80 @@ func monthLabel(t time.Time) string {
 func asciiOnly(s string) string {
 	r := strings.NewReplacer("é", "e", "è", "e", "ë", "e", "ï", "i", "î", "i", "ç", "c", "à", "a", "É", "E")
 	return r.Replace(s)
+}
+
+// workoutVisibility shows the members what is already past or due tomorrow, keeps the rest for
+// the coaches, and leaves the last days as drafts...
+func workoutVisibility(day, today date.Date) models.WorkoutVisibility {
+	switch {
+	case day.Before(today.AddDays(2)):
+		return models.WorkoutMembers
+	case day.Before(today.AddDays(9)):
+		return models.WorkoutCoaches
+	}
+	return models.WorkoutDraft
+}
+
+func minutes(n int64) *int64 { return &n }
+
+type demoWorkout struct {
+	title  string
+	blocks []models.WorkoutBlock
+	notes  string
+}
+
+var demoWorkouts = []demoWorkout{
+	{"Fran revisité", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "3 tours :\n10 air squats\n10 PVC pass-through\n200 m row"},
+		{Title: "Force", Kind: "strength", Format: "sets", Content: "Front squat 5×3 @ 80 %\nRepos 2 min"},
+		{Title: "WOD", Kind: "metcon", Format: "for_time", TimeCapMin: minutes(10), Content: "21-15-9\nThrusters 43/30 kg\nTractions"},
+	}, "Scaling : thrusters 30/20 kg, tractions élastique ou ring rows."},
+	{"Engine day", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Format: "emom", TimeCapMin: minutes(10), Content: "Min 1 : 12/10 cal bike\nMin 2 : 8 burpees"},
+		{Title: "Skill", Kind: "skill", Content: "Toes-to-bar : kipping, 5 × 5 reps propres"},
+		{Title: "WOD", Kind: "metcon", Format: "amrap", TimeCapMin: minutes(20), Content: "400 m run\n15 wall balls 9/6 kg\n10 toes-to-bar"},
+	}, "Objectif 5 tours et plus. Knee raises pour les débutants."},
+	{"Barbell cycling", []models.WorkoutBlock{
+		{Title: "Mobilité", Kind: "warmup", Content: "Hanches / épaules 8 min"},
+		{Title: "Haltéro", Kind: "strength", Format: "emom", TimeCapMin: minutes(12), Content: "1 power clean toutes les 45 s\nMonter en charge"},
+		{Title: "WOD", Kind: "metcon", Format: "for_time", TimeCapMin: minutes(8), Content: "30 clean & jerk 60/40 kg"},
+	}, "Charge qui permet des séries de 5 sans casser."},
+	{"Partner WOD", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "Jeu de relais par équipes"},
+		{Title: "Force", Kind: "strength", Format: "sets", Content: "Deadlift 4×6"},
+		{Title: "WOD", Kind: "metcon", Format: "rounds", TimeCapMin: minutes(25), Content: "En binôme, 3 tours :\n50 cal row\n40 KB swings\n30 box jumps\n20 burpees"},
+	}, "Un seul partenaire travaille à la fois."},
+	{"Hero WOD", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "2 tours : 400 m run, 10 inchworms"},
+		{Title: "WOD", Kind: "metcon", Format: "for_time", TimeCapMin: minutes(50), Content: "1 mile run\n100 tractions\n200 pompes\n300 squats\n1 mile run\n(partition libre)"},
+	}, "Demi-Murph pour ceux qui reprennent."},
+	{"Saturday sweat", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "Échauffement collectif 10 min"},
+		{Title: "WOD", Kind: "metcon", Format: "amrap", TimeCapMin: minutes(30), Content: "En équipe de 3 :\n100 double unders\n50 KB swings\n25 burpees"},
+	}, ""},
+	{"Back squat day", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "Mobilité chevilles + 2 tours goblet squats"},
+		{Title: "Force", Kind: "strength", Format: "sets", Content: "Back squat 5-5-3-3-1-1\nMonter jusqu'à une lourde du jour"},
+		{Title: "WOD", Kind: "metcon", Format: "for_time", TimeCapMin: minutes(12), Content: "5 tours :\n10 back squats 60/40 kg\n10 burpees over the bar"},
+	}, ""},
+	{"Gymnastique", []models.WorkoutBlock{
+		{Title: "Skill", Kind: "skill", Format: "emom", TimeCapMin: minutes(12), Content: "Min 1 : 3-5 strict pull-ups\nMin 2 : 20 s hollow hold\nMin 3 : 5 HSPU (ou pike push-ups)"},
+		{Title: "WOD", Kind: "metcon", Format: "tabata", TimeCapMin: minutes(16), Content: "4 tabatas :\nAir squats\nPompes\nSit-ups\nRow (cal)"},
+	}, ""},
+	{"Long chipper", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "10 min de row léger + mobilité"},
+		{Title: "WOD", Kind: "metcon", Format: "chipper", TimeCapMin: minutes(30), Content: "50 wall balls\n40 cal row\n30 KB swings\n20 box jumps\n10 thrusters 43/30 kg"},
+	}, ""},
+	{"Intervalles", []models.WorkoutBlock{
+		{Title: "Échauffement", Kind: "warmup", Content: "3 tours : 200 m run, 10 lunges"},
+		{Title: "WOD", Kind: "metcon", Format: "intervals", TimeCapMin: minutes(24), Content: "6 × (3 min de travail / 1 min de repos) :\n300 m run\nMax burpees dans le temps restant"},
+	}, ""},
+	{"Oly day", []models.WorkoutBlock{
+		{Title: "Skill", Kind: "skill", Content: "Snatch balance 5×3"},
+		{Title: "Haltéro", Kind: "strength", Format: "sets", Content: "Power snatch : 1 RM du jour en 15 min"},
+		{Title: "Accessoires", Kind: "accessory", Content: "3 × 12 strict press haltères\n3 × 20 s L-sit"},
+	}, ""},
+	{"Team Saturday", []models.WorkoutBlock{
+		{Title: "WOD", Kind: "metcon", Format: "amrap", TimeCapMin: minutes(35), Content: "En équipe de 4, relais :\n500 m row\n30 thrusters 30/20 kg\n20 bar-facing burpees"},
+	}, ""},
 }

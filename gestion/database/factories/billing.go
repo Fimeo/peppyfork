@@ -8,13 +8,13 @@ import (
 )
 
 var Offer = factory.New(func(fake *factory.Faker) models.Offer {
-	return models.Offer{Name: "Illimité", Kind: models.Membership, PriceCents: 8900, Active: true}
+	return models.Offer{Name: "Illimité", Kind: models.Membership, PriceCents: 8900, Active: true, ShowWorkout: true, ShowAttendees: true}
 })
 
 func Weekly(n int64) func(*factory.Faker, *models.Offer) {
 	return func(_ *factory.Faker, o *models.Offer) {
 		o.Name = "Formule"
-		o.SessionsPerWeek = &n
+		o.MaxSessions = &n
 	}
 }
 
@@ -36,3 +36,13 @@ var Subscription = factory.New(func(fake *factory.Faker) models.Subscription {
 var Product = factory.New(func(fake *factory.Faker) models.Product {
 	return models.Product{Name: "Shaker", Category: "Accessoires", PriceCents: 1200, Stock: 10, LowStockThreshold: 3, Active: true}
 })
+
+// Rules sets an offer's booking rules: a quota per week or month and bookings ahead...
+func Rules(max int64, period string, ahead int64) func(*factory.Faker, *models.Offer) {
+	return func(_ *factory.Faker, o *models.Offer) {
+		o.MaxSessions, o.QuotaPeriod = &max, period
+		if ahead > 0 {
+			o.MaxFutureBookings = &ahead
+		}
+	}
+}

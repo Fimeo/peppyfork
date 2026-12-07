@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go.laravel.com/cache"
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 )
@@ -37,6 +38,7 @@ type BoxSettings struct {
 	BookingWindowDays     int64                  `json:"booking_window_days" db:",default"`
 	CancellationHours     int64                  `json:"cancellation_hours" db:",default"`
 	BookingClosesMinutes  int64                  `json:"booking_closes_minutes" db:",default"`
+	WodReveal             string                 `json:"wod_reveal" db:",default"`
 	WaitlistEnabled       bool                   `json:"waitlist_enabled" db:",default"`
 	LateCancelUsesSession bool                   `json:"late_cancel_uses_session" db:",default"`
 	DropinPriceCents      int64                  `json:"dropin_price_cents" db:",default"`
@@ -75,4 +77,17 @@ func Box(ctx context.Context) (BoxSettings, error) {
 
 func ForgetBox(ctx context.Context) error {
 	return cache.Forget(ctx, boxCacheKey)
+}
+
+// RevealsWorkout tells whether members may see a day's session at now: as soon as it is
+// published, from 18:00 the day before, or on the day itself...
+func (b BoxSettings) RevealsWorkout(day date.Date, now time.Time) bool {
+	loc := b.Location()
+	switch b.WodReveal {
+	case "immediate":
+		return true
+	case "same_day":
+		return !now.Before(day.In(loc))
+	}
+	return !now.Before(day.AddDays(-1).In(loc).Add(18 * time.Hour))
 }

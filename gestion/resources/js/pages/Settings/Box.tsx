@@ -31,6 +31,7 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         booking_window_days: box.booking_window_days,
         cancellation_hours: box.cancellation_hours,
         booking_closes_minutes: box.booking_closes_minutes,
+        wod_reveal: box.wod_reveal || 'day_before',
         waitlist_enabled: box.waitlist_enabled,
         late_cancel_uses_session: box.late_cancel_uses_session,
         dropin_price_cents: box.dropin_price_cents,
@@ -112,6 +113,13 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                 {num('booking_window_days', 'Ouverture (jours avant)')}
                                 {num('cancellation_hours', 'Annulation gratuite (h avant)', 'En deçà : annulation tardive')}
                                 {num('booking_closes_minutes', 'Clôture (min avant)')}
+                                <Field label="Les adhérents voient le WOD" error={form.errors.wod_reveal} className="col-span-2 sm:col-span-3">
+                                    <select className="field" value={form.data.wod_reveal} onChange={(e) => form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)}>
+                                        <option value="immediate">Dès qu'il est publié aux adhérents</option>
+                                        <option value="day_before">La veille à 18 h</option>
+                                        <option value="same_day">Le jour même</option>
+                                    </select>
+                                </Field>
                                 <Field label="Prix drop-in (€)" error={form.errors.dropin_price_cents}>
                                     <input type="number" step="0.5" className="field" value={form.data.dropin_price_cents / 100} onChange={(e) => form.setData('dropin_price_cents', Math.round(Number(e.target.value) * 100))} />
                                 </Field>

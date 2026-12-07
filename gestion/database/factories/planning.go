@@ -21,3 +21,11 @@ var Class = factory.New(func(fake *factory.Faker) models.Class {
 func Capacity(n int64) func(*factory.Faker, *models.Class) {
 	return func(_ *factory.Faker, c *models.Class) { c.Capacity = n }
 }
+
+// StartingIn moves the class to start d from now, on the hour...
+func StartingIn(d time.Duration) func(*factory.Faker, *models.Class) {
+	return func(_ *factory.Faker, c *models.Class) {
+		c.StartsAt = time.Now().Add(d).Truncate(time.Hour)
+		c.EndsAt = c.StartsAt.Add(time.Hour)
+	}
+}

@@ -2,7 +2,7 @@ import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
-import { euros, offerKindLabel } from '@/lib/format';
+import { bookingRules, euros, offerKindLabel } from '@/lib/format';
 import type { Offer } from '@/lib/types';
 import { Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
 
@@ -36,7 +36,9 @@ export default function OffersIndex({ offers, prices }: { offers: Offer[]; price
                         <ul className="mt-3 space-y-1 text-sm text-muted">
                             {o.registration_fee_cents > 0 && <li>+ {euros(o.registration_fee_cents)} de frais d'inscription</li>}
                             {o.commitment_months > 0 && <li>Engagement {o.commitment_months} mois</li>}
-                            {o.sessions_per_week ? <li>{o.sessions_per_week} séances / semaine</li> : o.kind === 'membership' && <li>Accès illimité</li>}
+                            {bookingRules(o).map((r) => (
+                                <li key={r}>{r}</li>
+                            ))}
                             {o.sessions_count && <li>{o.sessions_count} séance(s)</li>}
                             {o.validity_days && <li>Valable {o.validity_days} jours</li>}
                         </ul>
@@ -61,14 +63,18 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
         description: offer?.description ?? '',
         price_cents: offer?.price_cents ?? 0,
         registration_fee_cents: offer?.registration_fee_cents ?? 0,
-        sessions_per_week: offer?.sessions_per_week ?? null,
+        max_sessions: offer?.max_sessions ?? null,
+        quota_period: offer?.quota_period ?? ('week' as 'week' | 'month'),
+        max_future_bookings: offer?.max_future_bookings ?? null,
+        show_workout: offer?.show_workout ?? true,
+        show_attendees: offer?.show_attendees ?? true,
         sessions_count: offer?.sessions_count ?? null,
         validity_days: offer?.validity_days ?? null,
         commitment_months: offer?.commitment_months ?? 0,
         active: offer?.active ?? true,
         position: offer?.position ?? 10,
     });
-    const num = (key: 'sessions_per_week' | 'sessions_count' | 'validity_days', label: string, hint?: string) => (
+    const num = (key: 'max_sessions' | 'max_future_bookings' | 'sessions_count' | 'validity_days', label: string, hint?: string) => (
         <Field label={label} error={form.errors[key]} hint={hint}>
             <input type="number" min={1} className="field" value={form.data[key] ?? ''} onChange={(e) => form.setData(key, e.target.value === '' ? null : Number(e.target.value))} />
         </Field>
@@ -102,7 +108,6 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
             </Field>
             {money('price_cents', k === 'membership' ? 'Prix mensuel (€)' : 'Prix (€)')}
             {money('registration_fee_cents', "Frais d'inscription (€)")}
-            {k === 'membership' && num('sessions_per_week', 'Séances / semaine', 'Vide = illimité')}
             {k === 'membership' && (
                 <Field label="Engagement (mois)" error={form.errors.commitment_months}>
                     <input type="number" min={0} className="field" value={form.data.commitment_months} onChange={(e) => form.setData('commitment_months', Number(e.target.value))} />
@@ -110,6 +115,24 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
             )}
             {k !== 'membership' && num('sessions_count', 'Nombre de séances')}
             {k !== 'membership' && num('validity_days', 'Validité (jours)')}
+            <fieldset className="col-span-2 grid grid-cols-2 gap-3 rounded-xl border border-line p-3">
+                <legend className="label px-1">Règles de réservation</legend>
+                {num('max_sessions', 'Séances max', 'Vide = illimité')}
+                <Field label="Par" error={form.errors.quota_period}>
+                    <select className="field" value={form.data.quota_period} onChange={(e) => form.setData('quota_period', e.target.value as 'week' | 'month')}>
+                        <option value="week">semaine</option>
+                        <option value="month">mois</option>
+                    </select>
+                </Field>
+                <div className="col-span-2">{num('max_future_bookings', "Réservations à l'avance en même temps", 'Vide = pas de limite. Ex. 2 : il faut avoir fait une séance pour en réserver une 3e.')}</div>
+                <label className="col-span-2 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.data.show_workout} onChange={(e) => form.setData('show_workout', e.target.checked)} className="accent-[#d8ff3e]" /> Voit le WOD à l'avance (s'il est publié aux adhérents)
+                </label>
+                <label className="col-span-2 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.data.show_attendees} onChange={(e) => form.setData('show_attendees', e.target.checked)} className="accent-[#d8ff3e]" /> Voit qui est inscrit aux cours
+                </label>
+                <p className="col-span-2 text-xs text-faint">Ces règles s'appliquent quand l'adhérent réserve lui-même et quand l'accueil l'inscrit sans cocher « Forcer ».</p>
+            </fieldset>
             <Field label="Description" className="col-span-2">
                 <textarea className="field" rows={2} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>

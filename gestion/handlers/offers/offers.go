@@ -34,7 +34,11 @@ type Form struct {
 	Description          string           `json:"description"`
 	PriceCents           int64            `json:"price_cents"`
 	RegistrationFeeCents int64            `json:"registration_fee_cents"`
-	SessionsPerWeek      *int64           `json:"sessions_per_week"`
+	MaxSessions          *int64           `json:"max_sessions"`
+	QuotaPeriod          string           `json:"quota_period"`
+	MaxFutureBookings    *int64           `json:"max_future_bookings"`
+	ShowWorkout          bool             `json:"show_workout"`
+	ShowAttendees        bool             `json:"show_attendees"`
 	SessionsCount        *int64           `json:"sessions_count"`
 	ValidityDays         *int64           `json:"validity_days"`
 	CommitmentMonths     int64            `json:"commitment_months"`
@@ -49,7 +53,9 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.Description, rule.Max(500)),
 		rule.Field(&f.PriceCents, rule.Min(0)),
 		rule.Field(&f.RegistrationFeeCents, rule.Min(0)),
-		rule.Field(&f.SessionsPerWeek, rule.Min(1), rule.Max(14)),
+		rule.Field(&f.MaxSessions, rule.Min(1), rule.Max(62)),
+		rule.Field(&f.QuotaPeriod, rule.Required, rule.In("week", "month")),
+		rule.Field(&f.MaxFutureBookings, rule.Min(1), rule.Max(60)),
 		rule.Field(&f.SessionsCount, rule.Min(1), rule.Max(500)),
 		rule.Field(&f.ValidityDays, rule.Min(1), rule.Max(1000)),
 		rule.Field(&f.CommitmentMonths, rule.Min(0), rule.Max(36)),
@@ -58,7 +64,8 @@ func (f *Form) Rules() validation.Rules {
 
 func (f Form) values() db.Values {
 	return db.Values{"name": f.Name, "kind": f.Kind, "description": f.Description, "price_cents": f.PriceCents,
-		"registration_fee_cents": f.RegistrationFeeCents, "sessions_per_week": f.SessionsPerWeek, "sessions_count": f.SessionsCount,
+		"registration_fee_cents": f.RegistrationFeeCents, "max_sessions": f.MaxSessions,
+		"quota_period": f.QuotaPeriod, "max_future_bookings": f.MaxFutureBookings, "show_workout": f.ShowWorkout, "show_attendees": f.ShowAttendees, "sessions_count": f.SessionsCount,
 		"validity_days": f.ValidityDays, "commitment_months": f.CommitmentMonths, "active": f.Active, "position": f.Position}
 }
 
@@ -68,7 +75,8 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	o := models.Offer{Name: form.Name, Kind: form.Kind, Description: form.Description, PriceCents: form.PriceCents,
-		RegistrationFeeCents: form.RegistrationFeeCents, SessionsPerWeek: form.SessionsPerWeek, SessionsCount: form.SessionsCount,
+		RegistrationFeeCents: form.RegistrationFeeCents, MaxSessions: form.MaxSessions, QuotaPeriod: form.QuotaPeriod,
+		MaxFutureBookings: form.MaxFutureBookings, ShowWorkout: form.ShowWorkout, ShowAttendees: form.ShowAttendees, SessionsCount: form.SessionsCount,
 		ValidityDays: form.ValidityDays, CommitmentMonths: form.CommitmentMonths, Active: form.Active, Position: form.Position}
 	return support.Outcome(r, model.Create(r, &o), "Formule créée")
 }

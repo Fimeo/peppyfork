@@ -2,6 +2,9 @@ package feature_test
 
 import (
 	"testing"
+	"time"
+
+	"go.laravel.com/date"
 
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
@@ -30,4 +33,10 @@ func bookingOf(t *testing.T, client *laraveltest.Client, classID, userID int64) 
 		t.Fatal(err)
 	}
 	return booking
+}
+
+// dateOf is the box's calendar day of an instant...
+func dateOf(t time.Time) date.Date {
+	paris, _ := time.LoadLocation("Europe/Paris")
+	return date.Of(t.In(paris))
 }

@@ -74,3 +74,14 @@ export const paymentStatusLabel: Record<string, string> = {
     refunded: 'Remboursé',
     cancelled: 'Annulé',
 };
+
+// bookingRules describes what an offer lets its members book and see...
+export function bookingRules(o: { kind: string; max_sessions: number | null; quota_period: 'week' | 'month'; max_future_bookings: number | null; show_workout: boolean; show_attendees: boolean }) {
+    const rules: string[] = [];
+    if (o.max_sessions) rules.push(`${o.max_sessions} séance(s) / ${o.quota_period === 'month' ? 'mois' : 'semaine'}`);
+    else if (o.kind === 'membership') rules.push('Accès illimité');
+    if (o.max_future_bookings) rules.push(`${o.max_future_bookings} réservation(s) à l'avance max`);
+    if (!o.show_workout) rules.push('WOD caché');
+    if (!o.show_attendees) rules.push('Liste des présents cachée');
+    return rules;
+}

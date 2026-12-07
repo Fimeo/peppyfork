@@ -1,0 +1,104 @@
+import { Link, router } from '@inertiajs/react';
+
+import MembershipCard from '@/components/MembershipCard';
+import WorkoutView from '@/components/WorkoutView';
+import MemberLayout from '@/layouts/MemberLayout';
+import { longDay, time } from '@/lib/format';
+import type { Booking, BookingRules, ClassSession, Membership, Workout } from '@/lib/types';
+import { Badge, Card, Icon } from '@/lib/ui';
+
+interface Props {
+    session: ClassSession;
+    booking: Booking | null;
+    membership: Membership;
+    workouts: Workout[];
+    attendees: string[];
+    late_cancellation: boolean;
+    rules: BookingRules;
+}
+
+export default function MemberClass({ session, booking, membership, workouts, attendees, late_cancellation, rules }: Props) {
+    const left = session.capacity - (session.bookings_count ?? 0);
+    const past = new Date(session.starts_at).getTime() < Date.now();
+    const cancelled = !!session.cancelled_at;
+
+    const cancel = () => {
+        const warning = late_cancellation && booking?.status === 'booked' ? `\n\nAttention : moins de ${rules.cancellation_hours} h avant le cours, la séance sera décomptée.` : '';
+        if (booking && confirm('Annuler ta réservation ?' + warning)) router.delete(`/espace/reservations/${booking.id}`, { preserveScroll: true });
+    };
+
+    return (
+        <MemberLayout title={session.class_type?.name ?? 'Cours'}>
+            <Link href="/espace" className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+                <Icon name="chevronLeft" className="size-4" /> Planning
+            </Link>
+            <div className="card mb-4 overflow-hidden">
+                <div className="h-1.5" style={{ background: session.class_type?.color ?? '#d8ff3e' }} />
+                <div className="p-4">
+                    <div className="text-sm text-muted capitalize">{longDay(session.starts_at)}</div>
+                    <h1 className="h-display text-4xl">
+                        {time(session.starts_at)} · {session.title || session.class_type?.name}
+                    </h1>
+                    <div className="mt-1 text-sm text-muted">
+                        {session.coach && <>Coach : {session.coach.first_name} · </>}
+                        {cancelled ? <span className="text-danger">Cours annulé</span> : left > 0 ? `${left} place(s) sur ${session.capacity}` : 'Complet'}
+                    </div>
+                    {session.class_type?.description && <p className="mt-2 text-sm text-muted">{session.class_type.description}</p>}
+                    <div className="mt-4 flex flex-wrap items-center gap-2">
+                        {booking?.status === 'booked' && <Badge tone="volt">Tu es inscrit(e)</Badge>}
+                        {booking?.status === 'waitlist' && <Badge tone="warn">Liste d'attente n°{booking.waitlist_position}</Badge>}
+                        {!past && !cancelled && booking && (
+                            <button className="btn btn-sm btn-danger" onClick={cancel}>
+                                Annuler ma réservation
+                            </button>
+                        )}
+                        {!past && !cancelled && !booking && (
+                            <button className="btn btn-primary" disabled={left <= 0 && !rules.waitlist_enabled} onClick={() => router.post(`/espace/cours/${session.id}/reservation`, {}, { preserveScroll: true })}>
+                                {left > 0 ? 'Réserver ma place' : "M'inscrire sur la liste d'attente"}
+                            </button>
+                        )}
+                    </div>
+                    {!past && !cancelled && <p className="mt-3 text-xs text-faint">Annulation gratuite jusqu'à {rules.cancellation_hours} h avant le cours.</p>}
+                </div>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-5">
+                <div className="md:col-span-3">
+                    <Card title="Séance">
+                        {!membership.show_workout ? (
+                            <p className="text-sm text-muted">Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !</p>
+                        ) : workouts.length === 0 ? (
+                            <p className="text-sm text-muted">Le WOD n'est pas encore dévoilé.</p>
+                        ) : (
+                            <div className="space-y-6">
+                                {workouts.map((w) => (
+                                    <WorkoutView key={w.id} workout={w} coachNotes={false} />
+                                ))}
+                            </div>
+                        )}
+                    </Card>
+                </div>
+                <div className="md:col-span-2">
+                    <Card title={`Inscrits (${session.bookings_count ?? 0})`}>
+                        {!membership.show_attendees ? (
+                            <p className="text-sm text-muted">La liste des inscrits n'est pas visible avec ta formule.</p>
+                        ) : attendees.length === 0 ? (
+                            <p className="text-sm text-muted">Sois le premier !</p>
+                        ) : (
+                            <ul className="flex flex-wrap gap-1.5">
+                                {attendees.map((name, i) => (
+                                    <li key={i} className="rounded-full bg-surface-2 px-3 py-1 text-sm">
+                                        {name}
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </Card>
+                </div>
+            </div>
+            <div className="mt-4">
+                <MembershipCard membership={membership} />
+            </div>
+        </MemberLayout>
+    );
+}

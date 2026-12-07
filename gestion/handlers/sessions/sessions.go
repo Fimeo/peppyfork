@@ -55,7 +55,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	if user == nil {
 		_ = rate.Hit(r, key, limit)
-		return web.Invalid("email", "E-mail ou mot de passe incorrect, ou compte sans accès à la gestion.")
+		return web.Invalid("email", "E-mail ou mot de passe incorrect.")
 	}
 	_ = rate.Clear(r, key)
 	if err := auth.Login(r, user, form.Remember); err != nil {

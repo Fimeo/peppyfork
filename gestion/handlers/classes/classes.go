@@ -81,7 +81,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	loc := support.Location(r)
 	day := date.Of(class.StartsAt.In(loc))
-	workouts, err := model.Query[models.Workout]().WhereEq("date", day).
+	workouts, err := model.Query[models.Workout]().WhereEq("date", day).WhereNe("visibility", models.WorkoutDraft).
 		WhereGroup(func(q *model.Builder[models.Workout]) *model.Builder[models.Workout] {
 			return q.WhereEq("class_type_id", class.ClassTypeID).OrWhereRaw("class_type_id is null")
 		}).Get(r)

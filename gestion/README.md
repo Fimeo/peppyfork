@@ -37,6 +37,7 @@ Tous les comptes ont le mot de passe `demo1234`.
 | `gerant@demo.fr` | Gérant : accès complet |
 | `accueil@demo.fr` | Admin / accueil : accès complet sauf la gestion des gérants |
 | `coach@demo.fr`, `ines@demo.fr`, `jordan@demo.fr` | Coachs |
+| `adherent@demo.fr` | Léa, adhérente « 3 séances / semaine » : espace adhérent (tous les adhérents de démo ont aussi `demo1234`) |
 
 La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 
@@ -44,7 +45,7 @@ La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 - 6 semaines d'historique et 4 semaines de planning à venir ;
 - des abonnements actifs, impayés et bientôt terminés ;
 - une boutique avec du stock ;
-- les WOD de la semaine ;
+- la programmation de deux semaines : celle-ci publiée aux adhérents, la suivante préparée pour les coachs ;
 - le temps de travail des coachs ;
 - un cours complet demain à 18 h, avec une liste d'attente.
 
@@ -61,29 +62,32 @@ npx tsc --noEmit     # typage du front
 | --- | --- |
 | **Tableau de bord** | Adhérents actifs, encaissements du mois, remplissage de la semaine, impayés, cours du jour, adhérents à relancer, fins d'abonnement |
 | **Planning** | Vue semaine (grille sur ordinateur, liste par jour sur téléphone), filtre par coach. Créer, modifier ou annuler un cours, avec e-mail aux inscrits et séance recréditée. Planning type hebdomadaire et génération automatique des cours. Types de cours avec couleurs |
-| **Cours** | Inscrire un adhérent. Inscription forcée qui ignore la jauge, l'abonnement et le quota. Drop-in et séance d'essai (personnes sans compte). Jauge +/−, qui fait entrer automatiquement la liste d'attente. Liste d'attente avec « Faire entrer ». Présences et absences. Désinscription, tardive ou non. WOD du jour |
-| **Programmation** | WOD par jour et par type de cours : échauffement, force, metcon, notes coach, publication |
+| **Cours** | Inscrire un adhérent. Inscription forcée qui ignore la jauge, l'abonnement et le quota. Drop-in et séance d'essai, toujours rattachés à un compte avec un téléphone (création du compte à la volée ou compte existant). Jauge +/−, qui fait entrer automatiquement la liste d'attente. Liste d'attente avec « Faire entrer ». Présences et absences. Désinscription, tardive ou non. WOD du jour |
+| **Programmation** | Semaine à préparer à l'avance, par jour et par type de cours. Séance écrite en texte libre, en blocs (échauffement, mobilité, skill, force, haltéro, WOD, accessoires, retour au calme). Macros : format (For Time, AMRAP, EMOM, Tabata, Chipper, Intervalles…), time cap, lignes toutes faites (21-15-9, 5 × 5 @ 75 %…), structures de séance et benchmarks. Notes coachs jamais montrées aux adhérents. Visibilité : brouillon, coachs, ou adhérents (à partir de l'heure réglée dans les paramètres). Copie d'une semaine, publication de la semaine en un clic, vue **Tableau** plein écran / imprimable à recopier au tableau ou à projeter |
+| **Espace adhérent** (`/espace`) | Planning de la semaine, réservation et annulation (annulation tardive signalée), liste d'attente, compteur de séances et de réservations, WOD et liste des inscrits si la formule le permet, mes prochains cours, mes formules, changement de mot de passe. Pensé pour téléphone |
 | **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct, archivage. Statistiques de fréquentation et historique |
-| **Abonnements** | Formules illimitées, X séances par semaine, cartes de N séances, abonnements à durée. Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement Stripe |
+| **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement Stripe |
 | **Paiements** | Liste filtrable, encaissement manuel (espèces, chèque, virement, CB), marquage payé ou refusé, export CSV pour la comptabilité |
 | **Boutique & stock** | Caisse tactile, vente sur le compte d'un adhérent, annulation qui remet le stock. Produits avec prix d'achat et marge. Entrées, pertes et inventaire. Alerte de stock bas par e-mail |
 | **Communication** | Feed de la box, envoyé par e-mail si on le souhaite. Modèles d'e-mails modifiables avec variables. Campagnes (actifs, inactifs, impayés, par formule, équipe). Relances automatiques : absence prolongée, fréquence en baisse, fin d'abonnement, suivi d'essai, anniversaire. Aperçu des personnes ciblées avant l'envoi |
 | **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
 | **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
 | **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
-| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive). Activation de chaque notification |
+| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Activation de chaque notification |
 
 ### Qui peut faire quoi
 
-| | Gérant | Admin / accueil | Coach |
-| --- | :-: | :-: | :-: |
-| Planning, cours, inscriptions, présences, programmation, feed, boutique (vente) | ✓ | ✓ | ✓ |
-| Fiches adhérents (lecture) | ✓ | ✓ | ✓ |
-| Ses propres heures | ✓ | ✓ | ✓ |
-| Créer ou annuler des cours, planning type | ✓ | ✓ | |
-| Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | |
-| Heures de toute l'équipe, historique, paramètres de la box | ✓ | ✓ | |
-| Gérer l'équipe (dont nommer un gérant) | ✓ | ✓ (sauf gérants) | |
+| | Gérant | Admin / accueil | Coach | Adhérent |
+| --- | :-: | :-: | :-: | :-: |
+| Réserver / annuler ses cours, voir sa formule (espace adhérent) | | | | ✓ |
+| Planning, cours, inscriptions, présences, feed, boutique (vente) | ✓ | ✓ | ✓ | |
+| Programmation : écrire, voir les séances prêtes, tableau | ✓ | ✓ | ✓ (ses brouillons) | |
+| Fiches adhérents (lecture) | ✓ | ✓ | ✓ | |
+| Ses propres heures | ✓ | ✓ | ✓ | |
+| Créer ou annuler des cours, planning type, publier la semaine | ✓ | ✓ | | |
+| Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | | |
+| Heures de toute l'équipe, historique, paramètres de la box | ✓ | ✓ | | |
+| Gérer l'équipe (dont nommer un gérant) | ✓ | ✓ (sauf gérants) | | |
 
 ### Tâches planifiées (`schedule:work`)
 
@@ -114,7 +118,7 @@ Les formules récurrentes deviennent des abonnements Stripe, et les cartes et fo
 
 Fonctions souvent utiles dans une box, pas encore faites :
 
-- **Application adhérent** : réservation et annulation par les adhérents eux-mêmes (le moteur de réservation, les quotas et la liste d'attente sont prêts), notifications push, SMS.
+- **Application adhérent native** : l'espace web `/espace` existe ; il reste les notifications push, les SMS, l'installation sur l'écran d'accueil (PWA) et la saisie des scores.
 - **Création de nouvelles box** (multi-box), prévue pour plus tard.
 - **Check-in** par QR code ou badge à l'entrée, qui remplit les présences automatiquement.
 - **Documents** : suivi des certificats médicaux avec relance avant expiration (le champ existe déjà), décharge de responsabilité et règlement intérieur signés en ligne.

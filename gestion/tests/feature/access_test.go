@@ -13,11 +13,20 @@ func TestGuestsAreSentToTheLoginPage(t *testing.T) {
 	client.Get("/planning").AssertRedirect("/connexion")
 }
 
-func TestMembersCannotOpenTheBackOffice(t *testing.T) {
+func TestMembersAreSentToTheirOwnSpace(t *testing.T) {
 	client, _ := newBox(t)
 	member := client.Create(factories.User)
+	client = client.ActingAs(&member)
 
-	client.ActingAs(&member).Get("/planning").AssertForbidden()
+	client.Get("/planning").AssertRedirect("/espace")
+	client.Post("/cours", nil).AssertForbidden()
+	client.Get("/espace").AssertOK().AssertInertia("Member/Planning")
+}
+
+func TestTheTeamStaysInTheBackOffice(t *testing.T) {
+	client, _ := newBox(t)
+
+	client.Get("/espace").AssertRedirect("/")
 }
 
 func TestCoachesSeeThePlanningButNotTheManagerPages(t *testing.T) {

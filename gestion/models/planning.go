@@ -85,11 +85,23 @@ func (c Class) DurationMinutes() int64 { return int64(c.EndsAt.Sub(c.StartsAt).M
 
 var paris, _ = time.LoadLocation("Europe/Paris")
 
+// WorkoutBlock is one part of a session, written as free text: its kind (warm-up, skill, WOD…),
+// an optional format (For Time, AMRAP, EMOM…) and time cap...
 type WorkoutBlock struct {
-	Title   string `json:"title"`
-	Kind    string `json:"kind"`
-	Content string `json:"content"`
+	Title      string `json:"title"`
+	Kind       string `json:"kind"`
+	Format     string `json:"format,omitempty"`
+	TimeCapMin *int64 `json:"time_cap_min,omitempty"`
+	Content    string `json:"content"`
 }
+
+type WorkoutVisibility string
+
+const (
+	WorkoutDraft   WorkoutVisibility = "draft"   // only the managers and its author
+	WorkoutCoaches WorkoutVisibility = "coaches" // the whole team, to prepare the class and the whiteboard
+	WorkoutMembers WorkoutVisibility = "members" // also the members, from the box's reveal time
+)
 
 type Workout struct {
 	ID          int64                   `json:"id"`
@@ -98,7 +110,7 @@ type Workout struct {
 	Title       string                  `json:"title" db:",default"`
 	Blocks      db.JSON[[]WorkoutBlock] `json:"blocks" db:",default"`
 	CoachNotes  string                  `json:"coach_notes" db:",default"`
-	Published   bool                    `json:"published" db:",default"`
+	Visibility  WorkoutVisibility       `json:"visibility" db:",default"`
 	AuthorID    *int64                  `json:"author_id"`
 	CreatedAt   time.Time               `json:"created_at"`
 	UpdatedAt   time.Time               `json:"updated_at"`

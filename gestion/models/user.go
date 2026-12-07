@@ -81,18 +81,18 @@ func (u User) IsAdmin() bool {
 
 func (u User) AuditLabel() string { return u.Name() }
 
-// Users only lets active staff accounts into the back office; members will use their own app...
+// Users lets active accounts sign in: the team reaches the back office, members their own space...
 type Users struct {
 	auth.ModelUsers[User]
 }
 
 func (Users) Find(ctx context.Context, id string) (*User, error) {
-	user, err := model.Query[User]().Scope(ActiveStaff).Find(ctx, id)
+	user, err := model.Query[User]().WhereEq("status", "active").Find(ctx, id)
 	return auth.Found(&user, err)
 }
 
 func (Users) FindForLogin(ctx context.Context, email string) (*User, error) {
-	user, err := model.Query[User]().Scope(ActiveStaff).WhereEq("email", strings.ToLower(email)).First(ctx)
+	user, err := model.Query[User]().WhereEq("status", "active").WhereEq("email", strings.ToLower(email)).First(ctx)
 	return auth.Found(&user, err)
 }
 
