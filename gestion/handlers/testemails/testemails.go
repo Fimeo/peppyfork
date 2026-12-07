@@ -32,6 +32,6 @@ func Store(r *web.Request) *web.Response {
 		"libelle": "Illimité · janvier", "lien": "https://exemple.fr/paiement", "titre": "Compétition interne", "texte": "Inscriptions ouvertes !",
 		"jours": "14", "recent": "3", "avant": "8", "produit": "Whey 1 kg", "stock": "2", "sujet": "Message de test", "message": "Ceci est un test.",
 	}
-	err = actions.NotifyAddress(r, form.Key, &me.ID, me.Email, me.FirstName, sample)
+	err = actions.SendTest(r, form.Key, *me, sample)
 	return support.Outcome(r, err, "E-mail de test envoyé à "+me.Email)
 }

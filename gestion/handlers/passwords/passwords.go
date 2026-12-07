@@ -1,9 +1,8 @@
 package passwords
 
 import (
-	"go.laravel.com/db"
+	"go.laravel.com/auth"
 	"go.laravel.com/hash"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -35,9 +34,6 @@ func Update(r *web.Request) *web.Response {
 	if !hash.Check(form.Current, me.Password) {
 		return web.Invalid("current_password", "Mot de passe actuel incorrect.")
 	}
-	hashed, err := hash.Make(r, form.Password)
-	if err != nil {
-		return web.Fail(err)
-	}
-	return support.Outcome(r, model.Update(r, me, db.Values{"password": hashed}), "Mot de passe modifié")
+	// UpdatePassword keeps this device signed in and logs out every other session and remember-me cookie.
+	return support.Outcome(r, auth.UpdatePassword(r, form.Password), "Mot de passe modifié, tes autres sessions sont déconnectées")
 }

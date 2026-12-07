@@ -35,6 +35,9 @@ func (a Audience) Members(ctx context.Context) ([]models.User, error) {
 
 // SendCampaign queues the same message to everyone in the audience...
 func SendCampaign(ctx context.Context, audience Audience, subject, message string) (int, error) {
+	if err := RequireTemplate(ctx, "message"); err != nil {
+		return 0, err
+	}
 	members, err := audience.Members(ctx)
 	if err != nil {
 		return 0, err

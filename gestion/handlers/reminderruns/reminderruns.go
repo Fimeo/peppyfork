@@ -16,6 +16,10 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	sent, err := actions.RunReminder(r, rule)
+	sent := 0
+	err = actions.RequireTemplate(r, rule.TemplateKey)
+	if err == nil {
+		sent, err = actions.RunReminder(r, rule)
+	}
 	return support.Outcome(r, err, fmt.Sprintf("%d relance(s) envoyée(s)", sent))
 }

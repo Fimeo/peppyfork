@@ -141,21 +141,65 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 	if !notificationOn(box, key) {
 		return nil
 	}
+	tpl, err := templateFor(ctx, key)
+	if err != nil || !tpl.Enabled {
+		return err
+	}
+	return queueEmail(ctx, box, tpl, userID, email, firstName, vars)
+}
 
+// SendTest emails the template to the person trying it: the box's notification switches don't
+// apply to a test, only the template's own switch does, and then the team hears why nothing left...
+func SendTest(ctx context.Context, key string, user models.User, vars map[string]string) error {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	tpl, err := templateFor(ctx, key)
+	if err != nil {
+		return err
+	}
+	if !tpl.Enabled {
+		return templateOff(key)
+	}
+	return queueEmail(ctx, box, tpl, &user.ID, user.Email, user.FirstName, vars)
+}
+
+// RequireTemplate refuses an email the team sends by hand when its template is turned off, rather
+// than reporting a send that never happens; automatic emails skip such a template silently instead...
+func RequireTemplate(ctx context.Context, key string) error {
+	tpl, err := templateFor(ctx, key)
+	if err != nil {
+		return err
+	}
+	if !tpl.Enabled {
+		return templateOff(key)
+	}
+	return nil
+}
+
+func templateOff(key string) error {
+	label := key
+	if d, ok := DefaultTemplateFor(key); ok {
+		label = d.Label
+	}
+	return refuse("Le modèle « %s » est désactivé : active-le dans E-mails & relances pour l'envoyer.", label)
+}
+
+// templateFor returns the box's copy of the template, or the default one the box never saved.
+func templateFor(ctx context.Context, key string) (models.EmailTemplate, error) {
 	tpl, err := model.Query[models.EmailTemplate]().WhereEq("key", key).First(ctx)
 	if errors.Is(err, sql.ErrNoRows) {
 		d, ok := DefaultTemplateFor(key)
 		if !ok {
-			return fmt.Errorf("modèle d'e-mail inconnu : %s", key)
+			return tpl, fmt.Errorf("unknown email template: %s", key)
 		}
-		tpl = models.EmailTemplate{Key: key, Subject: d.Subject, Body: d.Body, Enabled: true}
-	} else if err != nil {
-		return err
+		return models.EmailTemplate{Key: key, Subject: d.Subject, Body: d.Body, Enabled: true}, nil
 	}
-	if !tpl.Enabled {
-		return nil
-	}
+	return tpl, err
+}
 
+func queueEmail(ctx context.Context, box models.BoxSettings, tpl models.EmailTemplate, userID *int64, email, firstName string, vars map[string]string) error {
 	values := map[string]string{"prenom": firstName, "box": box.Name}
 	secrets := map[string]string{}
 	for k, v := range vars {
@@ -168,7 +212,7 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 	sent := models.SentEmail{
 		UserID:      userID,
 		ToEmail:     email,
-		TemplateKey: key,
+		TemplateKey: tpl.Key,
 		Subject:     withoutUnknown(Fill(tpl.Subject, values), nil),
 		Body:        withoutUnknown(Fill(tpl.Body, values), secretVars),
 		Status:      "queued",
@@ -179,11 +223,12 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 
 	job := SendEmailJob{SentEmailID: sent.ID}
 	if len(secrets) > 0 {
+		var err error
 		if job.Secrets, err = crypt.Encrypt(ctx, secrets); err != nil {
 			return err
 		}
 	}
-	_, err = queue.Dispatch(ctx, job)
+	_, err := queue.Dispatch(ctx, job)
 	return err
 }
 

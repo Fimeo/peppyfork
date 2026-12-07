@@ -49,7 +49,7 @@ export default function AppLayout({ title, children }: { title: string; children
         const text = flash?.toast ?? flash?.error ?? status;
         if (text) {
             setToast({ text, error: !!flash?.error });
-            const t = setTimeout(() => setToast(null), 3500);
+            const t = setTimeout(() => setToast(null), flash?.error ? 6000 : 3500);
             return () => clearTimeout(t);
         }
     }, [flash, status]);

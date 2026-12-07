@@ -166,7 +166,7 @@ function CampaignForm({ offers, onDone }: { offers: Offer[]; onDone: () => void 
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                if (confirm('Envoyer cet e-mail maintenant ?')) form.post('/emails/campagnes', { preserveScroll: true, onSuccess: onDone });
+                if (confirm('Envoyer cet e-mail maintenant ?')) form.post('/emails/campagnes', { preserveScroll: true, onSuccess: (page) => !page.flash.error && onDone() });
             }}
             className="space-y-3"
         >

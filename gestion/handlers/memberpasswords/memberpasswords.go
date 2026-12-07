@@ -18,5 +18,5 @@ func Store(r *web.Request) *web.Response {
 	if err := auth.Authorize(r, models.ManageStaff(&member)); err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, actions.ResetPassword(r, member), "Nouveau mot de passe envoyé à "+member.Email)
+	return support.Outcome(r, actions.ResetPassword(r, member), "Nouveau mot de passe envoyé à "+member.Email+", ses sessions ouvertes sont déconnectées")
 }

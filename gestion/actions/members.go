@@ -36,6 +36,9 @@ func CreateAccount(ctx context.Context, user models.User, sendWelcome bool) (mod
 
 // ResetPassword gives the account a new temporary password and emails it...
 func ResetPassword(ctx context.Context, user models.User) error {
+	if err := RequireTemplate(ctx, "password_reset"); err != nil {
+		return err
+	}
 	password := TemporaryPassword()
 	hashed, err := hash.Make(ctx, password)
 	if err != nil {
