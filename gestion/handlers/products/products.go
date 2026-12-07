@@ -3,6 +3,7 @@ package products
 import (
 	"context"
 
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -23,6 +24,7 @@ type Form struct {
 	Stock             int64  `json:"stock"`
 	LowStockThreshold int64  `json:"low_stock_threshold"`
 	Active            bool   `json:"active"`
+	TrackStock        bool   `json:"track_stock"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -43,12 +45,12 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	p := models.Product{Name: form.Name, Category: form.Category, SKU: form.SKU, PriceCents: form.PriceCents,
-		CostCents: form.CostCents, LowStockThreshold: form.LowStockThreshold, Active: form.Active}
+		CostCents: form.CostCents, LowStockThreshold: form.LowStockThreshold, Active: form.Active, TrackStock: form.TrackStock}
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if err := model.Create(ctx, &p); err != nil {
 			return err
 		}
-		if form.Stock > 0 {
+		if form.TrackStock && form.Stock > 0 {
 			return actions.MoveStock(ctx, p, form.Stock, "purchase", "Stock initial")
 		}
 		return nil
@@ -68,5 +70,23 @@ func Update(r *web.Request) *web.Response {
 	}
 	return support.Outcome(r, model.Update(r, &p, db.Values{"name": form.Name, "category": form.Category, "sku": form.SKU,
 		"price_cents": form.PriceCents, "cost_cents": form.CostCents, "low_stock_threshold": form.LowStockThreshold,
-		"active": form.Active}), "Produit modifié")
+		"active": form.Active, "track_stock": form.TrackStock}), "Produit modifié")
+}
+
+// Destroy removes a product from the shop: one that was sold is archived, so its sales and the
+// accounting keep it, and one never sold is deleted with its stock history.
+func Destroy(r *web.Request) *web.Response {
+	p, err := model.FromRoute[models.Product](r, "product")
+	if err != nil {
+		return web.Fail(err)
+	}
+	sold, err := model.Query[models.SaleItem]().WhereEq("product_id", p.ID).Exists(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if sold {
+		err := model.Update(r, &p, db.Values{"archived_at": date.Now(r), "active": false})
+		return support.Outcome(r, err, p.Name+" archivé : il reste dans l'historique des ventes")
+	}
+	return support.Outcome(r, model.Delete(r, &p), p.Name+" supprimé")
 }

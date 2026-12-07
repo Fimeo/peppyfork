@@ -39,10 +39,12 @@ import (
 	"app/handlers/paymentexports"
 	"app/handlers/payments"
 	"app/handlers/planning"
+	"app/handlers/productrestorations"
 	"app/handlers/products"
 	"app/handlers/reminderruns"
 	"app/handlers/reminders"
 	"app/handlers/salecancellations"
+	"app/handlers/salecustomers"
 	"app/handlers/sales"
 	"app/handlers/scheduletemplates"
 	"app/handlers/sessions"
@@ -118,6 +120,7 @@ func staffRoutes(route *routing.Router) {
 
 	route.Get("/boutique", shop.Index)
 	route.Post("/ventes", sales.Store)
+	route.Put("/ventes/{sale}/client", salecustomers.Update)
 
 	route.Get("/feed", feedposts.Index)
 	route.Post("/feed", feedposts.Store)
@@ -171,6 +174,8 @@ func managerRoutes(route *routing.Router) {
 
 	route.Post("/produits", products.Store)
 	route.Put("/produits/{product}", products.Update)
+	route.Delete("/produits/{product}", products.Destroy)
+	route.Post("/produits/{product}/restauration", productrestorations.Store)
 	route.Post("/produits/{product}/stock", stockmovements.Store)
 	route.Post("/ventes/{sale}/annulation", salecancellations.Store)
 

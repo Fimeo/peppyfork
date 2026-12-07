@@ -189,6 +189,8 @@ export interface Product {
     stock: number;
     low_stock_threshold: number;
     active: boolean;
+    track_stock: boolean;
+    archived_at: string | null;
 }
 
 export interface SaleItem {
@@ -210,6 +212,8 @@ export interface Sale {
     created_at: string;
     items?: SaleItem[];
     seller?: User;
+    user?: User;
+    payment?: Payment;
 }
 
 export interface StockMovement {

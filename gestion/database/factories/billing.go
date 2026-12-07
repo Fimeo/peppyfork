@@ -34,7 +34,7 @@ var Subscription = factory.New(func(fake *factory.Faker) models.Subscription {
 }).For("user", User).For("offer", Offer)
 
 var Product = factory.New(func(fake *factory.Faker) models.Product {
-	return models.Product{Name: "Shaker", Category: "Accessoires", PriceCents: 1200, Stock: 10, LowStockThreshold: 3, Active: true}
+	return models.Product{Name: "Shaker", Category: "Accessoires", PriceCents: 1200, Stock: 10, LowStockThreshold: 3, Active: true, TrackStock: true}
 })
 
 // Rules sets an offer's booking rules: a quota per week or month and bookings ahead...

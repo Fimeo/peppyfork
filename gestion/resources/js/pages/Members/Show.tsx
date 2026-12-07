@@ -3,21 +3,8 @@ import { useState } from 'react';
 
 import MemberForm from '@/components/MemberForm';
 import AppLayout from '@/layouts/AppLayout';
-import {
-    date,
-    dateTime,
-    euros,
-    methodLabel,
-    offerKindLabel,
-    paymentStatusLabel,
-    relative,
-    subStatusLabel,
-    time,
-    day,
-    todayISO,
-    bookingRules,
-} from '@/lib/format';
-import type { AuditLog, Booking, Offer, Payment, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
+import { bookingRules, date, dateTime, day, euros, methodLabel, offerKindLabel, paymentStatusLabel, relative, saleMethodLabel, subStatusLabel, time, todayISO } from '@/lib/format';
+import type { AuditLog, Booking, Offer, Payment, Sale, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
 
@@ -29,6 +16,7 @@ interface Props {
     emails: SentEmail[];
     history: AuditLog[];
     offers: Offer[];
+    purchases: Sale[];
     stats: {
         visits: number;
         visits_30: number;
@@ -58,12 +46,13 @@ export default function MemberShow({
     emails,
     history,
     offers,
+    purchases,
     stats,
 }: Props) {
     const { auth, online_payments: online } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [dialog, setDialog] = useState<Dialog>(null);
-    const [tab, setTab] = useState<'payments' | 'bookings' | 'emails' | 'history'>('bookings');
+    const [tab, setTab] = useState<'payments' | 'purchases' | 'bookings' | 'emails' | 'history'>('bookings');
     const close = () => setDialog(null);
     const today = todayISO();
     const certExpired = member.medical_certificate_until && member.medical_certificate_until.slice(0, 10) < today;
@@ -274,6 +263,7 @@ export default function MemberShow({
                                     [
                                         ['bookings', `Réservations (${bookings.length})`],
                                         ['payments', `Paiements (${payments.length})`],
+                                        ['purchases', `Boutique (${purchases.length})`],
                                         ['emails', `E-mails (${emails.length})`],
                                         ['history', 'Historique'],
                                     ] as const
@@ -329,6 +319,29 @@ export default function MemberShow({
                                 ))}
                             </ul>
                         )}
+                        {tab === 'purchases' && (
+                            <ul className="divide-y divide-line text-sm">
+                                {purchases.length === 0 && <Empty>Aucun achat à la boutique.</Empty>}
+                                {purchases.map((s) => (
+                                    <li key={s.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 ${s.status === 'cancelled' ? 'opacity-50' : ''}`}>
+                                        <span className="min-w-0">
+                                            <span className="block truncate">{(s.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span>
+                                            <span className="text-xs text-muted">
+                                                {date(s.created_at)} · vente n°{s.id} · {saleMethodLabel(s.payment_method)}
+                                            </span>
+                                        </span>
+                                        <span className="flex items-center gap-2">
+                                            <span className="font-semibold">{euros(s.total_cents)}</span>
+                                            {s.status === 'cancelled' ? (
+                                                <Badge>Annulée</Badge>
+                                            ) : (
+                                                s.payment && <Badge tone={statusTone[s.payment.status]}>{paymentStatusLabel[s.payment.status]}</Badge>
+                                            )}
+                                        </span>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
                         {tab === 'payments' && (
                             <ul className="divide-y divide-line text-sm">
                                 {payments.length === 0 && <Empty>Aucun paiement.</Empty>}
@@ -354,7 +367,7 @@ export default function MemberShow({
                                         <span className="flex items-center gap-2">
                                             <span className="font-semibold">{euros(p.amount_cents)}</span>
                                             <Badge tone={statusTone[p.status]}>{p.status === 'pending' && p.provider_ref ? 'Prélèvement en cours' : paymentStatusLabel[p.status]}</Badge>
-                                            {isAdmin && (p.status === 'pending' || p.status === 'failed') && (
+                                            {isAdmin && ((p.status === 'pending' && !p.provider_ref) || p.status === 'failed') && (
                                                 <button
                                                     className="btn btn-sm"
                                                     onClick={() =>

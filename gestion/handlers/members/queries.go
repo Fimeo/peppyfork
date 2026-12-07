@@ -172,6 +172,10 @@ func loadProfile(ctx context.Context, member models.User) (inertia.Props, error)
 	if err != nil {
 		return nil, err
 	}
+	purchases, err := model.Query[models.Sale]().With("items", "payment").WhereEq("user_id", member.ID).Latest("id").Limit(30).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
 	offers, err := model.Query[models.Offer]().WhereEq("active", true).OrderBy("position").Get(ctx)
 	if err != nil {
 		return nil, err
@@ -191,6 +195,6 @@ func loadProfile(ctx context.Context, member models.User) (inertia.Props, error)
 	}
 	return inertia.Props{
 		"member": member, "subscriptions": subs, "payments": payments, "bookings": bookings,
-		"emails": emails, "history": history, "offers": offers, "stats": stats,
+		"emails": emails, "history": history, "offers": offers, "stats": stats, "purchases": purchases,
 	}, nil
 }

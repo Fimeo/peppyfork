@@ -398,22 +398,26 @@ func demo(ctx context.Context) error {
 	}
 
 	products := []models.Product{
-		{Name: "Shaker Les Docks", Category: "Accessoires", SKU: "ACC-SHK", PriceCents: 1200, CostCents: 450, Stock: 18, LowStockThreshold: 5, Active: true},
-		{Name: "T-shirt Les Docks", Category: "Textile", SKU: "TXT-TS", PriceCents: 2500, CostCents: 900, Stock: 24, LowStockThreshold: 6, Active: true},
-		{Name: "Sweat Les Docks", Category: "Textile", SKU: "TXT-SW", PriceCents: 4900, CostCents: 2200, Stock: 7, LowStockThreshold: 3, Active: true},
-		{Name: "Whey 1 kg chocolat", Category: "Nutrition", SKU: "NUT-WHEY", PriceCents: 3500, CostCents: 2000, Stock: 2, LowStockThreshold: 3, Active: true},
-		{Name: "Barre protéinée", Category: "Nutrition", SKU: "NUT-BAR", PriceCents: 300, CostCents: 120, Stock: 48, LowStockThreshold: 12, Active: true},
-		{Name: "Boisson isotonique", Category: "Nutrition", SKU: "NUT-ISO", PriceCents: 250, CostCents: 90, Stock: 30, LowStockThreshold: 10, Active: true},
-		{Name: "Magnésie 250 g", Category: "Accessoires", SKU: "ACC-MAG", PriceCents: 900, CostCents: 350, Stock: 9, LowStockThreshold: 4, Active: true},
-		{Name: "Genouillères 7 mm", Category: "Équipement", SKU: "EQP-GEN", PriceCents: 5500, CostCents: 2800, Stock: 4, LowStockThreshold: 2, Active: true},
-		{Name: "Corde à sauter speed", Category: "Équipement", SKU: "EQP-JR", PriceCents: 2900, CostCents: 1100, Stock: 1, LowStockThreshold: 2, Active: true},
-		{Name: "Maniques (grips)", Category: "Équipement", SKU: "EQP-GRP", PriceCents: 3900, CostCents: 1600, Stock: 6, LowStockThreshold: 2, Active: true},
+		{Name: "Shaker Les Docks", Category: "Accessoires", SKU: "ACC-SHK", PriceCents: 1200, CostCents: 450, Stock: 18, LowStockThreshold: 5, Active: true, TrackStock: true},
+		{Name: "T-shirt Les Docks", Category: "Textile", SKU: "TXT-TS", PriceCents: 2500, CostCents: 900, Stock: 24, LowStockThreshold: 6, Active: true, TrackStock: true},
+		{Name: "Sweat Les Docks", Category: "Textile", SKU: "TXT-SW", PriceCents: 4900, CostCents: 2200, Stock: 7, LowStockThreshold: 3, Active: true, TrackStock: true},
+		{Name: "Whey 1 kg chocolat", Category: "Nutrition", SKU: "NUT-WHEY", PriceCents: 3500, CostCents: 2000, Stock: 2, LowStockThreshold: 3, Active: true, TrackStock: true},
+		{Name: "Barre protéinée", Category: "Nutrition", SKU: "NUT-BAR", PriceCents: 300, CostCents: 120, Stock: 48, LowStockThreshold: 12, Active: true, TrackStock: true},
+		{Name: "Boisson isotonique", Category: "Nutrition", SKU: "NUT-ISO", PriceCents: 250, CostCents: 90, Stock: 30, LowStockThreshold: 10, Active: true, TrackStock: true},
+		{Name: "Magnésie 250 g", Category: "Accessoires", SKU: "ACC-MAG", PriceCents: 900, CostCents: 350, Stock: 9, LowStockThreshold: 4, Active: true, TrackStock: true},
+		{Name: "Genouillères 7 mm", Category: "Équipement", SKU: "EQP-GEN", PriceCents: 5500, CostCents: 2800, Stock: 4, LowStockThreshold: 2, Active: true, TrackStock: true},
+		{Name: "Corde à sauter speed", Category: "Équipement", SKU: "EQP-JR", PriceCents: 2900, CostCents: 1100, Stock: 1, LowStockThreshold: 2, Active: true, TrackStock: true},
+		{Name: "Maniques (grips)", Category: "Équipement", SKU: "EQP-GRP", PriceCents: 3900, CostCents: 1600, Stock: 6, LowStockThreshold: 2, Active: true, TrackStock: true},
+		{Name: "Café", Category: "Bar", SKU: "BAR-CAF", PriceCents: 150, CostCents: 30, Active: true},
 	}
 	if err := model.CreateMany(ctx, products); err != nil {
 		return err
 	}
 	var movements []models.StockMovement
 	for _, p := range products {
+		if !p.TrackStock {
+			continue
+		}
 		at := now.AddDate(0, -2, 0)
 		movements = append(movements, models.StockMovement{ProductID: p.ID, Delta: p.Stock + 10, Reason: "purchase", Note: "Stock initial", AuthorID: &staff[0].ID, CreatedAt: at, UpdatedAt: at})
 	}
@@ -433,10 +437,12 @@ func demo(ctx context.Context) error {
 		if err := model.CreateMany(ctx, []models.SaleItem{{SaleID: sale.ID, ProductID: p.ID, Name: p.Name, Quantity: qty, UnitPriceCents: p.PriceCents}}); err != nil {
 			return err
 		}
-		if err := model.Create(ctx, &models.StockMovement{ProductID: p.ID, Delta: -qty, Reason: "sale", SaleID: &sale.ID, AuthorID: &staff[1].ID, CreatedAt: at, UpdatedAt: at}); err != nil {
-			return err
+		if p.TrackStock {
+			if err := model.Create(ctx, &models.StockMovement{ProductID: p.ID, Delta: -qty, Reason: "sale", SaleID: &sale.ID, AuthorID: &staff[1].ID, CreatedAt: at, UpdatedAt: at}); err != nil {
+				return err
+			}
 		}
-		if err := model.Create(ctx, &models.Payment{UserID: &m.ID, SaleID: &sale.ID, Label: "Boutique · " + p.Name, AmountCents: sale.TotalCents,
+		if err := model.Create(ctx, &models.Payment{UserID: &m.ID, SaleID: &sale.ID, Label: fmt.Sprintf("Boutique n°%d · %d× %s", sale.ID, qty, p.Name), AmountCents: sale.TotalCents,
 			Status: "paid", Method: sale.PaymentMethod, PaidAt: &at, CreatedAt: at, UpdatedAt: at}); err != nil {
 			return err
 		}

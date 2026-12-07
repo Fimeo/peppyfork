@@ -17,11 +17,15 @@ type Summary struct {
 }
 
 func Index(r *web.Request) *web.Response {
-	products, err := model.Query[models.Product]().OrderBy("category").OrderBy("name").Get(r)
+	products, err := model.Query[models.Product]().WhereNull("archived_at").OrderBy("category").OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	sales, err := model.Query[models.Sale]().With("items", "seller").Latest("id").Limit(40).Get(r)
+	archived, err := model.Query[models.Product]().WhereNotNull("archived_at").OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	sales, err := model.Query[models.Sale]().With("items", "seller", "user", "payment").Latest("id").Limit(40).Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -34,12 +38,17 @@ func Index(r *web.Request) *web.Response {
 	var summary Summary
 	for _, p := range products {
 		cost[p.ID] = p.CostCents
-		summary.StockValue += max(p.Stock, 0) * p.CostCents
+		if p.TrackStock {
+			summary.StockValue += max(p.Stock, 0) * p.CostCents
+		}
 	}
 	monthStart := date.FirstOfMonth(date.Now(r))
 	monthSales, err := model.Query[models.Sale]().With("items").WhereEq("status", "paid").WhereGe("created_at", monthStart).Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+	for _, p := range archived {
+		cost[p.ID] = p.CostCents
 	}
 	for _, s := range monthSales {
 		summary.MonthSales++
@@ -48,5 +57,5 @@ func Index(r *web.Request) *web.Response {
 			summary.MonthMargin += item.Quantity * (item.UnitPriceCents - cost[item.ProductID])
 		}
 	}
-	return inertia.Render("Shop/Index", inertia.Props{"products": products, "sales": sales, "movements": movements, "summary": summary})
+	return inertia.Render("Shop/Index", inertia.Props{"products": products, "archived": archived, "sales": sales, "movements": movements, "summary": summary})
 }

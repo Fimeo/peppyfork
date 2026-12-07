@@ -67,6 +67,11 @@ export const offerKindLabel: Record<string, string> = {
     trial: "Séance d'essai",
     dropin: 'Drop-in',
 };
+// saleMethodLabel reads how a shop sale was paid, "account" being the member's tab.
+export function saleMethodLabel(method: string) {
+    return method === 'account' ? 'Sur le compte' : (methodLabel[method] ?? method);
+}
+
 export const paymentStatusLabel: Record<string, string> = {
     pending: 'À encaisser',
     paid: 'Payé',

@@ -2,8 +2,11 @@ package actions
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"fmt"
 	"strconv"
+	"strings"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -25,7 +28,10 @@ type NewSale struct {
 	Note          string
 }
 
-var ErrEmptyCart = refuse("Le panier est vide")
+var (
+	ErrEmptyCart  = refuse("Le panier est vide")
+	ErrNoCustomer = refuse("Indique l'adhérent ou le nom du client")
+)
 
 // Sell records a sale at the counter: it takes the items out of stock, logs the movements and
 // the payment, and warns the team when a product runs low...
@@ -34,15 +40,20 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 	if len(in.Lines) == 0 {
 		return sale, ErrEmptyCart
 	}
+	customer, err := customerName(ctx, in.UserID, in.CustomerName)
+	if err != nil {
+		return sale, err
+	}
 
-	err := db.Transaction(ctx, func(ctx context.Context) error {
+	err = db.Transaction(ctx, func(ctx context.Context) error {
 		seller := models.CurrentUser(ctx)
-		sale = models.Sale{UserID: in.UserID, CustomerName: in.CustomerName, PaymentMethod: in.PaymentMethod, Note: in.Note, Status: "paid"}
+		sale = models.Sale{UserID: in.UserID, CustomerName: customer, PaymentMethod: in.PaymentMethod, Note: in.Note, Status: "paid"}
 		if seller != nil {
 			sale.SellerID = &seller.ID
 		}
 		var items []models.SaleItem
 		var low []models.Product
+		stocked := map[int64]bool{}
 		for _, line := range in.Lines {
 			if line.Quantity <= 0 {
 				continue
@@ -51,11 +62,18 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 			if err != nil {
 				return fmt.Errorf("produit %d : %w", line.ProductID, err)
 			}
-			if product.Stock < line.Quantity {
-				return refuse("Stock insuffisant pour %s (%d en stock)", product.Name, product.Stock)
+			if !product.Active || product.ArchivedAt != nil {
+				return refuse("%s n'est plus en vente", product.Name)
 			}
 			items = append(items, models.SaleItem{ProductID: product.ID, Name: product.Name, Quantity: line.Quantity, UnitPriceCents: product.PriceCents})
 			sale.TotalCents += product.PriceCents * line.Quantity
+			if !product.TrackStock {
+				continue
+			}
+			if product.Stock < line.Quantity {
+				return refuse("Stock insuffisant pour %s (%d en stock)", product.Name, product.Stock)
+			}
+			stocked[product.ID] = true
 			wasLow := product.IsLow()
 			if err := model.Decrement(ctx, &product, "stock", line.Quantity); err != nil {
 				return err
@@ -72,6 +90,9 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 		}
 		for i := range items {
 			items[i].SaleID = sale.ID
+			if !stocked[items[i].ProductID] {
+				continue
+			}
 			movement := models.StockMovement{ProductID: items[i].ProductID, Delta: -items[i].Quantity, Reason: "sale", SaleID: &sale.ID}
 			if seller != nil {
 				movement.AuthorID = &seller.ID
@@ -84,7 +105,7 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 			return err
 		}
 		payment := models.Payment{UserID: in.UserID, SaleID: &sale.ID, AmountCents: sale.TotalCents, Status: "paid",
-			Method: in.PaymentMethod, Label: "Boutique · vente n°" + strconv.FormatInt(sale.ID, 10), PaidAt: new(date.Now(ctx))}
+			Method: in.PaymentMethod, Label: saleLabel(sale.ID, items), PaidAt: new(date.Now(ctx))}
 		// "account" puts the sale on the member's tab, to settle later with Payments...
 		if in.PaymentMethod == "account" {
 			if in.UserID == nil {
@@ -113,8 +134,12 @@ func CancelSale(ctx context.Context, sale models.Sale) error {
 			return err
 		}
 		for _, item := range items {
-			if _, err := model.Query[models.Product]().WhereEq("id", item.ProductID).Increment(ctx, "stock", item.Quantity); err != nil {
+			restocked, err := model.Query[models.Product]().WhereEq("id", item.ProductID).WhereEq("track_stock", true).Increment(ctx, "stock", item.Quantity)
+			if err != nil {
 				return err
+			}
+			if restocked == 0 {
+				continue
 			}
 			movement := models.StockMovement{ProductID: item.ProductID, Delta: item.Quantity, Reason: "sale_cancel", SaleID: &sale.ID}
 			if user := models.CurrentUser(ctx); user != nil {
@@ -133,6 +158,9 @@ func CancelSale(ctx context.Context, sale models.Sale) error {
 
 // MoveStock records stock coming in (delivery), going out (loss) or a count correction...
 func MoveStock(ctx context.Context, product models.Product, delta int64, reason, note string) error {
+	if !product.TrackStock {
+		return refuse("Le stock de %s n'est pas suivi : active le suivi du stock sur sa fiche", product.Name)
+	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if product.Stock+delta < 0 {
 			return refuse("Le stock de %s ne peut pas devenir négatif", product.Name)
@@ -171,4 +199,63 @@ func alertLowStock(ctx context.Context, products []models.Product) error {
 		}
 	}
 	return nil
+}
+
+// customerName is the name a sale keeps: the member's, or the one the desk typed for a walk-in
+// customer...
+func customerName(ctx context.Context, userID *int64, typed string) (string, error) {
+	if userID == nil {
+		name := strings.TrimSpace(typed)
+		if name == "" {
+			return "", ErrNoCustomer
+		}
+		return name, nil
+	}
+	member, err := model.Find[models.User](ctx, *userID)
+	if err != nil {
+		return "", err
+	}
+	return member.Name(), nil
+}
+
+// saleLabel names the payment of a sale after what was bought, so the payments and the
+// accounting export read without opening the sale...
+func saleLabel(saleID int64, items []models.SaleItem) string {
+	parts := make([]string, 0, len(items))
+	for _, item := range items {
+		parts = append(parts, fmt.Sprintf("%d× %s", item.Quantity, item.Name))
+	}
+	label := "Boutique n°" + strconv.FormatInt(saleID, 10) + " · " + strings.Join(parts, ", ")
+	if r := []rune(label); len(r) > 250 {
+		label = string(r[:249]) + "…"
+	}
+	return label
+}
+
+// AssignSale changes who a sale belongs to, a member or a named walk-in customer, and its payment
+// with it...
+func AssignSale(ctx context.Context, sale models.Sale, userID *int64, typed string) error {
+	if sale.Status == "cancelled" {
+		return refuse("Cette vente est annulée")
+	}
+	name, err := customerName(ctx, userID, typed)
+	if err != nil {
+		return err
+	}
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		payment, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).LockForUpdate().First(ctx)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		if err == nil {
+			// A sale on a member's tab is owed by that member: it cannot become a walk-in's...
+			if userID == nil && payment.Status == "pending" {
+				return refuse("Cette vente est à régler sur le compte d'un adhérent : choisis un adhérent")
+			}
+			if err := model.Update(ctx, &payment, db.Values{"user_id": userID}); err != nil {
+				return err
+			}
+		}
+		return model.Update(ctx, &sale, db.Values{"user_id": userID, "customer_name": name})
+	})
 }

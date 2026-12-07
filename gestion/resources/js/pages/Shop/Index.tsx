@@ -1,14 +1,15 @@
-import { router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
 import AppLayout from '@/layouts/AppLayout';
-import { dateTime, euros, fullName, methodLabel } from '@/lib/format';
+import { dateTime, euros, fullName, paymentStatusLabel, saleMethodLabel } from '@/lib/format';
 import type { Product, Sale, SharedProps, StockMovement } from '@/lib/types';
-import { Badge, Card, Empty, Field, Icon, Modal, PageHeader, Stat } from '@/lib/ui';
+import { Badge, Card, Empty, Field, Icon, Modal, PageHeader, Stat, statusTone } from '@/lib/ui';
 
 interface Props {
     products: Product[];
+    archived: Product[];
     sales: Sale[];
     movements: StockMovement[];
     summary: { month_cents: number; month_margin: number; month_sales: number; stock_value: number };
@@ -23,7 +24,7 @@ const reasons: Record<string, string> = {
     sale_cancel: 'Vente annulée',
 };
 
-export default function ShopIndex({ products, sales, movements, summary }: Props) {
+export default function ShopIndex({ products, archived, sales, movements, summary }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [tab, setTab] = useState<'pos' | 'stock' | 'sales' | 'moves'>('pos');
@@ -31,13 +32,15 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
     const [checkout, setCheckout] = useState(false);
     const [editing, setEditing] = useState<Product | 'new' | null>(null);
     const [moving, setMoving] = useState<Product | null>(null);
+    const [assigning, setAssigning] = useState<Sale | null>(null);
+    const low = (p: Product) => p.track_stock && p.stock <= p.low_stock_threshold;
 
     const available = products.filter((p) => p.active);
     const lines = Object.entries(cart)
         .map(([id, qty]) => ({ product: products.find((p) => p.id === Number(id))!, qty }))
         .filter((l) => l.product && l.qty > 0);
     const total = lines.reduce((s, l) => s + l.qty * l.product.price_cents, 0);
-    const add = (p: Product, delta = 1) => setCart((c) => ({ ...c, [p.id]: Math.max(0, Math.min(p.stock, (c[p.id] ?? 0) + delta)) }));
+    const add = (p: Product, delta = 1) => setCart((c) => ({ ...c, [p.id]: Math.max(0, Math.min(p.track_stock ? p.stock : 999, (c[p.id] ?? 0) + delta)) }));
     const categories = [...new Set(available.map((p) => p.category || 'Autres'))];
 
     const tabs = [
@@ -64,7 +67,7 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
                     <Stat label="Ventes du mois" value={euros(summary.month_cents)} hint={`${summary.month_sales} vente(s)`} tone="volt" />
                     <Stat label="Marge du mois" value={euros(summary.month_margin)} />
                     <Stat label="Valeur du stock" value={euros(summary.stock_value)} hint="au prix d'achat" />
-                    <Stat label="Stock bas" value={products.filter((p) => p.active && p.stock <= p.low_stock_threshold).length} tone="warn" />
+                    <Stat label="Stock bas" value={products.filter((p) => p.active && low(p)).length} tone="warn" />
                 </div>
             )}
             <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
@@ -85,11 +88,11 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
                                     {available
                                         .filter((p) => (p.category || 'Autres') === cat)
                                         .map((p) => (
-                                            <button key={p.id} onClick={() => add(p)} disabled={p.stock <= 0} className="card relative p-3 text-left transition hover:border-volt/60 disabled:opacity-40">
+                                            <button key={p.id} onClick={() => add(p)} disabled={p.track_stock && p.stock <= 0} className="card relative p-3 text-left transition hover:border-volt/60 disabled:opacity-40">
                                                 <div className="text-sm font-semibold">{p.name}</div>
                                                 <div className="mt-1 flex items-baseline justify-between">
                                                     <span className="h-display text-xl text-volt">{euros(p.price_cents)}</span>
-                                                    <span className={`text-xs ${p.stock <= p.low_stock_threshold ? 'text-warn' : 'text-faint'}`}>stock {p.stock}</span>
+                                                    {p.track_stock && <span className={`text-xs ${low(p) ? 'text-warn' : 'text-faint'}`}>stock {p.stock}</span>}
                                                 </div>
                                                 {cart[p.id] ? <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-volt text-xs font-bold text-volt-ink">{cart[p.id]}</span> : null}
                                             </button>
@@ -155,16 +158,30 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
                                     <td className="text-right">{euros(p.price_cents)}</td>
                                     <td className="text-right text-muted">{euros(p.cost_cents)}</td>
                                     <td className="text-right">
-                                        <Badge tone={p.stock <= 0 ? 'danger' : p.stock <= p.low_stock_threshold ? 'warn' : 'ok'}>{p.stock}</Badge>
+                                        {p.track_stock ? <Badge tone={p.stock <= 0 ? 'danger' : low(p) ? 'warn' : 'ok'}>{p.stock}</Badge> : <span className="text-xs text-faint">non suivi</span>}
                                     </td>
                                     <td className="text-right whitespace-nowrap">
                                         {isAdmin && (
                                             <>
-                                                <button className="btn btn-sm" onClick={() => setMoving(p)}>
-                                                    Stock
-                                                </button>{' '}
-                                                <button className="btn btn-sm" onClick={() => setEditing(p)}>
+                                                {p.track_stock && (
+                                                    <>
+                                                        <button className="btn btn-sm" onClick={() => setMoving(p)}>
+                                                            Stock
+                                                        </button>{' '}
+                                                    </>
+                                                )}
+                                                <button className="btn btn-sm" onClick={() => setEditing(p)} title="Modifier">
                                                     <Icon name="edit" className="size-3.5" />
+                                                </button>{' '}
+                                                <button
+                                                    className="btn btn-sm"
+                                                    title="Retirer de la boutique"
+                                                    onClick={() =>
+                                                        confirm(`Retirer ${p.name} de la boutique ? Déjà vendu, il est archivé et reste dans l'historique ; jamais vendu, il est supprimé.`) &&
+                                                        router.delete(`/produits/${p.id}`, { preserveScroll: true })
+                                                    }
+                                                >
+                                                    <Icon name="trash" className="size-3.5" />
                                                 </button>
                                             </>
                                         )}
@@ -173,6 +190,25 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
                             ))}
                         </tbody>
                     </table>
+                    {archived.length > 0 && (
+                        <div className="border-t border-line px-4 py-3">
+                            <div className="label">Produits archivés</div>
+                            <ul className="divide-y divide-line text-sm">
+                                {archived.map((p) => (
+                                    <li key={p.id} className="flex items-center justify-between gap-2 py-2">
+                                        <span className="text-muted">
+                                            {p.name} · {euros(p.price_cents)}
+                                        </span>
+                                        {isAdmin && (
+                                            <button className="btn btn-sm" onClick={() => router.post(`/produits/${p.id}/restauration`, {}, { preserveScroll: true })}>
+                                                Remettre en vente
+                                            </button>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -185,12 +221,26 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
                                 <span className="min-w-0">
                                     <span className="block font-semibold">{(s.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span>
                                     <span className="text-xs text-muted">
-                                        {dateTime(s.created_at)} · {s.customer_name || 'Client de passage'} · {methodLabel[s.payment_method] ?? (s.payment_method === 'account' ? 'Sur le compte' : s.payment_method)}
+                                        n°{s.id} · {dateTime(s.created_at)} ·{' '}
+                                        {s.user_id ? (
+                                            <Link href={`/adherents/${s.user_id}`} className="text-ink underline-offset-2 hover:underline">
+                                                {s.customer_name}
+                                            </Link>
+                                        ) : (
+                                            <span>{s.customer_name} (de passage)</span>
+                                        )}{' '}
+                                        · {saleMethodLabel(s.payment_method)}
                                         {s.seller && ` · vendu par ${s.seller.first_name}`}
                                     </span>
                                 </span>
                                 <span className="flex items-center gap-2">
                                     <span className="font-semibold">{euros(s.total_cents)}</span>
+                                    {s.status !== 'cancelled' && s.payment && <Badge tone={statusTone[s.payment.status]}>{paymentStatusLabel[s.payment.status]}</Badge>}
+                                    {s.status !== 'cancelled' && (
+                                        <button className="btn btn-sm" onClick={() => setAssigning(s)}>
+                                            Client
+                                        </button>
+                                    )}
                                     {s.status === 'cancelled' ? (
                                         <Badge>Annulée</Badge>
                                     ) : (
@@ -251,6 +301,9 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
             <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Nouveau produit' : 'Modifier le produit'}>
                 {editing !== null && <ProductForm product={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
             </Modal>
+            <Modal open={assigning !== null} onClose={() => setAssigning(null)} title={`Client de la vente n°${assigning?.id ?? ''}`}>
+                {assigning && <SaleCustomerForm sale={assigning} onDone={() => setAssigning(null)} />}
+            </Modal>
             <Modal open={moving !== null} onClose={() => setMoving(null)} title={`Stock : ${moving?.name ?? ''}`}>
                 {moving && <StockForm product={moving} onDone={() => setMoving(null)} />}
             </Modal>
@@ -261,31 +314,17 @@ export default function ShopIndex({ products, sales, movements, summary }: Props
 function CheckoutForm({ lines, onDone }: { lines: { product_id: number; quantity: number }[]; onDone: () => void }) {
     const [member, setMember] = useState<MemberOption | null>(null);
     const form = useForm({ lines, customer_name: '', payment_method: 'card', note: '' });
+    const named = member !== null || form.data.customer_name.trim() !== '';
     return (
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.transform((d) => ({ ...d, user_id: member?.id ?? null, customer_name: member ? `${member.first_name} ${member.last_name}` : d.customer_name }));
+                form.transform((d) => ({ ...d, user_id: member?.id ?? null, customer_name: member ? '' : d.customer_name }));
                 form.post('/ventes', { preserveScroll: true, onSuccess: onDone });
             }}
             className="space-y-3"
         >
-            <div>
-                <span className="label">Adhérent</span>
-                {member ? (
-                    <div className="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 text-sm">
-                        {member.first_name} {member.last_name}
-                        <button type="button" className="text-muted" onClick={() => setMember(null)}>
-                            <Icon name="x" className="size-4" />
-                        </button>
-                    </div>
-                ) : (
-                    <>
-                        <MemberPicker onPick={setMember} />
-                        <input className="field mt-2" placeholder="…ou nom du client de passage" value={form.data.customer_name} onChange={(e) => form.setData('customer_name', e.target.value)} />
-                    </>
-                )}
-            </div>
+            <CustomerPicker member={member} setMember={setMember} name={form.data.customer_name} setName={(v) => form.setData('customer_name', v)} />
             <div>
                 <span className="label">Paiement</span>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -310,7 +349,7 @@ function CheckoutForm({ lines, onDone }: { lines: { product_id: number; quantity
                     </p>
                 ))}
             <div className="flex justify-end">
-                <button className="btn btn-primary" disabled={form.processing}>
+                <button className="btn btn-primary" disabled={form.processing || !named} title={named ? undefined : "Choisis l'adhérent ou nomme le client"}>
                     Valider la vente
                 </button>
             </div>
@@ -328,6 +367,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
         stock: product ? product.stock : 0,
         low_stock_threshold: product?.low_stock_threshold ?? 3,
         active: product?.active ?? true,
+        track_stock: product?.track_stock ?? true,
     });
     const money = (key: 'price_cents' | 'cost_cents', label: string) => (
         <Field label={label} error={form.errors[key]}>
@@ -359,14 +399,20 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
             </Field>
             {money('price_cents', 'Prix de vente (€)')}
             {money('cost_cents', "Prix d'achat (€)")}
-            {!product && (
+            <label className="col-span-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={form.data.track_stock} onChange={(e) => form.setData('track_stock', e.target.checked)} className="accent-[#d8ff3e]" /> Suivre le stock
+                <span className="text-xs text-faint">(décoché : vendu sans compter, ex. café, location)</span>
+            </label>
+            {!product && form.data.track_stock && (
                 <Field label="Stock initial" error={form.errors.stock}>
                     <input type="number" min={0} className="field" value={form.data.stock} onChange={(e) => form.setData('stock', Number(e.target.value))} />
                 </Field>
             )}
-            <Field label="Alerte stock bas à" error={form.errors.low_stock_threshold}>
-                <input type="number" min={0} className="field" value={form.data.low_stock_threshold} onChange={(e) => form.setData('low_stock_threshold', Number(e.target.value))} />
-            </Field>
+            {form.data.track_stock && (
+                <Field label="Alerte stock bas à" error={form.errors.low_stock_threshold}>
+                    <input type="number" min={0} className="field" value={form.data.low_stock_threshold} onChange={(e) => form.setData('low_stock_threshold', Number(e.target.value))} />
+                </Field>
+            )}
             <label className="col-span-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-[#d8ff3e]" /> En vente
             </label>
@@ -428,6 +474,51 @@ function StockForm({ product, onDone }: { product: Product; onDone: () => void }
                 </span>
                 <button className="btn btn-primary" disabled={form.processing || delta === 0}>
                     Valider
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function CustomerPicker({ member, setMember, name, setName }: { member: MemberOption | null; setMember: (m: MemberOption | null) => void; name: string; setName: (v: string) => void }) {
+    return (
+        <div>
+            <span className="label">Client</span>
+            {member ? (
+                <div className="flex items-center justify-between rounded-lg bg-surface-2 px-3 py-2 text-sm">
+                    {member.first_name} {member.last_name}
+                    <button type="button" className="text-muted" onClick={() => setMember(null)}>
+                        <Icon name="x" className="size-4" />
+                    </button>
+                </div>
+            ) : (
+                <>
+                    <MemberPicker onPick={setMember} />
+                    <input className="field mt-2" placeholder="…ou nom du client de passage" value={name} onChange={(e) => setName(e.target.value)} />
+                </>
+            )}
+        </div>
+    );
+}
+
+function SaleCustomerForm({ sale, onDone }: { sale: Sale; onDone: () => void }) {
+    const [member, setMember] = useState<MemberOption | null>(sale.user ? { ...sale.user, offer_name: null, sub_status: null } : null);
+    const form = useForm({ customer_name: sale.user_id ? '' : sale.customer_name });
+    const named = member !== null || form.data.customer_name.trim() !== '';
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                form.transform((d) => ({ user_id: member?.id ?? null, customer_name: member ? '' : d.customer_name }));
+                form.put(`/ventes/${sale.id}/client`, { preserveScroll: true, onSuccess: onDone });
+            }}
+            className="space-y-3"
+        >
+            <CustomerPicker member={member} setMember={setMember} name={form.data.customer_name} setName={(v) => form.setData('customer_name', v)} />
+            <p className="text-xs text-faint">Le paiement de la vente suit : il apparaît sur la fiche de l'adhérent choisi.</p>
+            <div className="flex justify-end">
+                <button className="btn btn-primary" disabled={form.processing || !named}>
+                    Enregistrer
                 </button>
             </div>
         </form>

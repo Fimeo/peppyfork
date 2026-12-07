@@ -3,22 +3,24 @@ package models
 import "time"
 
 type Product struct {
-	ID                int64     `json:"id"`
-	Name              string    `json:"name"`
-	Category          string    `json:"category" db:",default"`
-	SKU               string    `json:"sku" db:"sku,default"`
-	PriceCents        int64     `json:"price_cents" db:",default"`
-	CostCents         int64     `json:"cost_cents" db:",default"`
-	Stock             int64     `json:"stock" db:",default"`
-	LowStockThreshold int64     `json:"low_stock_threshold"`
-	Active            bool      `json:"active"`
-	CreatedAt         time.Time `json:"created_at"`
-	UpdatedAt         time.Time `json:"updated_at"`
+	ID                int64      `json:"id"`
+	Name              string     `json:"name"`
+	Category          string     `json:"category" db:",default"`
+	SKU               string     `json:"sku" db:"sku,default"`
+	PriceCents        int64      `json:"price_cents" db:",default"`
+	CostCents         int64      `json:"cost_cents" db:",default"`
+	Stock             int64      `json:"stock" db:",default"`
+	LowStockThreshold int64      `json:"low_stock_threshold"`
+	Active            bool       `json:"active"`
+	TrackStock        bool       `json:"track_stock"`
+	ArchivedAt        *time.Time `json:"archived_at"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
 }
 
 func (p Product) AuditLabel() string { return p.Name }
 
-func (p Product) IsLow() bool { return p.Stock <= p.LowStockThreshold }
+func (p Product) IsLow() bool { return p.TrackStock && p.Stock <= p.LowStockThreshold }
 
 type Sale struct {
 	ID            int64     `json:"id"`
@@ -32,9 +34,10 @@ type Sale struct {
 	CreatedAt     time.Time `json:"created_at"`
 	UpdatedAt     time.Time `json:"updated_at"`
 
-	Items  []SaleItem `json:"items,omitzero" model:"has_many"`
-	User   *User      `json:"user,omitzero" model:"belongs_to"`
-	Seller *User      `json:"seller,omitzero" model:"belongs_to,foreign_key=seller_id"`
+	Items   []SaleItem `json:"items,omitzero" model:"has_many"`
+	Payment *Payment   `json:"payment,omitzero" model:"has_one"`
+	User    *User      `json:"user,omitzero" model:"belongs_to"`
+	Seller  *User      `json:"seller,omitzero" model:"belongs_to,foreign_key=seller_id"`
 }
 
 func (s Sale) AuditLabel() string { return "Vente" }
