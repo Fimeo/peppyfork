@@ -142,7 +142,7 @@ func demo(ctx context.Context) error {
 			fmt.Sscanf(t.StartTime, "%d:%d", &h, &m)
 			d := day.In(paris)
 			startsAt := time.Date(d.Year(), d.Month(), d.Day(), h, m, 0, 0, paris)
-			classes = append(classes, models.Class{ClassTypeID: t.ClassTypeID, TemplateID: &t.ID, CoachID: t.CoachID,
+			classes = append(classes, models.Class{ClassTypeID: t.ClassTypeID, TemplateID: &t.ID, TemplateDay: &day, CoachID: t.CoachID,
 				StartsAt: startsAt, EndsAt: startsAt.Add(time.Duration(t.DurationMin) * time.Minute), Capacity: t.Capacity})
 		}
 	}

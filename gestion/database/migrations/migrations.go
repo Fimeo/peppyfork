@@ -14,4 +14,5 @@ var All = []db.Migration{
 	{Name: "2026_12_07_090500_create_communication_tables", Run: createCommunicationTables},
 	{Name: "2026_12_07_090600_create_staff_tables", Run: createStaffTables},
 	{Name: "2026_12_08_090000_add_booking_rules_and_workout_visibility", Run: addBookingRulesAndWorkoutVisibility},
+	{Name: "2026_12_08_100000_tie_classes_to_their_template_day", Run: tieClassesToTheirTemplateDay},
 }

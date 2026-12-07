@@ -64,6 +64,7 @@ export interface ClassSession {
     id: number;
     class_type_id: number;
     template_id: number | null;
+    template_day: string | null;
     coach_id: number | null;
     assistant_id: number | null;
     title: string;

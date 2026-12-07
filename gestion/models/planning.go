@@ -47,6 +47,7 @@ type Class struct {
 	ID           int64      `json:"id"`
 	ClassTypeID  int64      `json:"class_type_id"`
 	TemplateID   *int64     `json:"template_id"`
+	TemplateDay  *date.Date `json:"template_day"`
 	CoachID      *int64     `json:"coach_id"`
 	AssistantID  *int64     `json:"assistant_id"`
 	Title        string     `json:"title" db:",default"`

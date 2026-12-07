@@ -47,6 +47,7 @@ func GenerateClasses(ctx context.Context, start date.Date, weeks int) (int, erro
 			n, err := db.Table("classes").InsertOrIgnore(ctx, db.Values{
 				"class_type_id": t.ClassTypeID,
 				"template_id":   t.ID,
+				"template_day":  day,
 				"coach_id":      t.CoachID,
 				"starts_at":     startsAt,
 				"ends_at":       startsAt.Add(time.Duration(t.DurationMin) * time.Minute),

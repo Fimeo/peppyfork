@@ -79,7 +79,17 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                             {session.assistant && <span>· Assistant : {fullName(session.assistant)}</span>}
                             {cancelled && <Badge tone="danger">Annulé {session.cancel_reason && `— ${session.cancel_reason}`}</Badge>}
                             {past && !cancelled && <Badge>Terminé</Badge>}
+                            {session.template_id ? <Badge tone="info">Créneau hebdo</Badge> : <Badge>Ponctuel</Badge>}
                         </div>
+                        {session.template_id && !cancelled && (
+                            <p className="mt-1 text-xs text-faint">
+                                Jauge, horaire ou coach modifiés ici ne changent que cette séance. Pour toutes les semaines :{' '}
+                                <Link href="/planning/modeles" className="text-volt">
+                                    Planning type
+                                </Link>
+                                .
+                            </p>
+                        )}
                         {session.notes && <p className="mt-2 text-sm whitespace-pre-line text-muted">{session.notes}</p>}
                     </div>
                     <div className="flex flex-col items-end gap-3">
