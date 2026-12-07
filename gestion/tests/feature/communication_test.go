@@ -294,7 +294,9 @@ func turnOff(t *testing.T, client *laraveltest.Client, key string) {
 
 func TestEmailsSentByHandAreRefusedWhenTheirTemplateIsOff(t *testing.T) {
 	client, _ := newBox(t)
-	sub := client.Create(factories.Subscription.State(func(_ *factory.Faker, s *models.Subscription) { s.Status = models.PastDue }))
+	sub := client.Create(factories.Subscription.State(func(_ *factory.Faker, s *models.Subscription) {
+		s.Status, s.PaymentMethod = models.PastDue, models.PayOnline
+	}))
 	member, err := model.Find[models.User](client.Context(), sub.UserID)
 	if err != nil {
 		t.Fatal(err)

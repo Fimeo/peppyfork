@@ -1,6 +1,7 @@
 import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import CollectPayment from '@/components/CollectPayment';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
 import AppLayout from '@/layouts/AppLayout';
 import { date, euros, fullName, methodLabel, paymentStatusLabel } from '@/lib/format';
@@ -136,9 +137,7 @@ export default function PaymentsIndex({ payments, filters, totals }: Props) {
                                             )}
                                             {((p.status === 'pending' && !p.provider_ref) || p.status === 'failed') && (
                                                 <>
-                                                    <button className="btn btn-sm" onClick={() => router.patch(`/paiements/${p.id}`, { status: 'paid', method: p.method || 'card' }, { preserveScroll: true })}>
-                                                        Encaisser
-                                                    </button>{' '}
+                                                    <CollectPayment payment={p} />{' '}
                                                     <button className="btn btn-sm" onClick={() => confirm('Annuler ce paiement ?') && router.patch(`/paiements/${p.id}`, { status: 'cancelled' }, { preserveScroll: true })}>
                                                         Annuler
                                                     </button>

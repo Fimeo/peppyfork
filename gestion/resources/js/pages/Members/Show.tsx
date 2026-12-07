@@ -1,6 +1,7 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import CollectPayment from '@/components/CollectPayment';
 import MemberForm from '@/components/MemberForm';
 import AppLayout from '@/layouts/AppLayout';
 import {
@@ -126,8 +127,9 @@ export default function MemberShow({
                             <button
                                 className="btn btn-danger"
                                 onClick={() =>
-                                    confirm("Archiver ce compte ? Ses réservations à venir sont annulées et ses formules prennent fin aujourd'hui, y compris chez le prestataire de paiement et pendant un engagement.") &&
-                                    router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })
+                                    confirm(
+                                        "Archiver ce compte ? Ses réservations à venir sont annulées et ses formules prennent fin aujourd'hui, y compris chez le prestataire de paiement et pendant un engagement.",
+                                    ) && router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })
                                 }
                             >
                                 Archiver
@@ -243,9 +245,9 @@ export default function MemberShow({
                                                         )
                                                     )}
                                                     {!s.provider_subscription_ref &&
-                                                        (s.status === 'pending' ||
-                                                            s.status === 'past_due' ||
-                                                            s.payment_method === 'online') && (
+                                                        s.payment_method === 'online' &&
+                                                        s.status !== 'cancelled' &&
+                                                        s.status !== 'expired' && (
                                                             <button
                                                                 className="btn btn-sm"
                                                                 onClick={() =>
@@ -412,20 +414,7 @@ export default function MemberShow({
                                             </Badge>
                                             {isAdmin &&
                                                 ((p.status === 'pending' && !p.provider_ref) ||
-                                                    p.status === 'failed') && (
-                                                    <button
-                                                        className="btn btn-sm"
-                                                        onClick={() =>
-                                                            router.patch(
-                                                                `/paiements/${p.id}`,
-                                                                { status: 'paid' },
-                                                                { preserveScroll: true },
-                                                            )
-                                                        }
-                                                    >
-                                                        Encaisser
-                                                    </button>
-                                                )}
+                                                    p.status === 'failed') && <CollectPayment payment={p} />}
                                         </span>
                                     </li>
                                 ))}
@@ -651,7 +640,10 @@ function EmailForm({ member, onDone }: { member: User; onDone: () => void }) {
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.post(`/adherents/${member.id}/emails`, { preserveScroll: true, onSuccess: (page) => !page.flash.error && onDone() });
+                form.post(`/adherents/${member.id}/emails`, {
+                    preserveScroll: true,
+                    onSuccess: (page) => !page.flash.error && onDone(),
+                });
             }}
             className="space-y-3"
         >

@@ -106,6 +106,10 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 	if _, billed := providerOf(ctx, sub); billed {
 		return "", refuse("%s prélève déjà cet abonnement chaque mois : pas besoin d'un nouveau lien de paiement", provider.Label())
 	}
+	// A missed debit is collected at the desk: a payment page would move the member to online payment...
+	if sub.PaymentMethod != models.PayOnline {
+		return "", refuse("Cette formule ne se règle pas en ligne : un impayé s'encaisse à l'accueil (CB, espèces, chèque ou virement), sans changer son mode de paiement")
+	}
 	if sendEmail {
 		if err := RequireTemplate(ctx, "payment_link"); err != nil {
 			return "", err

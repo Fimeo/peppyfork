@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 	"go.laravel.com/httpclienttest"
+	"go.laravel.com/model"
 
 	"app/actions"
 	"app/database/factories"
@@ -138,4 +139,21 @@ func TestTheFirstOfTheMonthIsTheBoxsDayNotTheServers(t *testing.T) {
 		_, anchored := req.Data()["subscription_data[billing_cycle_anchor]"]
 		return anchored
 	})
+}
+
+func TestAMissedDebitIsCollectedAtTheDeskWithoutLeavingSEPA(t *testing.T) {
+	client, _ := newBox(t)
+	sub := client.Create(factories.Subscription.State(func(_ *factory.Faker, s *models.Subscription) { s.Status = models.PastDue }))
+	payment := models.Payment{UserID: &sub.UserID, SubscriptionID: &sub.ID, AmountCents: sub.PriceCents, Status: "failed", Method: "sepa", Label: "Décembre"}
+	if err := model.Create(client.Context(), &payment); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Post(fmt.Sprintf("/abonnements/%d/lien-paiement", sub.ID), url.Values{}).
+		AssertFlash("error", "Cette formule ne se règle pas en ligne : un impayé s'encaisse à l'accueil (CB, espèces, chèque ou virement), sans changer son mode de paiement")
+	client.PatchJSON(fmt.Sprintf("/paiements/%d", payment.ID), map[string]any{"status": "paid", "method": "cash"}).
+		AssertFlash("toast", "Paiement encaissé")
+
+	client.AssertDatabaseHas("payments", db.Values{"id": payment.ID, "status": "paid", "method": "cash"})
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": sub.ID, "status": models.Active, "payment_method": "sepa", "checkout_url": ""})
 }
