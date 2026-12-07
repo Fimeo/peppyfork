@@ -49,6 +49,7 @@ type SaleItem struct {
 	Name           string `json:"name"`
 	Quantity       int64  `json:"quantity"`
 	UnitPriceCents int64  `json:"unit_price_cents"`
+	UnitCostCents  int64  `json:"unit_cost_cents" db:",default"`
 }
 
 type StockMovement struct {

@@ -11,6 +11,8 @@ import (
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
 
 	"app/models"
 )
@@ -18,6 +20,13 @@ import (
 type CartLine struct {
 	ProductID int64 `json:"product_id"`
 	Quantity  int64 `json:"quantity"`
+}
+
+func (l *CartLine) Rules() validation.Rules {
+	return validation.For(l,
+		rule.Field(&l.ProductID, rule.Required, rule.Exists("products", "id")),
+		rule.Field(&l.Quantity, rule.Required, rule.Between(1, 999)),
+	)
 }
 
 type NewSale struct {
@@ -65,7 +74,8 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 			if !product.Active || product.ArchivedAt != nil {
 				return refuse("%s n'est plus en vente", product.Name)
 			}
-			items = append(items, models.SaleItem{ProductID: product.ID, Name: product.Name, Quantity: line.Quantity, UnitPriceCents: product.PriceCents})
+			items = append(items, models.SaleItem{ProductID: product.ID, Name: product.Name, Quantity: line.Quantity,
+				UnitPriceCents: product.PriceCents, UnitCostCents: product.CostCents})
 			sale.TotalCents += product.PriceCents * line.Quantity
 			if !product.TrackStock {
 				continue
@@ -123,12 +133,17 @@ func Sell(ctx context.Context, in NewSale) (models.Sale, error) {
 	return sale, err
 }
 
-// CancelSale puts the items back in stock and refunds the payment...
+// CancelSale puts the items back in stock and settles the payment: refunded when it was paid,
+// cancelled when it was still owed on the member's account...
 func CancelSale(ctx context.Context, sale models.Sale) error {
-	if sale.Status == "cancelled" {
-		return nil
-	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
+		sale, err := model.Query[models.Sale]().LockForUpdate().Find(ctx, sale.ID)
+		if err != nil {
+			return err
+		}
+		if sale.Status == "cancelled" {
+			return nil
+		}
 		items, err := model.Query[models.SaleItem]().WhereEq("sale_id", sale.ID).Get(ctx)
 		if err != nil {
 			return err
@@ -149,7 +164,12 @@ func CancelSale(ctx context.Context, sale models.Sale) error {
 				return err
 			}
 		}
-		if _, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).Update(ctx, db.Values{"status": "refunded"}); err != nil {
+		if _, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).WhereEq("status", "paid").
+			Update(ctx, db.Values{"status": "refunded"}); err != nil {
+			return err
+		}
+		if _, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).WhereIn("status", []string{"pending", "failed"}).
+			Update(ctx, db.Values{"status": "cancelled"}); err != nil {
 			return err
 		}
 		return model.Update(ctx, &sale, db.Values{"status": "cancelled"})
@@ -158,10 +178,14 @@ func CancelSale(ctx context.Context, sale models.Sale) error {
 
 // MoveStock records stock coming in (delivery), going out (loss) or a count correction...
 func MoveStock(ctx context.Context, product models.Product, delta int64, reason, note string) error {
-	if !product.TrackStock {
-		return refuse("Le stock de %s n'est pas suivi : active le suivi du stock sur sa fiche", product.Name)
-	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
+		product, err := model.Query[models.Product]().LockForUpdate().Find(ctx, product.ID)
+		if err != nil {
+			return err
+		}
+		if !product.TrackStock {
+			return refuse("Le stock de %s n'est pas suivi : active le suivi du stock sur sa fiche", product.Name)
+		}
 		if product.Stock+delta < 0 {
 			return refuse("Le stock de %s ne peut pas devenir négatif", product.Name)
 		}

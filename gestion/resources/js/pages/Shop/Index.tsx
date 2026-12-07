@@ -36,11 +36,16 @@ export default function ShopIndex({ products, archived, sales, movements, summar
     const low = (p: Product) => p.track_stock && p.stock <= p.low_stock_threshold;
 
     const available = products.filter((p) => p.active);
+    const limit = (p: Product) => (p.track_stock ? Math.min(p.stock, 999) : 999);
+    // The cart outlives page reloads: a product taken off sale or sold out meanwhile leaves it.
     const lines = Object.entries(cart)
-        .map(([id, qty]) => ({ product: products.find((p) => p.id === Number(id))!, qty }))
+        .map(([id, qty]) => {
+            const product = available.find((p) => p.id === Number(id));
+            return { product: product!, qty: product ? Math.min(qty, limit(product)) : 0 };
+        })
         .filter((l) => l.product && l.qty > 0);
     const total = lines.reduce((s, l) => s + l.qty * l.product.price_cents, 0);
-    const add = (p: Product, delta = 1) => setCart((c) => ({ ...c, [p.id]: Math.max(0, Math.min(p.track_stock ? p.stock : 999, (c[p.id] ?? 0) + delta)) }));
+    const add = (p: Product, delta = 1) => setCart((c) => ({ ...c, [p.id]: Math.max(0, Math.min(limit(p), (c[p.id] ?? 0) + delta)) }));
     const categories = [...new Set(available.map((p) => p.category || 'Autres'))];
 
     const tabs = [
@@ -114,7 +119,7 @@ export default function ShopIndex({ products, archived, sales, movements, summar
                                                 −
                                             </button>
                                             <span className="w-5 text-center">{l.qty}</span>
-                                            <button className="btn btn-sm px-2" onClick={() => add(l.product, 1)}>
+                                            <button className="btn btn-sm px-2" disabled={l.qty >= limit(l.product)} onClick={() => add(l.product, 1)}>
                                                 +
                                             </button>
                                         </span>
@@ -315,6 +320,8 @@ function CheckoutForm({ lines, onDone }: { lines: { product_id: number; quantity
     const [member, setMember] = useState<MemberOption | null>(null);
     const form = useForm({ lines, customer_name: '', payment_method: 'card', note: '' });
     const named = member !== null || form.data.customer_name.trim() !== '';
+    const onTab = form.data.payment_method === 'account';
+    const blocked = !named ? "Choisis l'adhérent ou nomme le client" : onTab && !member ? "Choisis l'adhérent pour mettre la vente sur son compte" : undefined;
     return (
         <form
             onSubmit={(e) => {
@@ -349,7 +356,7 @@ function CheckoutForm({ lines, onDone }: { lines: { product_id: number; quantity
                     </p>
                 ))}
             <div className="flex justify-end">
-                <button className="btn btn-primary" disabled={form.processing || !named} title={named ? undefined : "Choisis l'adhérent ou nomme le client"}>
+                <button className="btn btn-primary" disabled={form.processing || blocked !== undefined} title={blocked}>
                     Valider la vente
                 </button>
             </div>
@@ -504,7 +511,8 @@ function CustomerPicker({ member, setMember, name, setName }: { member: MemberOp
 function SaleCustomerForm({ sale, onDone }: { sale: Sale; onDone: () => void }) {
     const [member, setMember] = useState<MemberOption | null>(sale.user ? { ...sale.user, offer_name: null, sub_status: null } : null);
     const form = useForm({ customer_name: sale.user_id ? '' : sale.customer_name });
-    const named = member !== null || form.data.customer_name.trim() !== '';
+    const owed = sale.payment?.status === 'pending';
+    const named = member !== null || (!owed && form.data.customer_name.trim() !== '');
     return (
         <form
             onSubmit={(e) => {
@@ -515,7 +523,9 @@ function SaleCustomerForm({ sale, onDone }: { sale: Sale; onDone: () => void }) 
             className="space-y-3"
         >
             <CustomerPicker member={member} setMember={setMember} name={form.data.customer_name} setName={(v) => form.setData('customer_name', v)} />
-            <p className="text-xs text-faint">Le paiement de la vente suit : il apparaît sur la fiche de l'adhérent choisi.</p>
+            <p className="text-xs text-faint">
+                {owed ? 'Vente à régler sur le compte : elle passe sur la fiche de l’adhérent choisi.' : "Le paiement de la vente suit : il apparaît sur la fiche de l'adhérent choisi."}
+            </p>
             <div className="flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing || !named}>
                     Enregistrer

@@ -68,9 +68,29 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, model.Update(r, &p, db.Values{"name": form.Name, "category": form.Category, "sku": form.SKU,
+	values := db.Values{"name": form.Name, "category": form.Category, "sku": form.SKU,
 		"price_cents": form.PriceCents, "cost_cents": form.CostCents, "low_stock_threshold": form.LowStockThreshold,
-		"active": form.Active, "track_stock": form.TrackStock}), "Produit modifié")
+		"active": form.Active, "track_stock": form.TrackStock}
+	err = db.Transaction(r, func(ctx context.Context) error {
+		p, err := model.Query[models.Product]().LockForUpdate().Find(ctx, p.ID)
+		if err != nil {
+			return err
+		}
+		// An untracked product has no stock: what was counted leaves the books with a movement, so
+		// tracking it again starts from a fresh count rather than a forgotten one.
+		if p.TrackStock && !form.TrackStock && p.Stock != 0 {
+			movement := models.StockMovement{ProductID: p.ID, Delta: -p.Stock, Reason: "adjust", Note: "Suivi du stock désactivé"}
+			if user := models.CurrentUser(ctx); user != nil {
+				movement.AuthorID = &user.ID
+			}
+			if err := model.Create(ctx, &movement); err != nil {
+				return err
+			}
+			values["stock"] = 0
+		}
+		return model.Update(ctx, &p, values)
+	})
+	return support.Outcome(r, err, "Produit modifié")
 }
 
 // Destroy removes a product from the shop: one that was sold is archived, so its sales and the
