@@ -5,6 +5,7 @@ import (
 	"math/rand/v2"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 
 	"app/models"
@@ -116,4 +117,55 @@ func demoPerformances(ctx context.Context, members []models.User, coach models.U
 		}
 	}
 	return model.CreateMany(ctx, performances)
+}
+
+// performances adds the demo progress to a demo box seeded before performance tracking existed:
+// a score type on its WODs, scores on those already done, and a few months of lifts and
+// benchmarks. What is already there is left alone, so it can run again...
+func performances(ctx context.Context) error {
+	members, err := model.Query[models.User]().WhereEq("role", models.Member).WhereEq("status", "active").
+		OrderBy("id").Limit(24).Get(ctx)
+	if err != nil || len(members) == 0 {
+		return err
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	today := date.TodayIn(ctx, box.Location())
+	rng := rand.New(rand.NewPCG(42, 8))
+
+	workouts, err := model.Query[models.Workout]().Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, w := range workouts {
+		if w.ScoreType == nil {
+			score := scoreTypeOf(w.Blocks.V)
+			if score == nil {
+				continue
+			}
+			if err := model.Update(ctx, &w, db.Values{"score_type": *score}); err != nil {
+				return err
+			}
+		}
+		scored, err := model.Query[models.Performance]().WhereEq("workout_id", w.ID).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !scored && !w.Date.After(today) {
+			if err := demoWodScores(ctx, w, members, rng); err != nil {
+				return err
+			}
+		}
+	}
+
+	if n, err := model.Query[models.Performance]().WhereNotNull("exercise_id").Count(ctx); err != nil || n > 0 {
+		return err
+	}
+	coach, err := model.Query[models.User]().WhereEq("role", models.Coach).OrderBy("id").First(ctx)
+	if err != nil {
+		return err
+	}
+	return demoPerformances(ctx, members, coach, today, rng)
 }

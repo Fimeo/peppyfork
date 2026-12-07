@@ -264,3 +264,35 @@ func TestTheDemoBoxStartsWithACatalogueAndMembersWithAHistory(t *testing.T) {
 		props.Where("performances", func(list []any) bool { return len(list) > 0 }).Etc()
 	})
 }
+
+func TestPerformancesCanBeAddedToADemoBoxSeededBefore(t *testing.T) {
+	client := tests.New(t)
+	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+		t.Fatal(err)
+	}
+	client.Seed("demo")
+	if _, err := db.Exec(client.Context(), "delete from performances"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(client.Context(), "update workouts set score_type = null"); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Seed("performances")
+	count := func() int {
+		n, err := model.Query[models.Performance]().Count(client.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return int(n)
+	}
+	first := count()
+	client.Seed("performances")
+
+	if first == 0 || count() != first {
+		t.Errorf("performances after seeding twice: %d then %d, want the same non-zero count", first, count())
+	}
+	if n, err := model.Query[models.Workout]().WhereNotNull("score_type").Count(client.Context()); err != nil || n == 0 {
+		t.Errorf("no demo WOD got a score type (%v)", err)
+	}
+}
