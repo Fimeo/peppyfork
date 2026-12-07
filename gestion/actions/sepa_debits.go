@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
@@ -23,9 +22,13 @@ func DebitDuePayments(ctx context.Context) (int, error) {
 	if !provider.Enabled() {
 		return 0, nil
 	}
+	today, err := boxToday(ctx)
+	if err != nil {
+		return 0, err
+	}
 	payments, err := model.Query[models.Payment]().With("user").
 		WhereEq("status", "pending").WhereEq("method", "sepa").WhereEq("provider_ref", "").
-		WhereNotNull("user_id").WhereLe("due_date", date.Today(ctx)).OrderBy("id").Get(ctx)
+		WhereNotNull("user_id").WhereLe("due_date", today).OrderBy("id").Get(ctx)
 	if err != nil {
 		return 0, err
 	}

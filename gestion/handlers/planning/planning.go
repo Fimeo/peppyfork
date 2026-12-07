@@ -30,6 +30,9 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	for i := range classes {
+		classes[i].Coach = classes[i].Coach.Card()
+	}
 	waitlists, err := waitlistCounts(r, monday, loc)
 	if err != nil {
 		return web.Fail(err)

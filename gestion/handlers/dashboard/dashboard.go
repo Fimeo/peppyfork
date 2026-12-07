@@ -45,6 +45,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	for i := range today {
+		today[i].Coach = today[i].Coach.Card()
+	}
 
 	props := inertia.Props{"today": today, "now": now}
 

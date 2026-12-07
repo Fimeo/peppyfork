@@ -327,7 +327,10 @@ func CancelSubscription(ctx context.Context, sub models.Subscription, endDate da
 // ExpireSubscriptions closes the subscriptions whose end date has passed, and warns the members
 // whose subscription ends in a week...
 func ExpireSubscriptions(ctx context.Context) error {
-	today := date.Today(ctx)
+	today, err := boxToday(ctx)
+	if err != nil {
+		return err
+	}
 	expired, err := model.Query[models.Subscription]().
 		WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue, models.Paused}).
 		WhereNotNull("end_date").WhereLt("end_date", today).
@@ -376,7 +379,10 @@ func ExpireSubscriptions(ctx context.Context) error {
 // BillMemberships adds the month's pending payment of each membership not billed by the payment provider
 // (SEPA file, transfer, cash) on its anniversary day. A month still unpaid does not stop the next ones...
 func BillMemberships(ctx context.Context) (int, error) {
-	today := date.Today(ctx)
+	today, err := boxToday(ctx)
+	if err != nil {
+		return 0, err
+	}
 	subs, err := model.Query[models.Subscription]().With("offer").
 		WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue}).WhereNotIn("payment_method", []string{models.PayOnline}).
 		WhereLe("start_date", today).Get(ctx)

@@ -177,3 +177,18 @@ func TestADuplicateEmailIsRefusedInFrench(t *testing.T) {
 	client.Post("/adherents", url.Values{"first_name": {"Zoé"}, "last_name": {"Martin"}, "email": {strings.ToUpper(taken.Email)}}).
 		AssertInvalidMessage("email", "Cet e-mail est déjà utilisé")
 }
+
+func TestThePlanningShowsCoachesByNameOnly(t *testing.T) {
+	client, _ := newBox(t)
+	colleague := client.Create(factories.Coach.State(func(_ *factory.Faker, u *models.User) {
+		u.Phone, u.HourlyRateCents = "0611223344", 4500
+	}))
+	coach := client.Create(factories.Coach)
+	class := client.Create(factories.Class.State(factories.StartingIn(2*time.Hour), func(_ *factory.Faker, c *models.Class) {
+		c.CoachID = &colleague.ID
+	}))
+
+	for _, page := range []string{"/planning", fmt.Sprintf("/cours/%d", class.ID), "/"} {
+		client.ActingAs(&coach).Get(page).AssertOK().AssertDontSee("0611223344").AssertDontSee(colleague.Email)
+	}
+}

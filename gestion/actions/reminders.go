@@ -31,7 +31,10 @@ type memberActivity struct {
 // Targets lists the members a rule would remind today, leaving out those it reminded within its cooldown...
 func Targets(ctx context.Context, rule models.ReminderRule) ([]Target, error) {
 	now := date.Now(ctx)
-	today := date.Today(ctx)
+	today, err := boxToday(ctx)
+	if err != nil {
+		return nil, err
+	}
 	var targets []Target
 
 	activeMembers := `select distinct u.id from users u join subscriptions s on s.user_id = u.id

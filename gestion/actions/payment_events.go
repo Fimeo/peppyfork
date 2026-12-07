@@ -90,7 +90,11 @@ func HandlePaymentEvent(ctx context.Context, provider string, event billing.Even
 	case billing.SubscriptionEnded:
 		values := db.Values{"status": models.Ended, "cancelled_at": date.Now(ctx)}
 		// A subscription stopped at the end of its last day keeps that day as its end...
-		if today := date.Today(ctx); sub.EndDate == nil || sub.EndDate.After(today) {
+		today, err := boxToday(ctx)
+		if err != nil {
+			return err
+		}
+		if sub.EndDate == nil || sub.EndDate.After(today) {
 			values["end_date"] = today
 		}
 		return model.Update(ctx, &sub, values)

@@ -75,6 +75,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	class.Coach, class.Assistant = class.Coach.Card(), class.Assistant.Card()
 	bookings, err := model.Query[models.Booking]().With("user", "subscription.offer").
 		WhereEq("class_id", class.ID).
 		OrderByRaw("case status when 'booked' then 0 when 'waitlist' then 1 else 2 end, waitlist_position, created_at").

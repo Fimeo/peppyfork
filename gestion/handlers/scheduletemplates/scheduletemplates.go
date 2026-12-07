@@ -23,6 +23,9 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	for i := range templates {
+		templates[i].Coach = templates[i].Coach.Card()
+	}
 	types, err := model.Query[models.ClassType]().OrderBy("name").Get(r)
 	if err != nil {
 		return web.Fail(err)
