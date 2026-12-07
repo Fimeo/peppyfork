@@ -40,6 +40,7 @@ type Form struct {
 	PlanningVisibleDays   int64                `json:"planning_visible_days"`
 	PlanningPublishDay    int64                `json:"planning_publish_weekday"`
 	PlanningPublishTime   string               `json:"planning_publish_time"`
+	BillingAnchor         string               `json:"billing_anchor"`
 	WaitlistEnabled       bool                 `json:"waitlist_enabled"`
 	LateCancelUsesSession bool                 `json:"late_cancel_uses_session"`
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
@@ -69,6 +70,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.PlanningVisibleDays, rule.Between(0, 90)),
 		rule.Field(&f.PlanningPublishDay, rule.Between(1, 7)),
 		rule.Field(&f.PlanningPublishTime, rule.Required, rule.DateFormat("15:04")),
+		rule.Field(&f.BillingAnchor, rule.Required, rule.In(models.AnchorAnniversary, models.AnchorFirstOfMonth)),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
 		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp", "svg"), rule.Max(2048)),
@@ -89,7 +91,7 @@ func Update(r *web.Request) *web.Response {
 		"timezone": form.Timezone, "booking_window_days": form.BookingWindowDays, "cancellation_hours": form.CancellationHours,
 		"booking_closes_minutes": form.BookingClosesMinutes, "wod_reveal": form.WodReveal,
 		"planning_publication": form.PlanningPublication, "planning_visible_days": form.PlanningVisibleDays,
-		"planning_publish_weekday": form.PlanningPublishDay, "planning_publish_time": form.PlanningPublishTime,
+		"planning_publish_weekday": form.PlanningPublishDay, "planning_publish_time": form.PlanningPublishTime, "billing_anchor": form.BillingAnchor,
 		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications)}

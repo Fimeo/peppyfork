@@ -51,6 +51,19 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 	if in.PaymentMethod == models.PayOnline && !in.PaidNow {
 		sub.Status = models.Pending
 	}
+	firstMonth, label := sub.PriceCents, offer.Name
+	if offer.IsRecurring() {
+		box, err := models.Box(ctx)
+		if err != nil {
+			return sub, err
+		}
+		sub.BillingAnchor = box.BillingAnchor
+		if sub.BillingAnchor == models.AnchorFirstOfMonth && in.StartDate.Day != 1 {
+			firstMonth = prorata(sub.PriceCents, in.StartDate)
+			label = fmt.Sprintf("%s · du %d au %d %s (prorata)", offer.Name, in.StartDate.Day,
+				monthEnd(in.StartDate).Day, frenchMonths[in.StartDate.Month])
+		}
+	}
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		sub.Offer = &offer
@@ -58,13 +71,13 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 		if err := model.Create(ctx, &sub); err != nil {
 			return err
 		}
-		amount := sub.PriceCents + offer.RegistrationFeeCents
+		amount := firstMonth + offer.RegistrationFeeCents
 		if amount == 0 {
 			return nil
 		}
 		payment := models.Payment{
 			UserID: &member.ID, SubscriptionID: &sub.ID, AmountCents: amount, Status: "pending",
-			Method: in.PaymentMethod, Label: offer.Name, DueDate: &in.StartDate,
+			Method: in.PaymentMethod, Label: label, DueDate: &in.StartDate,
 		}
 		if offer.RegistrationFeeCents > 0 {
 			payment.Label += " + frais d'inscription"
@@ -104,6 +117,10 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 		if err != nil {
 			return "", err
 		}
+		anchor, err := nextAnchor(ctx, sub)
+		if err != nil {
+			return "", err
+		}
 		fee := int64(0)
 		if sub.Status == models.Pending {
 			fee = offer.RegistrationFeeCents
@@ -115,6 +132,7 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 			AmountCents:    sub.PriceCents,
 			Recurring:      offer.IsRecurring(),
 			SetupFeeCents:  fee,
+			BillingAnchor:  anchor,
 			SuccessURL:     appURL(ctx, "/paiement-merci"),
 			CancelURL:      appURL(ctx, "/paiement-merci?annule=1"),
 		})
@@ -318,7 +336,7 @@ func BillMemberships(ctx context.Context) (int, error) {
 		if sub.Offer == nil || !sub.Offer.IsRecurring() || sub.PriceCents == 0 {
 			continue
 		}
-		if !billingDay(sub.StartDate, today) || sub.StartDate == today {
+		if !dueOn(sub, today) {
 			continue
 		}
 		label := fmt.Sprintf("%s · %s %d", sub.Offer.Name, frenchMonths[today.In(paris()).Month()], today.In(paris()).Year())
@@ -352,6 +370,44 @@ func Euros(cents int64) string {
 var parisLoc, _ = time.LoadLocation("Europe/Paris")
 
 func paris() *time.Location { return parisLoc }
+
+// dueOn tells whether a running membership owes a month on today: never on its first day, which
+// Subscribe billed already...
+func dueOn(sub models.Subscription, today date.Date) bool {
+	if !sub.StartDate.Before(today) {
+		return false
+	}
+	if sub.BillingAnchor == models.AnchorFirstOfMonth {
+		return today.Day == 1
+	}
+	return billingDay(sub.StartDate, today)
+}
+
+// prorata is the share of a month's price owed from start to the end of its month, to the cent.
+func prorata(priceCents int64, start date.Date) int64 {
+	days := int64(monthEnd(start).Day)
+	owed := days - int64(start.Day) + 1
+	return (priceCents*owed + days/2) / days
+}
+
+func monthEnd(d date.Date) date.Date {
+	return date.Date{Year: d.Year, Month: d.Month, Day: 1}.AddMonths(1).AddDays(-1)
+}
+
+// nextAnchor is the 1st of next month, from which the provider charges a membership anchored on
+// the 1st (the days until then being charged pro rata), or nil to charge on the checkout's day...
+func nextAnchor(ctx context.Context, sub models.Subscription) (*time.Time, error) {
+	today := date.Today(ctx)
+	if sub.BillingAnchor != models.AnchorFirstOfMonth || today.Day == 1 {
+		return nil, nil
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return nil, err
+	}
+	first := date.Date{Year: today.Year, Month: today.Month, Day: 1}.AddMonths(1).In(box.Location())
+	return &first, nil
+}
 
 // billingDay tells whether today is a subscription's monthly due day: the day it started, or the
 // month's last day when the month is too short for it (a subscription from the 31st pays on the 30th

@@ -37,6 +37,7 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         planning_visible_days: box.planning_visible_days ?? 28,
         planning_publish_weekday: box.planning_publish_weekday || 7,
         planning_publish_time: box.planning_publish_time || '18:00',
+        billing_anchor: box.billing_anchor || 'anniversary',
         waitlist_enabled: box.waitlist_enabled,
         late_cancel_uses_session: box.late_cancel_uses_session,
         dropin_price_cents: box.dropin_price_cents,
@@ -146,6 +147,20 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                             {form.data.planning_publication === 'weekly' && (
                                 <p className="mt-2 text-xs text-faint">Les adhérents voient la semaine en cours, puis la suivante à partir du jour et de l'heure choisis.</p>
                             )}
+                        </Card>
+                        <Card title="Abonnements mensuels">
+                            <Field label="Échéance des abonnements" error={form.errors.billing_anchor}>
+                                <select className="field" value={form.data.billing_anchor} onChange={(e) => form.setData('billing_anchor', e.target.value as typeof form.data.billing_anchor)}>
+                                    <option value="anniversary">Date anniversaire (le jour où l'abonnement a commencé)</option>
+                                    <option value="first_of_month">Le 1er du mois, premier mois au prorata</option>
+                                </select>
+                            </Field>
+                            <p className="mt-2 text-xs text-faint">
+                                {form.data.billing_anchor === 'first_of_month'
+                                    ? "Un abonnement à 100 € commencé le 21 d'un mois de 30 jours paie 33,33 € pour les 10 premiers jours, puis 100 € chaque 1er du mois."
+                                    : "Un abonnement commencé le 21 est payé le 21 de chaque mois (le dernier jour du mois quand il est plus court)."}{' '}
+                                Le choix s'applique aux nouveaux abonnements : ceux en cours gardent leur échéance.
+                            </p>
                         </Card>
                         <Card title="Réservations">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

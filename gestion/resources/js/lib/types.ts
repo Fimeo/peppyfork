@@ -152,6 +152,7 @@ export interface Subscription {
     payment_method: string;
     payment_provider: string;
     provider_subscription_ref: string;
+    billing_anchor: 'anniversary' | 'first_of_month';
     checkout_url: string;
     paused_from: string | null;
     paused_until: string | null;
@@ -335,6 +336,7 @@ export interface BoxSettings {
     planning_visible_days: number;
     planning_publish_weekday: number;
     planning_publish_time: string;
+    billing_anchor: 'anniversary' | 'first_of_month';
     waitlist_enabled: boolean;
     late_cancel_uses_session: boolean;
     dropin_price_cents: number;

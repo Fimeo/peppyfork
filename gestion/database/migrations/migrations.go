@@ -19,4 +19,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_120000_tighten_payments_and_indexes", Run: tightenPaymentsAndIndexes},
 	{Name: "2026_12_08_130000_add_class_moved_notification", Run: addClassMovedNotification},
 	{Name: "2026_12_08_140000_make_payments_provider_agnostic", Run: makePaymentsProviderAgnostic},
+	{Name: "2026_12_08_150000_add_billing_anchor", Run: addBillingAnchor},
 }

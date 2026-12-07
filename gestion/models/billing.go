@@ -65,6 +65,13 @@ const (
 	Expired SubscriptionStatus = "expired"
 )
 
+// A monthly membership is due on the day it started, or on the 1st of each month after a first
+// month paid pro rata.
+const (
+	AnchorAnniversary  = "anniversary"
+	AnchorFirstOfMonth = "first_of_month"
+)
+
 type Subscription struct {
 	ID              int64              `json:"id"`
 	UserID          int64              `json:"user_id"`
@@ -77,6 +84,7 @@ type Subscription struct {
 	PriceCents      int64              `json:"price_cents"`
 	PaymentMethod   string             `json:"payment_method" db:",default"`
 	PaymentProvider string             `json:"payment_provider" db:",default"`
+	BillingAnchor   string             `json:"billing_anchor" db:",default"`
 	ProviderSubRef  string             `json:"provider_subscription_ref" db:"provider_subscription_ref,default"`
 	CheckoutURL     string             `json:"checkout_url" db:"checkout_url,default"`
 	PausedFrom      *date.Date         `json:"paused_from"`

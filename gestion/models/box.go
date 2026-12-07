@@ -44,6 +44,7 @@ type BoxSettings struct {
 	PlanningVisibleDays    int64                  `json:"planning_visible_days" db:",default"`
 	PlanningPublishWeekday int64                  `json:"planning_publish_weekday" db:",default"`
 	PlanningPublishTime    string                 `json:"planning_publish_time" db:",default"`
+	BillingAnchor          string                 `json:"billing_anchor" db:",default"`
 	WaitlistEnabled        bool                   `json:"waitlist_enabled" db:",default"`
 	LateCancelUsesSession  bool                   `json:"late_cancel_uses_session" db:",default"`
 	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
