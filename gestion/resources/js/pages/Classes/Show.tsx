@@ -80,10 +80,14 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                             {cancelled && <Badge tone="danger">Annulé {session.cancel_reason && `— ${session.cancel_reason}`}</Badge>}
                             {past && !cancelled && <Badge>Terminé</Badge>}
                             {session.template_id ? <Badge tone="info">Créneau hebdo</Badge> : <Badge>Ponctuel</Badge>}
+                            {session.template_id && session.customized && <Badge tone="warn">Modifiée à la main</Badge>}
                         </div>
                         {session.template_id && !cancelled && (
                             <p className="mt-1 text-xs text-faint">
-                                Jauge, horaire ou coach modifiés ici ne changent que cette séance. Pour toutes les semaines :{' '}
+                                {session.customized
+                                    ? "Cette séance a été modifiée à la main : les changements du planning type ne s'y appliquent plus. "
+                                    : 'Jauge, horaire ou coach modifiés ici ne changent que cette séance (elle ne suivra plus le planning type). '}
+                                Pour toutes les semaines :{' '}
                                 <Link href="/planning/modeles" className="text-volt">
                                     Planning type
                                 </Link>

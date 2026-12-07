@@ -381,6 +381,9 @@ func checkBookingWindow(ctx context.Context, class models.Class, box models.BoxS
 	if !class.StartsAt.After(now) {
 		return refuse("Ce cours a déjà commencé")
 	}
+	if !class.StartsAt.Before(box.PlanningVisibleUntil(now)) {
+		return refuse("Ce cours n'est pas encore publié")
+	}
 	if box.BookingClosesMinutes > 0 && class.StartsAt.Sub(now) < time.Duration(box.BookingClosesMinutes)*time.Minute {
 		return refuse("Les réservations ferment %d min avant le cours", box.BookingClosesMinutes)
 	}

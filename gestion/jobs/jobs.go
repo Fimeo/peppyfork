@@ -28,11 +28,11 @@ type GenerateClasses struct {
 }
 
 func (j GenerateClasses) Handle(ctx context.Context) error {
-	weeks := j.Weeks
-	if weeks == 0 {
-		weeks = 4
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
 	}
-	_, err := actions.GenerateClasses(ctx, date.Today(ctx), weeks)
+	_, err = actions.GenerateClasses(ctx, date.Today(ctx), max(j.Weeks, box.PlanningWeeksAhead()))
 	return err
 }
 

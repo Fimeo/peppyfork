@@ -28,12 +28,8 @@ func GenerateClasses(ctx context.Context, start date.Date, weeks int) (int, erro
 	created := 0
 	loc := box.Location()
 	for day := start; day.Before(start.AddDays(weeks * 7)); day = day.AddDays(1) {
-		weekday := int64(day.Weekday())
-		if weekday == 0 {
-			weekday = 7
-		}
 		for _, t := range templates {
-			if t.Weekday != weekday {
+			if int(t.Weekday) != isoWeekday(day) {
 				continue
 			}
 			startsAt, err := atTime(day, t.StartTime, loc)
@@ -41,6 +37,16 @@ func GenerateClasses(ctx context.Context, start date.Date, weeks int) (int, erro
 				return created, err
 			}
 			if startsAt.Before(date.Now(ctx)) {
+				continue
+			}
+			// A slot gives one class a week, even when that week's class was moved to another day...
+			monday := day.AddDays(1 - isoWeekday(day))
+			taken, err := model.Query[models.Class]().WhereEq("template_id", t.ID).
+				WhereGe("template_day", monday).WhereLt("template_day", monday.AddDays(7)).Exists(ctx)
+			if err != nil {
+				return created, err
+			}
+			if taken {
 				continue
 			}
 			now := date.Now(ctx)
@@ -166,4 +172,121 @@ func CopyWeekProgramming(ctx context.Context, from, to date.Date, authorID int64
 		return nil
 	})
 	return copied, err
+}
+
+// SlotChanges tells what became of a weekly slot's upcoming classes once its change was applied...
+type SlotChanges struct {
+	Updated    int
+	Removed    int
+	Customized int
+	Kept       int
+}
+
+func (c SlotChanges) String() string {
+	parts := []string{}
+	if c.Updated > 0 {
+		parts = append(parts, fmt.Sprintf("%d séance(s) à venir mise(s) à jour", c.Updated))
+	}
+	if c.Removed > 0 {
+		parts = append(parts, fmt.Sprintf("%d séance(s) sans inscrit retirée(s)", c.Removed))
+	}
+	if c.Kept > 0 {
+		parts = append(parts, fmt.Sprintf("%d séance(s) avec des inscrits conservée(s)", c.Kept))
+	}
+	if c.Customized > 0 {
+		parts = append(parts, fmt.Sprintf("%d séance(s) modifiée(s) à la main laissée(s) telle(s) quelle(s)", c.Customized))
+	}
+	if len(parts) == 0 {
+		return "aucune séance à venir"
+	}
+	return strings.Join(parts, ", ")
+}
+
+// ApplySlotToUpcomingClasses brings the upcoming classes generated from a weekly slot in line with
+// it: same weekday, time, type, coach and capacity. Classes changed by hand are left alone. When the
+// slot is switched off, its upcoming classes without anyone booked are removed...
+func ApplySlotToUpcomingClasses(ctx context.Context, slot models.ScheduleTemplate) (SlotChanges, error) {
+	var changes SlotChanges
+	box, err := models.Box(ctx)
+	if err != nil {
+		return changes, err
+	}
+	now := date.Now(ctx)
+	upcoming := func() *model.Builder[models.Class] {
+		return model.Query[models.Class]().WhereEq("template_id", slot.ID).WhereNull("cancelled_at").WhereGt("starts_at", now)
+	}
+	customized, err := upcoming().WhereEq("customized", true).Count(ctx)
+	if err != nil {
+		return changes, err
+	}
+	changes.Customized = int(customized)
+	classes, err := upcoming().WhereEq("customized", false).OrderBy("starts_at").Get(ctx)
+	if err != nil {
+		return changes, err
+	}
+
+	err = db.Transaction(ctx, func(ctx context.Context) error {
+		for _, class := range classes {
+			if !slot.Active {
+				used, err := model.Query[models.Booking]().WhereEq("class_id", class.ID).Exists(ctx)
+				if err != nil {
+					return err
+				}
+				if used {
+					changes.Kept++
+					continue
+				}
+				if err := model.Delete(ctx, &class); err != nil {
+					return err
+				}
+				changes.Removed++
+				continue
+			}
+
+			day := slotDay(class)
+			day = day.AddDays(int(slot.Weekday) - isoWeekday(day))
+			startsAt, err := atTime(day, slot.StartTime, box.Location())
+			if err != nil {
+				return err
+			}
+			if !startsAt.After(now) {
+				changes.Kept++
+				continue
+			}
+			grew := slot.Capacity > class.Capacity
+			if err := model.Update(ctx, &class, db.Values{
+				"class_type_id": slot.ClassTypeID, "coach_id": slot.CoachID, "template_day": day,
+				"starts_at": startsAt, "ends_at": startsAt.Add(time.Duration(slot.DurationMin) * time.Minute),
+				"capacity": slot.Capacity,
+			}); err != nil {
+				return err
+			}
+			if grew {
+				if err := PromoteWaitlist(ctx, class); err != nil {
+					return err
+				}
+			}
+			changes.Updated++
+		}
+		return nil
+	})
+	if err != nil || changes.Updated+changes.Removed == 0 {
+		return changes, err
+	}
+	return changes, Record(ctx, "updated", "schedule_template", slot.ID,
+		fmt.Sprintf("%s appliqué aux séances à venir : %s", slot.AuditLabel(), changes), nil)
+}
+
+func slotDay(class models.Class) date.Date {
+	if class.TemplateDay != nil {
+		return *class.TemplateDay
+	}
+	return date.Of(class.StartsAt)
+}
+
+func isoWeekday(d date.Date) int {
+	if w := int(d.Weekday()); w != 0 {
+		return w
+	}
+	return 7
 }

@@ -3,6 +3,10 @@
 package myclasses
 
 import (
+	"database/sql"
+	"errors"
+	"net/http"
+
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -25,13 +29,19 @@ func Index(r *web.Request) *web.Response {
 	me := models.CurrentUser(r)
 	monday := support.WeekStart(r, filters.Week)
 	loc := support.Location(r)
+	box, err := models.Box(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	now := date.Now(r)
+	visibleUntil := box.PlanningVisibleUntil(now)
 
 	classes, err := model.Query[models.Class]().With("class_type", "coach").
 		WithCountQuery("bookings", func(q *model.Builder[models.Booking]) *model.Builder[models.Booking] {
 			return q.WhereEq("status", models.Booked)
 		}).
 		WhereGe("starts_at", monday.In(loc)).WhereLt("starts_at", monday.AddDays(7).In(loc)).
-		OrderBy("starts_at").Get(r)
+		WhereLt("starts_at", visibleUntil).OrderBy("starts_at").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -41,16 +51,15 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	membership, err := actions.MembershipAt(r, me.ID, date.Now(r))
-	if err != nil {
-		return web.Fail(err)
-	}
-	box, err := models.Box(r)
+	membership, err := actions.MembershipAt(r, me.ID, now)
 	if err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Member/Planning", inertia.Props{
 		"week": monday, "classes": classes, "bookings": mine, "membership": membership, "rules": rules(box),
+		"publication": map[string]any{
+			"visible_until": visibleUntil, "next": box.NextPlanningPublication(now),
+		},
 	})
 }
 
@@ -78,8 +87,13 @@ func Show(r *web.Request) *web.Response {
 	var mine *models.Booking
 	booking, err := model.Query[models.Booking]().WhereEq("class_id", class.ID).WhereEq("user_id", me.ID).
 		WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).First(r)
-	if err == nil {
+	switch {
+	case err == nil:
 		mine = &booking
+	case !errors.Is(err, sql.ErrNoRows):
+		return web.Fail(err)
+	case !class.StartsAt.Before(box.PlanningVisibleUntil(date.Now(r))):
+		return web.Abort(http.StatusNotFound)
 	}
 
 	day := date.Of(class.StartsAt.In(box.Location()))

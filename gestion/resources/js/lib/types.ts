@@ -65,6 +65,7 @@ export interface ClassSession {
     class_type_id: number;
     template_id: number | null;
     template_day: string | null;
+    customized: boolean;
     coach_id: number | null;
     assistant_id: number | null;
     title: string;
@@ -328,6 +329,10 @@ export interface BoxSettings {
     cancellation_hours: number;
     booking_closes_minutes: number;
     wod_reveal: 'immediate' | 'day_before' | 'same_day';
+    planning_publication: 'rolling' | 'weekly';
+    planning_visible_days: number;
+    planning_publish_weekday: number;
+    planning_publish_time: string;
     waitlist_enabled: boolean;
     late_cancel_uses_session: boolean;
     dropin_price_cents: number;

@@ -126,10 +126,15 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	grew := form.Capacity > class.Capacity
+	// A class of the weekly template changed on what the slot sets no longer follows the slot...
+	customized := class.Customized || class.TemplateID != nil && (form.ClassTypeID != class.ClassTypeID ||
+		!sameID(form.CoachID, class.CoachID) || !start.Equal(class.StartsAt) || !end.Equal(class.EndsAt) ||
+		form.Capacity != class.Capacity)
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if err := model.Update(ctx, &class, db.Values{
 			"class_type_id": form.ClassTypeID, "coach_id": form.CoachID, "assistant_id": form.AssistantID,
 			"title": form.Title, "notes": form.Notes, "starts_at": start, "ends_at": end, "capacity": form.Capacity,
+			"customized": customized,
 		}); err != nil {
 			return err
 		}
@@ -144,4 +149,8 @@ func Update(r *web.Request) *web.Response {
 func mustID(r *web.Request) int64 {
 	id, _ := r.PathInt("class")
 	return id
+}
+
+func sameID(a, b *int64) bool {
+	return a == nil && b == nil || a != nil && b != nil && *a == *b
 }

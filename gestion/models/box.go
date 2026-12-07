@@ -23,29 +23,33 @@ type Notifications struct {
 }
 
 type BoxSettings struct {
-	ID                    int64                  `json:"id"`
-	Name                  string                 `json:"name"`
-	Description           string                 `json:"description" db:",default"`
-	Address               string                 `json:"address" db:",default"`
-	Zip                   string                 `json:"zip" db:",default"`
-	City                  string                 `json:"city" db:",default"`
-	Phone                 string                 `json:"phone" db:",default"`
-	Email                 string                 `json:"email" db:",default"`
-	Website               string                 `json:"website" db:",default"`
-	Instagram             string                 `json:"instagram" db:",default"`
-	LogoPath              string                 `json:"logo_path" db:",default"`
-	Timezone              string                 `json:"timezone" db:",default"`
-	BookingWindowDays     int64                  `json:"booking_window_days" db:",default"`
-	CancellationHours     int64                  `json:"cancellation_hours" db:",default"`
-	BookingClosesMinutes  int64                  `json:"booking_closes_minutes" db:",default"`
-	WodReveal             string                 `json:"wod_reveal" db:",default"`
-	WaitlistEnabled       bool                   `json:"waitlist_enabled" db:",default"`
-	LateCancelUsesSession bool                   `json:"late_cancel_uses_session" db:",default"`
-	DropinPriceCents      int64                  `json:"dropin_price_cents" db:",default"`
-	TrialPriceCents       int64                  `json:"trial_price_cents" db:",default"`
-	Notifications         db.JSON[Notifications] `json:"notifications" db:",default"`
-	CreatedAt             time.Time              `json:"created_at"`
-	UpdatedAt             time.Time              `json:"updated_at"`
+	ID                     int64                  `json:"id"`
+	Name                   string                 `json:"name"`
+	Description            string                 `json:"description" db:",default"`
+	Address                string                 `json:"address" db:",default"`
+	Zip                    string                 `json:"zip" db:",default"`
+	City                   string                 `json:"city" db:",default"`
+	Phone                  string                 `json:"phone" db:",default"`
+	Email                  string                 `json:"email" db:",default"`
+	Website                string                 `json:"website" db:",default"`
+	Instagram              string                 `json:"instagram" db:",default"`
+	LogoPath               string                 `json:"logo_path" db:",default"`
+	Timezone               string                 `json:"timezone" db:",default"`
+	BookingWindowDays      int64                  `json:"booking_window_days" db:",default"`
+	CancellationHours      int64                  `json:"cancellation_hours" db:",default"`
+	BookingClosesMinutes   int64                  `json:"booking_closes_minutes" db:",default"`
+	WodReveal              string                 `json:"wod_reveal" db:",default"`
+	PlanningPublication    string                 `json:"planning_publication" db:",default"`
+	PlanningVisibleDays    int64                  `json:"planning_visible_days" db:",default"`
+	PlanningPublishWeekday int64                  `json:"planning_publish_weekday" db:",default"`
+	PlanningPublishTime    string                 `json:"planning_publish_time" db:",default"`
+	WaitlistEnabled        bool                   `json:"waitlist_enabled" db:",default"`
+	LateCancelUsesSession  bool                   `json:"late_cancel_uses_session" db:",default"`
+	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
+	TrialPriceCents        int64                  `json:"trial_price_cents" db:",default"`
+	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`
+	CreatedAt              time.Time              `json:"created_at"`
+	UpdatedAt              time.Time              `json:"updated_at"`
 }
 
 func (BoxSettings) TableName() string { return "box_settings" }
@@ -90,4 +94,58 @@ func (b BoxSettings) RevealsWorkout(day date.Date, now time.Time) bool {
 		return !now.Before(day.In(loc))
 	}
 	return !now.Before(day.AddDays(-1).In(loc).Add(18 * time.Hour))
+}
+
+// PlanningVisibleUntil is the moment up to which members see the planning at now: a rolling number
+// of days ahead, or week by week, the next week being published on a set day and time...
+func (b BoxSettings) PlanningVisibleUntil(now time.Time) time.Time {
+	loc := b.Location()
+	today := date.Of(now.In(loc))
+	if b.PlanningPublication != "weekly" {
+		return today.AddDays(int(b.PlanningVisibleDays) + 1).In(loc)
+	}
+	monday := today.AddDays(1 - isoWeekday(today))
+	if now.Before(b.weekPublication(monday)) {
+		return monday.AddDays(7).In(loc)
+	}
+	return monday.AddDays(14).In(loc)
+}
+
+// NextPlanningPublication is when the next week appears for members, for a weekly publication...
+func (b BoxSettings) NextPlanningPublication(now time.Time) *time.Time {
+	if b.PlanningPublication != "weekly" {
+		return nil
+	}
+	today := date.Of(now.In(b.Location()))
+	at := b.weekPublication(today.AddDays(1 - isoWeekday(today)))
+	if !now.Before(at) {
+		at = at.AddDate(0, 0, 7)
+	}
+	return &at
+}
+
+func (b BoxSettings) weekPublication(monday date.Date) time.Time {
+	loc := b.Location()
+	day := monday.AddDays(int(b.PlanningPublishWeekday) - 1).In(loc)
+	clock, err := time.Parse("15:04", b.PlanningPublishTime)
+	if err != nil {
+		clock = time.Date(0, 1, 1, 18, 0, 0, 0, time.UTC)
+	}
+	return time.Date(day.Year(), day.Month(), day.Day(), clock.Hour(), clock.Minute(), 0, 0, loc)
+}
+
+// PlanningWeeksAhead is how many weeks of classes to keep generated so members never see a gap...
+func (b BoxSettings) PlanningWeeksAhead() int {
+	weeks := 4
+	if b.PlanningPublication != "weekly" {
+		weeks = max(weeks, int(b.PlanningVisibleDays)/7+2)
+	}
+	return weeks
+}
+
+func isoWeekday(d date.Date) int {
+	if w := int(d.Weekday()); w != 0 {
+		return w
+	}
+	return 7
 }

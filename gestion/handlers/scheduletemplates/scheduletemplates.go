@@ -1,6 +1,10 @@
 package scheduletemplates
 
 import (
+	"context"
+	"fmt"
+
+	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -8,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/support"
 	"app/models"
 )
@@ -41,6 +46,9 @@ type Form struct {
 	Capacity    int64  `json:"capacity"`
 	CoachID     *int64 `json:"coach_id"`
 	Active      bool   `json:"active"`
+	// ApplyToUpcoming also changes the classes already generated from the slot, except those
+	// changed by hand...
+	ApplyToUpcoming bool `json:"apply_to_upcoming"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -66,7 +74,18 @@ func Store(r *web.Request) *web.Response {
 	}
 	t := models.ScheduleTemplate{ClassTypeID: form.ClassTypeID, Weekday: form.Weekday, StartTime: form.StartTime,
 		DurationMin: form.DurationMin, Capacity: form.Capacity, CoachID: form.CoachID, Active: form.Active}
-	return support.Outcome(r, model.Create(r, &t), "Créneau ajouté au planning type")
+	if err := model.Create(r, &t); err != nil {
+		return web.Fail(err)
+	}
+	if !form.ApplyToUpcoming || !t.Active {
+		return support.Done(r, "Créneau ajouté au planning type")
+	}
+	box, err := models.Box(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	created, err := actions.GenerateClasses(r, date.Today(r), box.PlanningWeeksAhead())
+	return support.Outcome(r, err, fmt.Sprintf("Créneau ajouté au planning type : %d séance(s) créée(s)", created))
 }
 
 func Update(r *web.Request) *web.Response {
@@ -78,7 +97,18 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, model.Update(r, &t, form.values()), "Créneau modifié (pour les prochaines générations)")
+	if err := model.Update(r, &t, form.values()); err != nil {
+		return web.Fail(err)
+	}
+	if !form.ApplyToUpcoming {
+		return support.Done(r, "Créneau modifié : il s'appliquera aux prochaines séances générées")
+	}
+	changes, err := actions.ApplySlotToUpcomingClasses(r, t)
+	return support.Outcome(r, err, "Créneau modifié : "+changes.String())
+}
+
+type Removal struct {
+	ApplyToUpcoming bool `json:"apply_to_upcoming"`
 }
 
 func Destroy(r *web.Request) *web.Response {
@@ -86,5 +116,21 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, model.Delete(r, &t), "Créneau retiré du planning type")
+	removal, err := r.Validate[Removal]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	message := "Créneau retiré du planning type"
+	err = db.Transaction(r, func(ctx context.Context) error {
+		if removal.ApplyToUpcoming {
+			t.Active = false
+			changes, err := actions.ApplySlotToUpcomingClasses(ctx, t)
+			if err != nil {
+				return err
+			}
+			message += " : " + changes.String()
+		}
+		return model.Delete(ctx, &t)
+	})
+	return support.Outcome(r, err, message)
 }

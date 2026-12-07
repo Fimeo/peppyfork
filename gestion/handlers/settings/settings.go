@@ -36,6 +36,10 @@ type Form struct {
 	CancellationHours     int64                `json:"cancellation_hours"`
 	BookingClosesMinutes  int64                `json:"booking_closes_minutes"`
 	WodReveal             string               `json:"wod_reveal"`
+	PlanningPublication   string               `json:"planning_publication"`
+	PlanningVisibleDays   int64                `json:"planning_visible_days"`
+	PlanningPublishDay    int64                `json:"planning_publish_weekday"`
+	PlanningPublishTime   string               `json:"planning_publish_time"`
 	WaitlistEnabled       bool                 `json:"waitlist_enabled"`
 	LateCancelUsesSession bool                 `json:"late_cancel_uses_session"`
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
@@ -61,6 +65,10 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.CancellationHours, rule.Between(0, 72)),
 		rule.Field(&f.BookingClosesMinutes, rule.Between(0, 1440)),
 		rule.Field(&f.WodReveal, rule.Required, rule.In("immediate", "day_before", "same_day")),
+		rule.Field(&f.PlanningPublication, rule.Required, rule.In("rolling", "weekly")),
+		rule.Field(&f.PlanningVisibleDays, rule.Between(0, 90)),
+		rule.Field(&f.PlanningPublishDay, rule.Between(1, 7)),
+		rule.Field(&f.PlanningPublishTime, rule.Required, rule.DateFormat("15:04")),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
 		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp", "svg"), rule.Max(2048)),
@@ -79,7 +87,10 @@ func Update(r *web.Request) *web.Response {
 	values := db.Values{"name": form.Name, "description": form.Description, "address": form.Address, "zip": form.Zip,
 		"city": form.City, "phone": form.Phone, "email": form.Email, "website": form.Website, "instagram": form.Instagram,
 		"timezone": form.Timezone, "booking_window_days": form.BookingWindowDays, "cancellation_hours": form.CancellationHours,
-		"booking_closes_minutes": form.BookingClosesMinutes, "wod_reveal": form.WodReveal, "waitlist_enabled": form.WaitlistEnabled,
+		"booking_closes_minutes": form.BookingClosesMinutes, "wod_reveal": form.WodReveal,
+		"planning_publication": form.PlanningPublication, "planning_visible_days": form.PlanningVisibleDays,
+		"planning_publish_weekday": form.PlanningPublishDay, "planning_publish_time": form.PlanningPublishTime,
+		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications)}
 	disk := storage.Use("public")

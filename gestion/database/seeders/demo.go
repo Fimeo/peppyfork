@@ -58,7 +58,7 @@ func demo(ctx context.Context) error {
 		"description": "Box de CrossFit de 400 m² au bord de l'eau. Cours encadrés du lundi au samedi, haltérophilie, gym et Hyrox. Tous niveaux bienvenus !",
 		"address":     "12 quai des Docks", "zip": "69009", "city": "Lyon",
 		"phone": "04 78 00 00 00", "email": "contact@lesdocks-crossfit.example", "website": "https://lesdocks-crossfit.example",
-		"instagram": "@lesdocks.crossfit",
+		"instagram": "@lesdocks.crossfit", "planning_visible_days": 14,
 		"notifications": db.NewJSON(models.Notifications{BookingConfirmation: true, BookingCancelled: true, WaitlistPromoted: true,
 			ClassCancelled: true, SubscriptionExpiry: true, PaymentFailed: true, NewFeedPost: true, Welcome: true, LowStockAlert: true}),
 	}); err != nil {

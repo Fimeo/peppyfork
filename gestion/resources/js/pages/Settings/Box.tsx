@@ -32,6 +32,10 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         cancellation_hours: box.cancellation_hours,
         booking_closes_minutes: box.booking_closes_minutes,
         wod_reveal: box.wod_reveal || 'day_before',
+        planning_publication: box.planning_publication || 'rolling',
+        planning_visible_days: box.planning_visible_days ?? 28,
+        planning_publish_weekday: box.planning_publish_weekday || 7,
+        planning_publish_time: box.planning_publish_time || '18:00',
         waitlist_enabled: box.waitlist_enabled,
         late_cancel_uses_session: box.late_cancel_uses_session,
         dropin_price_cents: box.dropin_price_cents,
@@ -107,6 +111,40 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                 {text('website', 'Site web')}
                                 {text('instagram', 'Instagram')}
                             </div>
+                        </Card>
+                        <Card title="Publication du planning">
+                            <p className="mb-3 text-sm text-muted">Jusqu'où tous les adhérents voient le planning dans leur espace. L'équipe voit toujours tout. Un cours pas encore publié ne peut pas être réservé par un adhérent, mais l'accueil peut toujours l'inscrire.</p>
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                <Field label="Publication" error={form.errors.planning_publication} className="col-span-2 sm:col-span-1">
+                                    <select className="field" value={form.data.planning_publication} onChange={(e) => form.setData('planning_publication', e.target.value as typeof form.data.planning_publication)}>
+                                        <option value="rolling">En continu, X jours à l'avance</option>
+                                        <option value="weekly">Semaine par semaine</option>
+                                    </select>
+                                </Field>
+                                {form.data.planning_publication === 'rolling' ? (
+                                    <Field label="Visible (jours à l'avance)" error={form.errors.planning_visible_days} hint="0 : seulement le jour même">
+                                        <input type="number" min={0} max={90} className="field" value={form.data.planning_visible_days} onChange={(e) => form.setData('planning_visible_days', Number(e.target.value))} />
+                                    </Field>
+                                ) : (
+                                    <>
+                                        <Field label="Semaine suivante publiée le" error={form.errors.planning_publish_weekday}>
+                                            <select className="field" value={form.data.planning_publish_weekday} onChange={(e) => form.setData('planning_publish_weekday', Number(e.target.value))}>
+                                                {['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((d, i) => (
+                                                    <option key={d} value={i + 1}>
+                                                        {d}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </Field>
+                                        <Field label="À" error={form.errors.planning_publish_time}>
+                                            <input type="time" className="field" value={form.data.planning_publish_time} onChange={(e) => form.setData('planning_publish_time', e.target.value)} />
+                                        </Field>
+                                    </>
+                                )}
+                            </div>
+                            {form.data.planning_publication === 'weekly' && (
+                                <p className="mt-2 text-xs text-faint">Les adhérents voient la semaine en cours, puis la suivante à partir du jour et de l'heure choisis.</p>
+                            )}
                         </Card>
                         <Card title="Réservations">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">

@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import MembershipCard from '@/components/MembershipCard';
 import MemberLayout from '@/layouts/MemberLayout';
-import { time } from '@/lib/format';
+import { longDay, time } from '@/lib/format';
 import type { Booking, BookingRules, ClassSession, Membership } from '@/lib/types';
 import { Badge, Empty, Icon } from '@/lib/ui';
 
@@ -13,6 +13,7 @@ interface Props {
     bookings: Booking[];
     membership: Membership;
     rules: BookingRules;
+    publication: { visible_until: string; next: string | null };
 }
 
 function addDays(iso: string, n: number) {
@@ -23,11 +24,15 @@ function addDays(iso: string, n: number) {
 
 const localDay = (iso: string) => new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(new Date(iso));
 
-export default function MemberPlanning({ week, classes, bookings, membership, rules }: Props) {
+export default function MemberPlanning({ week, classes, bookings, membership, rules, publication }: Props) {
     const days = Array.from({ length: 7 }, (_, i) => addDays(week, i));
     const today = localDay(new Date().toISOString());
     const [selected, setSelected] = useState(days.includes(today) ? today : days[0]);
     const go = (semaine: string) => router.get('/espace', { semaine }, { preserveScroll: true });
+    // The last day members may see, the planning beyond it being not yet published...
+    const lastDay = localDay(new Date(new Date(publication.visible_until).getTime() - 1).toISOString());
+    const unpublished = selected > lastDay;
+    const nextWeekShown = addDays(week, 7) <= lastDay;
     const list = classes.filter((c) => localDay(c.starts_at) === selected);
     const mine = (c: ClassSession) => bookings.find((b) => b.class_id === c.id);
     const offer = membership.subscription?.offer;
@@ -48,8 +53,12 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                 <button className="btn btn-sm" onClick={() => go(addDays(week, -7))} aria-label="Semaine précédente">
                     <Icon name="chevronLeft" className="size-4" />
                 </button>
-                <span className="text-sm text-muted">Réservations ouvertes {rules.booking_window_days} jours à l'avance</span>
-                <button className="btn btn-sm" onClick={() => go(addDays(week, 7))} aria-label="Semaine suivante">
+                <span className="text-center text-sm text-muted">
+                    Planning publié jusqu'au {longDay(lastDay + 'T12:00:00Z')}
+                    <br />
+                    Réservations ouvertes {rules.booking_window_days} jours à l'avance
+                </span>
+                <button className="btn btn-sm" onClick={() => go(addDays(week, 7))} disabled={!nextWeekShown} aria-label="Semaine suivante">
                     <Icon name="chevronRight" className="size-4" />
                 </button>
             </div>
@@ -61,7 +70,7 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                         <button
                             key={d}
                             onClick={() => setSelected(d)}
-                            className={`relative rounded-xl py-2 text-center ${selected === d ? 'bg-volt text-black' : 'bg-surface-2 text-muted'} ${d < today ? 'opacity-50' : ''}`}
+                            className={`relative rounded-xl py-2 text-center ${selected === d ? 'bg-volt text-black' : 'bg-surface-2 text-muted'} ${d < today || d > lastDay ? 'opacity-50' : ''}`}
                         >
                             <div className="text-[10px] font-semibold uppercase">{new Intl.DateTimeFormat('fr-FR', { weekday: 'short', timeZone: 'UTC' }).format(date).replace('.', '')}</div>
                             <div className="h-display text-xl">{date.getUTCDate()}</div>
@@ -72,7 +81,12 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
             </div>
 
             {blocked && <p className="mb-3 rounded-xl bg-warn/10 px-3 py-2 text-sm text-warn">{blocked} : annule une réservation ou attends d'avoir fait ta séance.</p>}
-            {list.length === 0 ? (
+            {unpublished ? (
+                <Empty>
+                    Le planning de ce jour n'est pas encore publié.
+                    {publication.next && <> La semaine suivante paraît {longDay(publication.next)} à {time(publication.next)}.</>}
+                </Empty>
+            ) : list.length === 0 ? (
                 <Empty>Pas de cours ce jour-là.</Empty>
             ) : (
                 <ul className="space-y-2">

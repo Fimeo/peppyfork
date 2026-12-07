@@ -26,7 +26,7 @@ export default function Templates({ templates, types, coaches }: Props) {
             </Link>
             <PageHeader
                 title="Planning type"
-                subtitle="La semaine modèle à partir de laquelle les cours sont créés automatiquement chaque nuit (4 semaines à l'avance)."
+                subtitle="La semaine modèle à partir de laquelle les cours sont créés automatiquement chaque nuit, assez loin pour couvrir le planning publié aux adhérents."
                 actions={
                     <button className="btn btn-primary" onClick={() => setEditing('new')}>
                         <Icon name="plus" className="size-4" /> Créneau
@@ -124,6 +124,7 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
         capacity: template?.capacity ?? types[0]?.default_capacity ?? 12,
         coach_id: template?.coach_id ?? null,
         active: template?.active ?? true,
+        apply_to_upcoming: true,
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -173,9 +174,26 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
             <label className="col-span-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-[#d8ff3e]" /> Actif
             </label>
+            <label className="col-span-2 flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
+                <input type="checkbox" checked={form.data.apply_to_upcoming} onChange={(e) => form.setData('apply_to_upcoming', e.target.checked)} className="mt-0.5 accent-[#d8ff3e]" />
+                <span>
+                    {template ? 'Appliquer aussi aux séances déjà générées' : 'Créer tout de suite les séances à venir'}
+                    <span className="block text-xs text-muted">
+                        {template
+                            ? "Les séances à venir de ce créneau suivent le changement, sauf celles modifiées à la main sur leur page. Désactivé : les séances sans inscrit sont retirées."
+                            : 'Sinon elles apparaîtront à la prochaine génération, chaque nuit.'}
+                    </span>
+                </span>
+            </label>
             <div className="col-span-2 flex justify-between gap-2">
                 {template ? (
-                    <button type="button" className="btn btn-danger" onClick={() => confirm('Retirer ce créneau du planning type ?') && router.delete(`/planning/modeles/${template.id}`, { onSuccess: onDone })}>
+                    <button type="button" className="btn btn-danger" onClick={() =>
+                            confirm(
+                                form.data.apply_to_upcoming
+                                    ? 'Retirer ce créneau du planning type et ses séances à venir sans inscrit ?'
+                                    : 'Retirer ce créneau du planning type ? Les séances déjà générées restent.',
+                            ) && router.delete(`/planning/modeles/${template.id}`, { data: { apply_to_upcoming: form.data.apply_to_upcoming }, onSuccess: onDone })
+                        }>
                         Supprimer
                     </button>
                 ) : (

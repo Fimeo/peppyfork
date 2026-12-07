@@ -29,7 +29,7 @@ type ScheduleTemplate struct {
 	DurationMin int64     `json:"duration_min" db:",default"`
 	Capacity    int64     `json:"capacity" db:",default"`
 	CoachID     *int64    `json:"coach_id"`
-	Active      bool      `json:"active" db:",default"`
+	Active      bool      `json:"active"`
 	CreatedAt   time.Time `json:"created_at"`
 	UpdatedAt   time.Time `json:"updated_at"`
 
@@ -57,6 +57,7 @@ type Class struct {
 	Notes        string     `json:"notes" db:",default"`
 	CancelledAt  *time.Time `json:"cancelled_at"`
 	CancelReason string     `json:"cancel_reason" db:",default"`
+	Customized   bool       `json:"customized" db:",default"`
 	CreatedAt    time.Time  `json:"created_at"`
 	UpdatedAt    time.Time  `json:"updated_at"`
 
