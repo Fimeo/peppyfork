@@ -24,4 +24,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_170000_add_offer_versions", Run: addOfferVersions},
 	{Name: "2026_12_08_182000_snapshot_sale_item_costs", Run: snapshotSaleItemCosts},
 	{Name: "2026_12_08_184000_add_feed_post_notified_at", Run: addFeedPostNotifiedAt},
+	{Name: "2026_12_08_190000_add_feed_post_audience", Run: addFeedPostAudience},
 }

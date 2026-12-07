@@ -34,6 +34,7 @@ import (
 	"app/handlers/myaccount"
 	"app/handlers/mybookings"
 	"app/handlers/myclasses"
+	"app/handlers/myfeed"
 	"app/handlers/offers"
 	"app/handlers/offerversions"
 	"app/handlers/passwords"
@@ -83,6 +84,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/espace/cours/{class}", myclasses.Show)
 		route.Post("/espace/cours/{class}/reservations", mybookings.Store)
 		route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
+		route.Get("/espace/actus", myfeed.Index)
+		route.Get("/espace/actus/{post}", myfeed.Show)
 		route.Get("/espace/compte", myaccount.Show)
 		route.Put("/espace/mot-de-passe", passwords.Update)
 	})

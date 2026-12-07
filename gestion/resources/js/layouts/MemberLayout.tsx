@@ -6,10 +6,11 @@ import { Icon } from '@/lib/ui';
 
 const nav = [
     { href: '/espace', label: 'Planning', icon: 'calendar', match: ['/espace', '/espace/cours'] },
+    { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
     { href: '/espace/compte', label: 'Mon compte', icon: 'user', match: ['/espace/compte'] },
 ];
 
-// MemberLayout is the members' own space, phone first: a top bar and two tabs at the bottom...
+// MemberLayout is the members' own space, phone first: a top bar and three tabs at the bottom...
 export default function MemberLayout({ title, children }: { title: string; children: ReactNode }) {
     const page = usePage<SharedProps>();
     const { auth, box, status } = page.props;
@@ -52,7 +53,7 @@ export default function MemberLayout({ title, children }: { title: string; child
                 {auth.user && <div className="mb-1 text-sm text-muted">Salut {auth.user.first_name} 👋</div>}
                 {children}
             </main>
-            <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-line bg-surface md:hidden">
+            <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-line bg-surface md:hidden">
                 {nav.map((n) => (
                     <Link key={n.href} href={n.href} className={`flex flex-col items-center gap-1 py-3 text-xs ${active(n.match) ? 'text-volt' : 'text-muted'}`}>
                         <Icon name={n.icon} className="size-5" />

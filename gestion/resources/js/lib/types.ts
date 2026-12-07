@@ -235,9 +235,14 @@ export interface FeedPost {
     pinned: boolean;
     published: boolean;
     notify_members: boolean;
+    audience: FeedAudience;
+    class_id: number | null;
     created_at: string;
     author?: User;
+    class?: ClassSession;
 }
+
+export type FeedAudience = 'active' | 'class' | 'all' | 'former';
 
 export interface EmailTemplate {
     id: number;

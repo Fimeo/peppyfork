@@ -90,3 +90,22 @@ export function bookingRules(o: { kind: string; max_sessions: number | null; quo
     if (!o.show_attendees) rules.push('Liste des présents cachée');
     return rules;
 }
+
+export const audienceLabel: Record<string, string> = {
+    active: 'Abonnés actifs',
+    class: "Inscrits d'un cours",
+    all: 'Tout le monde',
+    former: 'Anciens adhérents',
+};
+
+type ClassLike = { starts_at: string; title?: string; class_type?: { name: string } | null };
+
+// classLabel names a class as the box says it: "Cours du mar. 15 déc. 18:00 · CrossFit".
+export const classLabel = (c: ClassLike) => {
+    const name = c.title || c.class_type?.name;
+    return `Cours du ${day(c.starts_at)} ${time(c.starts_at)}${name ? ` · ${name}` : ''}`;
+};
+
+// postAudience is the badge of a feed post: its audience, or the class it is meant for.
+export const postAudience = (p: { audience: string; class?: ClassLike | null }) =>
+    p.audience === 'class' ? (p.class ? classLabel(p.class) : 'Cours supprimé') : (audienceLabel[p.audience] ?? p.audience);

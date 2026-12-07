@@ -20,7 +20,7 @@ import (
 func TestADraftPostAndAnInactiveProductStayAsSaved(t *testing.T) {
 	client, _ := newBox(t)
 
-	client.Post("/feed", url.Values{"title": {"Brouillon"}, "body": {"Pas encore prêt"}, "published": {"false"}})
+	client.Post("/feed", url.Values{"title": {"Brouillon"}, "body": {"Pas encore prêt"}, "published": {"false"}, "audience": {"all"}})
 	client.Post("/produits", url.Values{"name": {"Ancien shaker"}, "category": {"Accessoires"}, "price_cents": {"1000"},
 		"stock": {"0"}, "low_stock_threshold": {"0"}, "active": {"false"}})
 
