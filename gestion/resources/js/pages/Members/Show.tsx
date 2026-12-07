@@ -353,7 +353,7 @@ export default function MemberShow({
                                         </span>
                                         <span className="flex items-center gap-2">
                                             <span className="font-semibold">{euros(p.amount_cents)}</span>
-                                            <Badge tone={statusTone[p.status]}>{paymentStatusLabel[p.status]}</Badge>
+                                            <Badge tone={statusTone[p.status]}>{p.status === 'pending' && p.provider_ref ? 'Prélèvement en cours' : paymentStatusLabel[p.status]}</Badge>
                                             {isAdmin && (p.status === 'pending' || p.status === 'failed') && (
                                                 <button
                                                     className="btn btn-sm"

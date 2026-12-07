@@ -170,6 +170,8 @@ export interface Payment {
     amount_cents: number;
     status: 'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled';
     method: string;
+    provider: string;
+    provider_ref: string;
     due_date: string | null;
     paid_at: string | null;
     failure_reason: string;

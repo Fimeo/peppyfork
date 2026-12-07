@@ -98,6 +98,7 @@ npx tsc --noEmit     # typage du front
 | 04:00 | Génère les cours à partir du planning type, au moins 4 semaines à l'avance et assez loin pour couvrir le planning publié |
 | 05:00 | Clôture les abonnements arrivés à échéance, prévient les adhérents à J-7, termine les pauses |
 | 05:30 | Crée les échéances mensuelles des abonnements hors paiement en ligne (SEPA, virement…) |
+| 06:00 | Demande au prestataire de paiement de prélever les échéances SEPA dues des adhérents dont l'IBAN y est enregistré |
 | 09:00 | Envoie les relances automatiques actives |
 
 ## Paiement en ligne
@@ -122,7 +123,7 @@ Sans prestataire, le lien de paiement ouvre une page `/paiement-demo/{id}`, sign
    - `payment_intent.payment_failed`
 3. Pour tester en local, lancez `stripe listen --forward-to localhost:8000/webhooks/stripe`.
 
-Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA. Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant. Une résiliation laisse Stripe prélever jusqu'au dernier jour. Une pause suspend les prélèvements dès son premier jour, et la reprise les relance.
+Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA, et ses échéances sont prélevées chaque matin : le paiement reste « Prélèvement en cours » jusqu'à la réponse de Stripe (quelques jours en SEPA). Un prélèvement refusé peut être relancé avec « Prélever à nouveau ». Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant. Une résiliation laisse Stripe prélever jusqu'au dernier jour. Une pause suspend les prélèvements dès son premier jour, et la reprise les relance.
 
 ## Idées pour la suite
 

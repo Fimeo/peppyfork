@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/support"
 	"app/models"
 )
@@ -138,7 +139,16 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	// A debit asked to the provider settles through its notification, not by hand...
+	if p.Status == "pending" && p.ProviderRef != "" && form.Status != "pending" {
+		return support.Refuse(r, "Un prélèvement est en cours pour ce paiement : son résultat arrivera du prestataire de paiement")
+	}
 	values := db.Values{"status": form.Status}
+	// A refused debit put back in waiting is debited again by the next daily run...
+	if form.Status == "pending" && p.Status == "failed" && p.Method == "sepa" {
+		values["provider_ref"] = ""
+		values["failure_reason"] = ""
+	}
 	if form.Method != "" {
 		values["method"] = form.Method
 	}
@@ -150,11 +160,8 @@ func Update(r *web.Request) *web.Response {
 		if err := model.Update(ctx, &p, values); err != nil {
 			return err
 		}
-		// A settled debt puts the subscription back in good standing...
-		if form.Status == "paid" && p.SubscriptionID != nil {
-			_, err := db.Exec(ctx, `update subscriptions set status = 'active', updated_at = now() where id = ? and status = 'past_due'
-				and not exists (select 1 from payments where subscription_id = ? and status = 'failed')`, *p.SubscriptionID, *p.SubscriptionID)
-			return err
+		if form.Status == "paid" {
+			return actions.RestoreGoodStanding(ctx, p.SubscriptionID)
 		}
 		return nil
 	})

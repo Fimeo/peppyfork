@@ -19,6 +19,7 @@ var All = []any{
 	GenerateClasses{},
 	ExpireSubscriptions{},
 	BillMemberships{},
+	DebitDuePayments{},
 	RunReminders{},
 	BroadcastFeedPost{},
 }
@@ -57,6 +58,14 @@ func (BillMemberships) Handle(ctx context.Context) error {
 	}
 	slog.InfoContext(ctx, "Monthly payments created.", "created", created)
 	return nil
+}
+
+type DebitDuePayments struct{}
+
+func (DebitDuePayments) Handle(ctx context.Context) error {
+	asked, err := actions.DebitDuePayments(ctx)
+	slog.InfoContext(ctx, "SEPA debits asked to the payment provider.", "asked", asked)
+	return err
 }
 
 type RunReminders struct{}

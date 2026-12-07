@@ -79,6 +79,9 @@ type Charge struct {
 	PaymentID   int64
 	AmountCents int64
 	Label       string
+	// Attempt names this try at debiting the payment: a call repeated with the same attempt debits
+	// once, a new attempt (after a refusal) debits again.
+	Attempt string
 }
 
 type EventKind string

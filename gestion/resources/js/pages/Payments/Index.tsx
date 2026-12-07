@@ -124,10 +124,17 @@ export default function PaymentsIndex({ payments, filters, totals }: Props) {
                                         <td className="whitespace-nowrap text-muted">{methodLabel[p.method] ?? (p.method || '—')}</td>
                                         <td className="text-right font-semibold whitespace-nowrap">{euros(p.amount_cents)}</td>
                                         <td>
-                                            <Badge tone={statusTone[p.status]}>{paymentStatusLabel[p.status]}</Badge>
+                                            <Badge tone={statusTone[p.status]}>{p.status === 'pending' && p.provider_ref ? 'Prélèvement en cours' : paymentStatusLabel[p.status]}</Badge>
                                         </td>
                                         <td className="text-right whitespace-nowrap">
-                                            {(p.status === 'pending' || p.status === 'failed') && (
+                                            {p.status === 'failed' && p.method === 'sepa' && (
+                                                <>
+                                                    <button className="btn btn-sm" onClick={() => router.patch(`/paiements/${p.id}`, { status: 'pending' }, { preserveScroll: true })}>
+                                                        Prélever à nouveau
+                                                    </button>{' '}
+                                                </>
+                                            )}
+                                            {((p.status === 'pending' && !p.provider_ref) || p.status === 'failed') && (
                                                 <>
                                                     <button className="btn btn-sm" onClick={() => router.patch(`/paiements/${p.id}`, { status: 'paid', method: p.method || 'card' }, { preserveScroll: true })}>
                                                         Encaisser

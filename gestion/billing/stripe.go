@@ -111,7 +111,7 @@ func (s Stripe) SaveMandate(ctx context.Context, m Mandate) (string, error) {
 	return out.PaymentMethod, err
 }
 
-// Charge debits the saved SEPA mandate; the same payment is never debited twice, even when the
+// Charge debits the saved SEPA mandate; the same attempt is never debited twice, even when the
 // call is retried...
 func (s Stripe) Charge(ctx context.Context, c Charge) (string, error) {
 	ref := strconv.FormatInt(c.PaymentID, 10)
@@ -129,7 +129,7 @@ func (s Stripe) Charge(ctx context.Context, c Charge) (string, error) {
 	var out struct {
 		ID string `json:"id"`
 	}
-	return out.ID, s.post(ctx, "/v1/payment_intents", form, &out, "payment-"+ref)
+	return out.ID, s.post(ctx, "/v1/payment_intents", form, &out, "payment-"+ref+"-"+c.Attempt)
 }
 
 // CancelSubscriptionAt stops a subscription at at, the end of the member's last day, so the months

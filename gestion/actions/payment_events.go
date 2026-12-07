@@ -127,8 +127,11 @@ func settleCharge(ctx context.Context, provider string, event billing.Event) err
 		return err
 	}
 	if event.Kind == billing.ChargeSucceeded {
-		return model.Update(ctx, &payment, db.Values{"status": "paid", "paid_at": date.Now(ctx), "failure_reason": "",
-			"provider": provider, "provider_ref": event.Reference})
+		if err := model.Update(ctx, &payment, db.Values{"status": "paid", "paid_at": date.Now(ctx), "failure_reason": "",
+			"provider": provider, "provider_ref": event.Reference}); err != nil {
+			return err
+		}
+		return RestoreGoodStanding(ctx, payment.SubscriptionID)
 	}
 	if err := model.Update(ctx, &payment, db.Values{"status": "failed", "failure_reason": event.FailureReason,
 		"provider": provider, "provider_ref": event.Reference}); err != nil {
@@ -144,4 +147,14 @@ func settleCharge(ctx context.Context, provider string, event billing.Event) err
 		return nil
 	}
 	return Notify(ctx, "payment_failed", *payment.User, map[string]string{"montant": Euros(payment.AmountCents), "libelle": payment.Label})
+}
+
+// RestoreGoodStanding puts a subscription back to active once none of its payments is refused...
+func RestoreGoodStanding(ctx context.Context, subscriptionID *int64) error {
+	if subscriptionID == nil {
+		return nil
+	}
+	_, err := db.Exec(ctx, `update subscriptions set status = 'active', updated_at = now() where id = ? and status = 'past_due'
+		and not exists (select 1 from payments where subscription_id = ? and status = 'failed')`, *subscriptionID, *subscriptionID)
+	return err
 }
