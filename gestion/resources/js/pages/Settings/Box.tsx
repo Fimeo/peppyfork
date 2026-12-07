@@ -190,7 +190,7 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                             </div>
                             <div className="mt-3 divide-y divide-line">
                                 <Toggle checked={form.data.waitlist_enabled} onChange={(v) => form.setData('waitlist_enabled', v)} label="Liste d'attente quand un cours est complet" />
-                                <Toggle checked={form.data.late_cancel_uses_session} onChange={(v) => form.setData('late_cancel_uses_session', v)} label="Une annulation tardive décompte la séance" />
+                                <Toggle checked={form.data.late_cancel_uses_session} onChange={(v) => form.setData('late_cancel_uses_session', v)} label="Une annulation tardive de l’adhérent décompte la séance (carte et quota)" />
                             </div>
                         </Card>
                     </div>

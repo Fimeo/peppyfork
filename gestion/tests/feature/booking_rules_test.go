@@ -99,3 +99,25 @@ func TestAWaitlistedMemberWithinTheQuotaIsPromoted(t *testing.T) {
 
 	client.AssertDatabaseHas("bookings", db.Values{"class_id": full.ID, "user_id": sub.UserID, "status": models.Booked})
 }
+
+func TestALateCancellationCountsInTheQuotaUnlessTheTeamWaivesIt(t *testing.T) {
+	client, _ := newBox(t)
+	offer := client.Create(factories.Offer.State(factories.Rules(1, "week", 0)))
+	sub := client.Create(factories.Subscription.For("offer", offer))
+	member := url.Values{"user_id": {fmt.Sprint(sub.UserID)}}
+	classes := make([]models.Class, 3)
+	for i := range classes {
+		classes[i] = client.Create(factories.Class.State(factories.StartingIn(time.Duration(2+i) * time.Hour)))
+	}
+
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", classes[0].ID), member)
+	client.Delete(fmt.Sprintf("/inscriptions/%d?tardive=0", bookingOf(t, client, classes[0].ID, sub.UserID).ID))
+	client.AssertDatabaseHas("bookings", db.Values{"class_id": classes[0].ID, "status": models.Cancelled})
+
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", classes[1].ID), member)
+	client.Delete(fmt.Sprintf("/inscriptions/%d?tardive=1", bookingOf(t, client, classes[1].ID, sub.UserID).ID))
+	client.AssertDatabaseHas("bookings", db.Values{"class_id": classes[1].ID, "status": models.LateCancel})
+
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", classes[2].ID), member).
+		AssertFlash("error", "Quota atteint : 1 séance(s) sur 1 cette semaine avec la formule Illimité")
+}

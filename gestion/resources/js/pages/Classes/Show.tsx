@@ -55,14 +55,20 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
     const past = new Date(session.starts_at) < new Date();
     const cancelled = !!session.cancelled_at;
 
-    const setCapacity = (n: number) => router.put(`/cours/${session.id}`, payload(session, Math.max(1, n)), { preserveScroll: true });
-    const book = (userId: number) => router.post(`/cours/${session.id}/inscriptions`, { user_id: userId, force }, { preserveScroll: true });
-    const mark = (b: Booking, attendance: 'present' | 'absent' | null) => router.patch(`/inscriptions/${b.id}`, { attendance }, { preserveScroll: true });
+    const setCapacity = (n: number) =>
+        router.put(`/cours/${session.id}`, payload(session, Math.max(1, n)), { preserveScroll: true });
+    const book = (userId: number) =>
+        router.post(`/cours/${session.id}/inscriptions`, { user_id: userId, force }, { preserveScroll: true });
+    const mark = (b: Booking, attendance: 'present' | 'absent' | null) =>
+        router.patch(`/inscriptions/${b.id}`, { attendance }, { preserveScroll: true });
     const markAll = () => booked.filter((b) => !b.attendance).forEach((b) => mark(b, 'present'));
 
     return (
         <AppLayout title={session.class_type?.name ?? 'Cours'}>
-            <Link href={`/planning?semaine=${new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(session.starts_at))}`} className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
+            <Link
+                href={`/planning?semaine=${new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(session.starts_at))}`}
+                className="mb-3 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+            >
                 <Icon name="chevronLeft" className="size-4" /> Planning
             </Link>
 
@@ -77,7 +83,11 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                             <span>Coach : {session.coach ? fullName(session.coach) : '—'}</span>
                             {session.assistant && <span>· Assistant : {fullName(session.assistant)}</span>}
-                            {cancelled && <Badge tone="danger">Annulé {session.cancel_reason && `— ${session.cancel_reason}`}</Badge>}
+                            {cancelled && (
+                                <Badge tone="danger">
+                                    Annulé {session.cancel_reason && `— ${session.cancel_reason}`}
+                                </Badge>
+                            )}
                             {past && !cancelled && <Badge>Terminé</Badge>}
                             {session.template_id ? <Badge tone="info">Créneau hebdo</Badge> : <Badge>Ponctuel</Badge>}
                             {session.template_id && session.customized && <Badge tone="warn">Modifiée à la main</Badge>}
@@ -94,18 +104,33 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                 .
                             </p>
                         )}
-                        {session.notes && <p className="mt-2 text-sm whitespace-pre-line text-muted">{session.notes}</p>}
+                        {session.notes && (
+                            <p className="mt-2 text-sm whitespace-pre-line text-muted">{session.notes}</p>
+                        )}
                     </div>
                     <div className="flex flex-col items-end gap-3">
                         <div className="flex items-center gap-2">
                             <span className="label mb-0">Jauge</span>
-                            <button className="btn btn-sm" onClick={() => setCapacity(session.capacity - 1)} disabled={cancelled} aria-label="Retirer une place">
+                            <button
+                                className="btn btn-sm"
+                                onClick={() => setCapacity(session.capacity - 1)}
+                                disabled={cancelled}
+                                aria-label="Retirer une place"
+                            >
                                 −
                             </button>
                             <span className="h-display w-16 text-center text-3xl">
-                                <span className={booked.length >= session.capacity ? 'text-volt' : ''}>{booked.length}</span>/{session.capacity}
+                                <span className={booked.length >= session.capacity ? 'text-volt' : ''}>
+                                    {booked.length}
+                                </span>
+                                /{session.capacity}
                             </span>
-                            <button className="btn btn-sm" onClick={() => setCapacity(session.capacity + 1)} disabled={cancelled} aria-label="Ajouter une place">
+                            <button
+                                className="btn btn-sm"
+                                onClick={() => setCapacity(session.capacity + 1)}
+                                disabled={cancelled}
+                                aria-label="Ajouter une place"
+                            >
                                 +
                             </button>
                         </div>
@@ -130,7 +155,12 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                             <MemberPicker onPick={(m) => book(m.id)} />
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                                 <label className="flex items-center gap-2 text-sm text-muted">
-                                    <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} className="accent-[#d8ff3e]" />
+                                    <input
+                                        type="checkbox"
+                                        checked={force}
+                                        onChange={(e) => setForce(e.target.checked)}
+                                        className="accent-[#d8ff3e]"
+                                    />
                                     Forcer (ignore jauge, abonnement et quota)
                                 </label>
                                 <div className="flex gap-2">
@@ -149,7 +179,8 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                         title={`Inscrits (${booked.length})`}
                         padded={false}
                         actions={
-                            booked.some((b) => !b.attendance) && new Date(session.starts_at).getTime() - Date.now() < 3600_000 ? (
+                            booked.some((b) => !b.attendance) &&
+                            new Date(session.starts_at).getTime() - Date.now() < 3600_000 ? (
                                 <button className="btn btn-sm" onClick={markAll}>
                                     <Icon name="check" className="size-4" /> Tous présents
                                 </button>
@@ -165,7 +196,10 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
                                                 {b.user ? (
-                                                    <Link href={`/adherents/${b.user_id}`} className="font-semibold hover:text-volt">
+                                                    <Link
+                                                        href={`/adherents/${b.user_id}`}
+                                                        className="font-semibold hover:text-volt"
+                                                    >
                                                         {personName(b)}
                                                     </Link>
                                                 ) : (
@@ -179,19 +213,30 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                                 {b.kind === 'member' ? (
                                                     (b.subscription?.offer?.name ?? 'Sans formule')
                                                 ) : (b.user?.phone ?? b.guest_phone) ? (
-                                                    <a href={`tel:${(b.user?.phone ?? b.guest_phone).replace(/\s/g, '')}`} className="hover:text-volt">
+                                                    <a
+                                                        href={`tel:${(b.user?.phone ?? b.guest_phone).replace(/\s/g, '')}`}
+                                                        className="hover:text-volt"
+                                                    >
                                                         {b.user?.phone ?? b.guest_phone}
                                                     </a>
                                                 ) : (
                                                     b.guest_email || 'Invité'
                                                 )}
-                                                {b.kind !== 'member' && b.price_cents > 0 && ` · ${euros(b.price_cents)}`}
+                                                {b.kind !== 'member' &&
+                                                    b.price_cents > 0 &&
+                                                    ` · ${euros(b.price_cents)}`}
                                             </div>
                                         </div>
                                         {b.kind !== 'member' && b.price_cents > 0 && (
                                             <button
                                                 className={`btn btn-sm ${b.paid ? 'text-ok' : 'text-warn'}`}
-                                                onClick={() => router.patch(`/inscriptions/${b.id}`, { paid: !b.paid }, { preserveScroll: true })}
+                                                onClick={() =>
+                                                    router.patch(
+                                                        `/inscriptions/${b.id}`,
+                                                        { paid: !b.paid },
+                                                        { preserveScroll: true },
+                                                    )
+                                                }
                                             >
                                                 {b.paid ? 'Payé' : 'À encaisser'}
                                             </button>
@@ -210,7 +255,11 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                                 Absent
                                             </button>
                                         </div>
-                                        <button className="btn btn-sm" onClick={() => setRemoving(b)} aria-label="Désinscrire">
+                                        <button
+                                            className="btn btn-sm"
+                                            onClick={() => setRemoving(b)}
+                                            aria-label="Désinscrire"
+                                        >
                                             <Icon name="x" className="size-4" />
                                         </button>
                                     </li>
@@ -228,12 +277,23 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                         <span className="flex-1 font-semibold">{personName(b)}</span>
                                         <button
                                             className="btn btn-sm"
-                                            onClick={() => b.user_id && router.post(`/cours/${session.id}/inscriptions`, { user_id: b.user_id, force: true }, { preserveScroll: true })}
+                                            onClick={() =>
+                                                b.user_id &&
+                                                router.post(
+                                                    `/cours/${session.id}/inscriptions`,
+                                                    { user_id: b.user_id, force: true },
+                                                    { preserveScroll: true },
+                                                )
+                                            }
                                             title="Passe devant la jauge"
                                         >
                                             Faire entrer
                                         </button>
-                                        <button className="btn btn-sm" onClick={() => setRemoving(b)} aria-label="Retirer">
+                                        <button
+                                            className="btn btn-sm"
+                                            onClick={() => setRemoving(b)}
+                                            aria-label="Retirer"
+                                        >
                                             <Icon name="x" className="size-4" />
                                         </button>
                                     </li>
@@ -244,12 +304,16 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
 
                     {gone.length > 0 && (
                         <details className="card">
-                            <summary className="cursor-pointer px-4 py-3 text-sm text-muted">Désinscrits ({gone.length})</summary>
+                            <summary className="cursor-pointer px-4 py-3 text-sm text-muted">
+                                Désinscrits ({gone.length})
+                            </summary>
                             <ul className="divide-y divide-line border-t border-line text-sm">
                                 {gone.map((b) => (
                                     <li key={b.id} className="flex justify-between px-4 py-2.5">
                                         <span>{personName(b)}</span>
-                                        <Badge tone={b.status === 'late_cancel' ? 'danger' : 'muted'}>{b.status === 'late_cancel' ? 'Annulation tardive' : 'Annulé'}</Badge>
+                                        <Badge tone={b.status === 'late_cancel' ? 'danger' : 'muted'}>
+                                            {b.status === 'late_cancel' ? 'Annulation tardive' : 'Annulé'}
+                                        </Badge>
                                     </li>
                                 ))}
                             </ul>
@@ -257,12 +321,21 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                     )}
                 </div>
 
-                <Card title="WOD du jour" actions={<Link href={`/programmation/tableau?jour=${session.starts_at.slice(0, 10)}`} className="text-xs font-semibold text-volt">Tableau →</Link>}>
+                <Card
+                    title="WOD du jour"
+                    actions={
+                        <Link
+                            href={`/programmation/tableau?jour=${session.starts_at.slice(0, 10)}`}
+                            className="text-xs font-semibold text-volt"
+                        >
+                            Tableau →
+                        </Link>
+                    }
+                >
                     {workouts.length === 0 ? (
                         <p className="text-sm text-muted">Pas de séance programmée pour ce jour.</p>
                     ) : (
-                        workouts.map((w) => <WorkoutView key={w.id} workout={w} />
-                        )
+                        workouts.map((w) => <WorkoutView key={w.id} workout={w} />)
                     )}
                 </Card>
             </div>
@@ -270,11 +343,26 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
             <Modal open={editing} onClose={() => setEditing(false)} title="Modifier le cours">
                 <ClassForm session={session} types={types} coaches={coaches} onDone={() => setEditing(false)} />
             </Modal>
-            <Modal open={guest !== null} onClose={() => setGuest(null)} title={guest === 'trial' ? "Séance d'essai" : 'Drop-in'}>
-                {guest && <GuestForm sessionId={session.id} kind={guest} price={prices[guest]} onDone={() => setGuest(null)} />}
+            <Modal
+                open={guest !== null}
+                onClose={() => setGuest(null)}
+                title={guest === 'trial' ? "Séance d'essai" : 'Drop-in'}
+            >
+                {guest && (
+                    <GuestForm
+                        sessionId={session.id}
+                        kind={guest}
+                        price={prices[guest]}
+                        onDone={() => setGuest(null)}
+                    />
+                )}
             </Modal>
             <Modal open={cancelling} onClose={() => setCancelling(false)} title="Annuler le cours">
-                <CancelClassForm sessionId={session.id} count={booked.length + waitlist.length} onDone={() => setCancelling(false)} />
+                <CancelClassForm
+                    sessionId={session.id}
+                    count={booked.length + waitlist.length}
+                    onDone={() => setCancelling(false)}
+                />
             </Modal>
             <Modal open={removing !== null} onClose={() => setRemoving(null)} title="Désinscrire">
                 {removing && <RemoveBooking booking={removing} late={lateCancel} onDone={() => setRemoving(null)} />}
@@ -283,7 +371,17 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
     );
 }
 
-function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind: 'dropin' | 'trial'; price: number; onDone: () => void }) {
+function GuestForm({
+    sessionId,
+    kind,
+    price,
+    onDone,
+}: {
+    sessionId: number;
+    kind: 'dropin' | 'trial';
+    price: number;
+    onDone: () => void;
+}) {
     const [existing, setExisting] = useState<MemberOption | null>(null);
     const [mode, setMode] = useState<'existing' | 'new'>('new');
     const form = useForm({
@@ -316,7 +414,9 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
             }}
             className="grid grid-cols-2 gap-3"
         >
-            <p className="col-span-2 text-sm text-muted">Un compte avec un numéro de téléphone est nécessaire pour pouvoir joindre la personne.</p>
+            <p className="col-span-2 text-sm text-muted">
+                Un compte avec un numéro de téléphone est nécessaire pour pouvoir joindre la personne.
+            </p>
             <div className="col-span-2 flex rounded-xl bg-surface-2 p-1 text-sm">
                 {(
                     [
@@ -324,7 +424,12 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
                         ['existing', 'A déjà un compte'],
                     ] as const
                 ).map(([m, label]) => (
-                    <button key={m} type="button" onClick={() => switchMode(m)} className={`flex-1 rounded-lg px-3 py-2 font-semibold ${mode === m ? 'bg-volt text-black' : 'text-muted'}`}>
+                    <button
+                        key={m}
+                        type="button"
+                        onClick={() => switchMode(m)}
+                        className={`flex-1 rounded-lg px-3 py-2 font-semibold ${mode === m ? 'bg-volt text-black' : 'text-muted'}`}
+                    >
                         {label}
                     </button>
                 ))}
@@ -351,24 +456,63 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
             ) : (
                 <>
                     <Field label="Prénom" error={form.errors.first_name}>
-                        <input className="field" value={form.data.first_name} onChange={(e) => form.setData('first_name', e.target.value)} required autoFocus />
+                        <input
+                            className="field"
+                            value={form.data.first_name}
+                            onChange={(e) => form.setData('first_name', e.target.value)}
+                            required
+                            autoFocus
+                        />
                     </Field>
                     <Field label="Nom" error={form.errors.last_name}>
-                        <input className="field" value={form.data.last_name} onChange={(e) => form.setData('last_name', e.target.value)} required />
+                        <input
+                            className="field"
+                            value={form.data.last_name}
+                            onChange={(e) => form.setData('last_name', e.target.value)}
+                            required
+                        />
                     </Field>
                     <Field label="E-mail" error={form.errors.email} className="col-span-2 sm:col-span-1">
-                        <input type="email" className="field" value={form.data.email} onChange={(e) => form.setData('email', e.target.value)} required />
+                        <input
+                            type="email"
+                            className="field"
+                            value={form.data.email}
+                            onChange={(e) => form.setData('email', e.target.value)}
+                            required
+                        />
                     </Field>
                 </>
             )}
-            <Field label="Téléphone" error={form.errors.phone} className={mode === 'new' ? 'col-span-2 sm:col-span-1' : 'col-span-2'}>
-                <input type="tel" className="field" value={form.data.phone} onChange={(e) => form.setData('phone', e.target.value)} required placeholder="06 12 34 56 78" />
+            <Field
+                label="Téléphone"
+                error={form.errors.phone}
+                className={mode === 'new' ? 'col-span-2 sm:col-span-1' : 'col-span-2'}
+            >
+                <input
+                    type="tel"
+                    className="field"
+                    value={form.data.phone}
+                    onChange={(e) => form.setData('phone', e.target.value)}
+                    required
+                    placeholder="06 12 34 56 78"
+                />
             </Field>
             <Field label="Prix (€)" error={form.errors.price_cents}>
-                <input type="number" step="0.5" min="0" className="field" value={form.data.price_cents / 100} onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))} />
+                <input
+                    type="number"
+                    step="0.5"
+                    min="0"
+                    className="field"
+                    value={form.data.price_cents / 100}
+                    onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))}
+                />
             </Field>
             <Field label="Moyen de paiement" error={form.errors.method}>
-                <select className="field" value={form.data.method} onChange={(e) => form.setData('method', e.target.value)}>
+                <select
+                    className="field"
+                    value={form.data.method}
+                    onChange={(e) => form.setData('method', e.target.value)}
+                >
                     {['card', 'cash', 'transfer', 'check', 'free'].map((m) => (
                         <option key={m} value={m}>
                             {methodLabel[m]}
@@ -377,15 +521,33 @@ function GuestForm({ sessionId, kind, price, onDone }: { sessionId: number; kind
                 </select>
             </Field>
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.paid} onChange={(e) => form.setData('paid', e.target.checked)} className="accent-[#d8ff3e]" /> Déjà payé
+                <input
+                    type="checkbox"
+                    checked={form.data.paid}
+                    onChange={(e) => form.setData('paid', e.target.checked)}
+                    className="accent-[#d8ff3e]"
+                />{' '}
+                Déjà payé
             </label>
             {mode === 'new' && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.send_welcome} onChange={(e) => form.setData('send_welcome', e.target.checked)} className="accent-[#d8ff3e]" /> Envoyer ses identifiants par e-mail
+                    <input
+                        type="checkbox"
+                        checked={form.data.send_welcome}
+                        onChange={(e) => form.setData('send_welcome', e.target.checked)}
+                        className="accent-[#d8ff3e]"
+                    />{' '}
+                    Envoyer ses identifiants par e-mail
                 </label>
             )}
             <label className="col-span-2 flex items-center gap-2 text-sm text-muted">
-                <input type="checkbox" checked={form.data.force} onChange={(e) => form.setData('force', e.target.checked)} className="accent-[#d8ff3e]" /> Forcer même si le cours est complet
+                <input
+                    type="checkbox"
+                    checked={form.data.force}
+                    onChange={(e) => form.setData('force', e.target.checked)}
+                    className="accent-[#d8ff3e]"
+                />{' '}
+                Forcer même si le cours est complet
             </label>
             <div className="col-span-2 flex justify-end gap-2">
                 <button type="button" className="btn" onClick={onDone}>
@@ -413,7 +575,12 @@ function CancelClassForm({ sessionId, count, onDone }: { sessionId: number; coun
                 Les {count} inscrit(s) seront prévenus par e-mail et leurs séances recréditées.
             </p>
             <Field label="Motif (visible dans l'e-mail)" error={form.errors.reason}>
-                <input className="field" value={form.data.reason} onChange={(e) => form.setData('reason', e.target.value)} placeholder="ex. coach malade" />
+                <input
+                    className="field"
+                    value={form.data.reason}
+                    onChange={(e) => form.setData('reason', e.target.value)}
+                    placeholder="ex. coach malade"
+                />
             </Field>
             <div className="flex justify-end gap-2">
                 <button type="button" className="btn" onClick={onDone}>
@@ -428,7 +595,8 @@ function CancelClassForm({ sessionId, count, onDone }: { sessionId: number; coun
 }
 
 function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: boolean; onDone: () => void }) {
-    const [isLate, setLate] = useState(late && booking.kind === 'member');
+    // The team cancelling is not held against the member, unless it ticks the box itself...
+    const [isLate, setLate] = useState(false);
     const [notify, setNotify] = useState(true);
     return (
         <div className="space-y-3">
@@ -437,12 +605,27 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
             </p>
             {booking.kind === 'member' && booking.status === 'booked' && (
                 <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={isLate} onChange={(e) => setLate(e.target.checked)} className="accent-[#d8ff3e]" />
-                    Annulation tardive (la séance est décomptée)
+                    <input
+                        type="checkbox"
+                        checked={isLate}
+                        onChange={(e) => setLate(e.target.checked)}
+                        className="accent-[#d8ff3e]"
+                    />
+                    Compter comme annulation tardive (séance et quota décomptés)
                 </label>
             )}
+            {booking.kind === 'member' && booking.status === 'booked' && late && !isLate && (
+                <p className="text-xs text-faint">
+                    Le délai d'annulation est passé, mais une désinscription par l'équipe n'est pas décomptée.
+                </p>
+            )}
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="accent-[#d8ff3e]" />
+                <input
+                    type="checkbox"
+                    checked={notify}
+                    onChange={(e) => setNotify(e.target.checked)}
+                    className="accent-[#d8ff3e]"
+                />
                 Prévenir par e-mail
             </label>
             <div className="flex justify-end gap-2">
@@ -451,7 +634,12 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                 </button>
                 <button
                     className="btn btn-primary"
-                    onClick={() => router.delete(`/inscriptions/${booking.id}?tardive=${isLate ? 1 : 0}&prevenir=${notify ? 1 : 0}`, { preserveScroll: true, onSuccess: onDone })}
+                    onClick={() =>
+                        router.delete(
+                            `/inscriptions/${booking.id}?tardive=${isLate ? 1 : 0}&prevenir=${notify ? 1 : 0}`,
+                            { preserveScroll: true, onSuccess: onDone },
+                        )
+                    }
                 >
                     Désinscrire
                 </button>

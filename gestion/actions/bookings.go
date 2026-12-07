@@ -94,7 +94,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 			if sub == nil {
 				return opts.refusal(ErrNoSubscription, ErrNoSubscriptionSelf)
 			}
-			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box.Location(), 0); err != nil {
+			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box, 0); err != nil {
 				return err
 			}
 		}
@@ -298,7 +298,7 @@ func PromoteWaitlist(ctx context.Context, class models.Class) error {
 				skipped = append(skipped, next.ID)
 				continue
 			}
-			err = checkBookingRules(ctx, *sub, *next.UserID, class.StartsAt, box.Location(), next.ID)
+			err = checkBookingRules(ctx, *sub, *next.UserID, class.StartsAt, box, next.ID)
 			var refusal Refusal
 			if errors.As(err, &refusal) {
 				skipped = append(skipped, next.ID)
@@ -375,8 +375,9 @@ func subscriptionFor(ctx context.Context, userID int64, day date.Date) (*models.
 
 // checkBookingRules applies the offer's rules: sessions per week or month, and how many
 // classes the member may have booked ahead at once. except leaves out a booking being promoted...
-func checkBookingRules(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location, except int64) error {
+func checkBookingRules(ctx context.Context, sub models.Subscription, userID int64, at time.Time, box models.BoxSettings, except int64) error {
 	offer := sub.Offer
+	loc := box.Location()
 	if offer == nil {
 		return nil
 	}
@@ -386,7 +387,7 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 		n, err := model.Query[models.Booking]().
 			Join("classes", "classes.id", "=", "bookings.class_id").
 			WhereEq("bookings.user_id", userID).
-			WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
+			WhereIn("bookings.status", append(quotaStatuses(box), models.Waitlisted)).
 			WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).
 			WhereNe("bookings.id", except).
 			Count(ctx)
@@ -417,6 +418,16 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 		}
 	}
 	return nil
+}
+
+// quotaStatuses are the bookings that use up a session of the formula's quota. A late
+// cancellation is only marked so when the member cancels themselves (the team chooses), and
+// counts when the box charges late cancellations...
+func quotaStatuses(box models.BoxSettings) []models.BookingStatus {
+	if box.LateCancelUsesSession {
+		return []models.BookingStatus{models.Booked, models.LateCancel}
+	}
+	return []models.BookingStatus{models.Booked}
 }
 
 // checkBookingWindow keeps self-service bookings between the box's opening of bookings and
@@ -503,7 +514,7 @@ func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership
 	from, until := sub.Offer.QuotaWindow(at.In(box.Location()))
 	used, err := model.Query[models.Booking]().
 		Join("classes", "classes.id", "=", "bookings.class_id").
-		WhereEq("bookings.user_id", memberID).WhereEq("bookings.status", models.Booked).
+		WhereEq("bookings.user_id", memberID).WhereIn("bookings.status", quotaStatuses(box)).
 		WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).Count(ctx)
 	m.Used = int64(used)
 	return m, err
