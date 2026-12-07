@@ -77,6 +77,7 @@ type sharedUser struct {
 type sharedBox struct {
 	Name    string `json:"name"`
 	LogoURL string `json:"logo_url"`
+	Checkin bool   `json:"checkin"`
 }
 
 func share(r *web.Request) (inertia.Props, error) {
@@ -94,7 +95,7 @@ func share(r *web.Request) (inertia.Props, error) {
 		if err != nil {
 			return nil, err
 		}
-		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL()}
+		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: box.CheckinEnabled}
 	}
 	return props, nil
 }

@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"math"
 	"time"
 
 	"go.laravel.com/cache"
@@ -50,6 +51,14 @@ type BoxSettings struct {
 	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
 	TrialPriceCents        int64                  `json:"trial_price_cents" db:",default"`
 	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`
+	CheckinEnabled         bool                   `json:"checkin_enabled"`
+	CheckinQR              bool                   `json:"checkin_qr"`
+	CheckinGeo             bool                   `json:"checkin_geo"`
+	Latitude               *float64               `json:"latitude"`
+	Longitude              *float64               `json:"longitude"`
+	CheckinRadiusM         int64                  `json:"checkin_radius_m"`
+	CheckinOpensMinutes    int64                  `json:"checkin_opens_minutes"`
+	CheckinClosesMinutes   int64                  `json:"checkin_closes_minutes"`
 	CreatedAt              time.Time              `json:"created_at"`
 	UpdatedAt              time.Time              `json:"updated_at"`
 }
@@ -143,6 +152,26 @@ func (b BoxSettings) PlanningWeeksAhead() int {
 		weeks = max(weeks, int(b.PlanningVisibleDays)/7+2)
 	}
 	return weeks
+}
+
+// CheckinWindow is when members may check in to a class: some minutes before it starts until
+// some minutes after...
+func (b BoxSettings) CheckinWindow(c Class) (opens, closes time.Time) {
+	return c.StartsAt.Add(-time.Duration(b.CheckinOpensMinutes) * time.Minute),
+		c.StartsAt.Add(time.Duration(b.CheckinClosesMinutes) * time.Minute)
+}
+
+// DistanceTo is how far in metres a position is from the box, along the earth's surface. It is
+// false while the box has not set where it is...
+func (b BoxSettings) DistanceTo(lat, lng float64) (float64, bool) {
+	if b.Latitude == nil || b.Longitude == nil {
+		return 0, false
+	}
+	const earthRadius = 6371000.0
+	rad := func(deg float64) float64 { return deg * math.Pi / 180 }
+	dLat, dLng := rad(lat-*b.Latitude), rad(lng-*b.Longitude)
+	h := math.Sin(dLat/2)*math.Sin(dLat/2) + math.Cos(rad(*b.Latitude))*math.Cos(rad(lat))*math.Sin(dLng/2)*math.Sin(dLng/2)
+	return 2 * earthRadius * math.Asin(math.Sqrt(h)), true
 }
 
 func isoWeekday(d date.Date) int {

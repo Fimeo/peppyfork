@@ -28,6 +28,8 @@ type Booking struct {
 	Paid             bool          `json:"paid" db:",default"`
 	CreatedBy        *int64        `json:"created_by"`
 	CancelledAt      *time.Time    `json:"cancelled_at"`
+	CheckedInAt      *time.Time    `json:"checked_in_at"`
+	CheckinMethod    *string       `json:"checkin_method"`
 	CreatedAt        time.Time     `json:"created_at"`
 	UpdatedAt        time.Time     `json:"updated_at"`
 

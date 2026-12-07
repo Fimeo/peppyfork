@@ -1,5 +1,5 @@
-import { Link, router, useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 import ClassForm from '@/components/ClassForm';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
@@ -36,6 +36,25 @@ function payload(s: ClassSession, capacity: number) {
     };
 }
 
+const checkinLabel: Record<string, string> = { qr: 'QR code', geo: 'Géolocalisation', desk: 'Accueil' };
+
+function CheckinBadge({ booking }: { booking: Booking }) {
+    if (!booking.checked_in_at) return null;
+    const how = checkinLabel[booking.checkin_method ?? ''] ?? '';
+    return (
+        <span title={`Présence validée à ${time(booking.checked_in_at)}${how ? ` · ${how}` : ''}`}>
+            <Badge tone="ok">
+                <Icon
+                    name={booking.checkin_method === 'qr' ? 'qr' : booking.checkin_method === 'geo' ? 'pin' : 'check'}
+                    className="mr-1 size-3"
+                />
+                {time(booking.checked_in_at)}
+                {booking.checkin_method !== 'desk' && ' · pointé'}
+            </Badge>
+        </span>
+    );
+}
+
 function personName(b: Booking) {
     return b.user ? fullName(b.user) : b.guest_name;
 }
@@ -54,6 +73,15 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
     const gone = bookings.filter((b) => b.status === 'cancelled' || b.status === 'late_cancel');
     const past = new Date(session.starts_at) < new Date();
     const cancelled = !!session.cancelled_at;
+    const checkedIn = booked.filter((b) => b.checked_in_at && b.checkin_method !== 'desk').length;
+    const startsIn = new Date(session.starts_at).getTime() - Date.now();
+    const live = !cancelled && startsIn < 3600_000 && new Date(session.ends_at).getTime() > Date.now();
+    const { start, stop } = usePoll(30_000, { only: ['bookings'] }, { autoStart: false });
+    useEffect(() => {
+        if (live) start();
+        else stop();
+        return stop;
+    }, [live, start, stop]);
 
     const setCapacity = (n: number) =>
         router.put(`/cours/${session.id}`, payload(session, Math.max(1, n)), { preserveScroll: true });
@@ -176,7 +204,14 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                     )}
 
                     <Card
-                        title={`Inscrits (${booked.length})`}
+                        title={
+                            <span>
+                                Inscrits ({booked.length})
+                                {checkedIn > 0 && (
+                                    <span className="ml-2 text-xs font-normal text-ok">{checkedIn} pointé(s)</span>
+                                )}
+                            </span>
+                        }
                         padded={false}
                         actions={
                             booked.some((b) => !b.attendance) &&
@@ -208,6 +243,7 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                                 {b.kind === 'dropin' && <Badge tone="info">Drop-in</Badge>}
                                                 {b.kind === 'trial' && <Badge tone="volt">Essai</Badge>}
                                                 {b.forced && <Badge tone="warn">Forcé</Badge>}
+                                                <CheckinBadge booking={b} />
                                             </div>
                                             <div className="text-xs text-muted">
                                                 {b.kind === 'member' ? (

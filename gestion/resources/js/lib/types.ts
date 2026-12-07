@@ -56,6 +56,8 @@ export interface Booking {
     paid: boolean;
     created_at: string;
     cancelled_at: string | null;
+    checked_in_at: string | null;
+    checkin_method: 'qr' | 'geo' | 'desk' | null;
     user?: User;
     class?: ClassSession;
     subscription?: Subscription;
@@ -355,6 +357,14 @@ export interface BoxSettings {
     dropin_price_cents: number;
     trial_price_cents: number;
     notifications: Record<string, boolean>;
+    checkin_enabled: boolean;
+    checkin_qr: boolean;
+    checkin_geo: boolean;
+    latitude: number | null;
+    longitude: number | null;
+    checkin_radius_m: number;
+    checkin_opens_minutes: number;
+    checkin_closes_minutes: number;
 }
 
 export interface SharedProps {
@@ -371,7 +381,7 @@ export interface SharedProps {
             is_admin: boolean;
         } | null;
     };
-    box: { name: string; logo_url: string } | null;
+    box: { name: string; logo_url: string; checkin: boolean } | null;
     [key: string]: unknown;
 }
 

@@ -12,6 +12,8 @@ import (
 	"app/handlers/account"
 	"app/handlers/bookings"
 	"app/handlers/campaigns"
+	"app/handlers/checkinposters"
+	"app/handlers/checkins"
 	"app/handlers/checkoutlinks"
 	"app/handlers/classcancellations"
 	"app/handlers/classes"
@@ -84,6 +86,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/espace/cours/{class}", myclasses.Show)
 		route.Post("/espace/cours/{class}/reservations", mybookings.Store)
 		route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
+		route.Get("/espace/checkin", checkins.Index).Name("checkin")
+		route.Post("/espace/checkin", checkins.Store)
 		route.Get("/espace/actus", myfeed.Index)
 		route.Get("/espace/actus/{post}", myfeed.Show)
 		route.Get("/espace/compte", myaccount.Show)
@@ -111,6 +115,7 @@ func staffRoutes(route *routing.Router) {
 	route.Post("/cours/{class}/invites", guests.Store)
 	route.Patch("/inscriptions/{booking}", bookings.Update)
 	route.Delete("/inscriptions/{booking}", bookings.Destroy)
+	route.Get("/checkin/affiche", checkinposters.Show)
 
 	route.Get("/programmation", workouts.Index)
 	route.Get("/programmation/tableau", whiteboards.Show)

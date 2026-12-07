@@ -1,8 +1,9 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
+import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
 import type { BoxSettings } from '@/lib/types';
-import { Card, Field, PageHeader, Toggle } from '@/lib/ui';
+import { Card, Field, Icon, PageHeader, Toggle } from '@/lib/ui';
 
 const notificationLabels: [string, string][] = [
     ['welcome', 'Bienvenue à la création de compte'],
@@ -43,17 +44,85 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         dropin_price_cents: box.dropin_price_cents,
         trial_price_cents: box.trial_price_cents,
         notifications: box.notifications ?? {},
+        checkin_enabled: box.checkin_enabled,
+        checkin_qr: box.checkin_qr,
+        checkin_geo: box.checkin_geo,
+        latitude: box.latitude as number | null,
+        longitude: box.longitude as number | null,
+        checkin_radius_m: box.checkin_radius_m || 150,
+        checkin_opens_minutes: box.checkin_opens_minutes,
+        checkin_closes_minutes: box.checkin_closes_minutes,
         logo: null as File | null,
         remove_logo: false,
     });
-    const text = (key: 'name' | 'address' | 'zip' | 'city' | 'phone' | 'email' | 'website' | 'instagram', label: string, className = '') => (
+    const text = (
+        key: 'name' | 'address' | 'zip' | 'city' | 'phone' | 'email' | 'website' | 'instagram',
+        label: string,
+        className = '',
+    ) => (
         <Field label={label} error={form.errors[key]} className={className}>
             <input className="field" value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
         </Field>
     );
-    const num = (key: 'booking_window_days' | 'cancellation_hours' | 'booking_closes_minutes', label: string, hint?: string) => (
+    const num = (
+        key: 'booking_window_days' | 'cancellation_hours' | 'booking_closes_minutes',
+        label: string,
+        hint?: string,
+    ) => (
         <Field label={label} error={form.errors[key]} hint={hint}>
-            <input type="number" min={0} className="field" value={form.data[key]} onChange={(e) => form.setData(key, Number(e.target.value))} />
+            <input
+                type="number"
+                min={0}
+                className="field"
+                value={form.data[key]}
+                onChange={(e) => form.setData(key, Number(e.target.value))}
+            />
+        </Field>
+    );
+    const [locating, setLocating] = useState('');
+    const useMyPosition = () => {
+        if (!window.isSecureContext || !navigator.geolocation) {
+            setLocating("La localisation n'est pas disponible ici (elle demande une connexion HTTPS).");
+            return;
+        }
+        setLocating('Localisation en cours…');
+        navigator.geolocation.getCurrentPosition(
+            (p) => {
+                form.setData((d) => ({
+                    ...d,
+                    latitude: Number(p.coords.latitude.toFixed(6)),
+                    longitude: Number(p.coords.longitude.toFixed(6)),
+                }));
+                setLocating(`Position relevée (précision ± ${Math.round(p.coords.accuracy)} m).`);
+            },
+            () => setLocating("Impossible d'obtenir ta position : autorise la localisation pour ce site."),
+            { enableHighAccuracy: true, timeout: 15000 },
+        );
+    };
+    const coordinate = (key: 'latitude' | 'longitude', label: string) => (
+        <Field label={label} error={form.errors[key]}>
+            <input
+                type="number"
+                step="any"
+                className="field"
+                value={form.data[key] ?? ''}
+                onChange={(e) => form.setData(key, e.target.value === '' ? null : Number(e.target.value))}
+            />
+        </Field>
+    );
+    const minutes = (
+        key: 'checkin_opens_minutes' | 'checkin_closes_minutes' | 'checkin_radius_m',
+        label: string,
+        hint?: string,
+    ) => (
+        <Field label={label} error={form.errors[key]} hint={hint}>
+            <input
+                type="number"
+                min={0}
+                className="field"
+                value={form.data[key]}
+                onChange={(e) => form.setData(key, Number(e.target.value))}
+            />
         </Field>
     );
     const preview = form.data.logo ? URL.createObjectURL(form.data.logo) : form.data.remove_logo ? '' : logoUrl;
@@ -62,7 +131,11 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
             <form
                 onSubmit={(e) => {
                     e.preventDefault();
-                    form.post('/parametres', { preserveScroll: true, forceFormData: true, onSuccess: () => form.setData('logo', null) });
+                    form.post('/parametres', {
+                        preserveScroll: true,
+                        forceFormData: true,
+                        onSuccess: () => form.setData('logo', null),
+                    });
                 }}
             >
                 <PageHeader
@@ -80,26 +153,57 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                 {preview ? (
                                     <img src={preview} alt="Logo" className="size-20 rounded-2xl object-cover" />
                                 ) : (
-                                    <span className="h-display flex size-20 items-center justify-center rounded-2xl bg-volt text-4xl text-volt-ink">{form.data.name.slice(0, 1)}</span>
+                                    <span className="h-display flex size-20 items-center justify-center rounded-2xl bg-volt text-4xl text-volt-ink">
+                                        {form.data.name.slice(0, 1)}
+                                    </span>
                                 )}
                                 <div className="space-y-2">
                                     <label className="btn btn-sm cursor-pointer">
                                         Changer le logo
-                                        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => form.setData((d) => ({ ...d, logo: e.target.files?.[0] ?? null, remove_logo: false }))} />
+                                        <input
+                                            type="file"
+                                            accept="image/png,image/jpeg,image/webp"
+                                            className="hidden"
+                                            onChange={(e) =>
+                                                form.setData((d) => ({
+                                                    ...d,
+                                                    logo: e.target.files?.[0] ?? null,
+                                                    remove_logo: false,
+                                                }))
+                                            }
+                                        />
                                     </label>
                                     {(logoUrl || form.data.logo) && (
-                                        <button type="button" className="btn btn-sm btn-danger ml-2" onClick={() => form.setData((d) => ({ ...d, logo: null, remove_logo: true }))}>
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-danger ml-2"
+                                            onClick={() =>
+                                                form.setData((d) => ({ ...d, logo: null, remove_logo: true }))
+                                            }
+                                        >
                                             Retirer
                                         </button>
                                     )}
                                     {form.errors.logo && <p className="text-xs text-danger">{form.errors.logo}</p>}
-                                    <p className="text-xs text-faint">PNG, JPG, WebP ou SVG, 2 Mo max. Carré de préférence.</p>
+                                    <p className="text-xs text-faint">
+                                        PNG, JPG, WebP ou SVG, 2 Mo max. Carré de préférence.
+                                    </p>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-3">
                                 {text('name', 'Nom de la box', 'col-span-2')}
-                                <Field label="Description" error={form.errors.description} className="col-span-2" hint="Affichée aux adhérents et dans les e-mails.">
-                                    <textarea className="field" rows={4} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+                                <Field
+                                    label="Description"
+                                    error={form.errors.description}
+                                    className="col-span-2"
+                                    hint="Affichée aux adhérents et dans les e-mails."
+                                >
+                                    <textarea
+                                        className="field"
+                                        rows={4}
+                                        value={form.data.description}
+                                        onChange={(e) => form.setData('description', e.target.value)}
+                                    />
                                 </Field>
                             </div>
                         </Card>
@@ -115,23 +219,70 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                             </div>
                         </Card>
                         <Card title="Publication du planning">
-                            <p className="mb-3 text-sm text-muted">Jusqu'où tous les adhérents voient le planning dans leur espace. L'équipe voit toujours tout. Un cours pas encore publié ne peut pas être réservé par un adhérent, mais l'accueil peut toujours l'inscrire.</p>
+                            <p className="mb-3 text-sm text-muted">
+                                Jusqu'où tous les adhérents voient le planning dans leur espace. L'équipe voit toujours
+                                tout. Un cours pas encore publié ne peut pas être réservé par un adhérent, mais
+                                l'accueil peut toujours l'inscrire.
+                            </p>
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                <Field label="Publication" error={form.errors.planning_publication} className="col-span-2 sm:col-span-1">
-                                    <select className="field" value={form.data.planning_publication} onChange={(e) => form.setData('planning_publication', e.target.value as typeof form.data.planning_publication)}>
+                                <Field
+                                    label="Publication"
+                                    error={form.errors.planning_publication}
+                                    className="col-span-2 sm:col-span-1"
+                                >
+                                    <select
+                                        className="field"
+                                        value={form.data.planning_publication}
+                                        onChange={(e) =>
+                                            form.setData(
+                                                'planning_publication',
+                                                e.target.value as typeof form.data.planning_publication,
+                                            )
+                                        }
+                                    >
                                         <option value="rolling">En continu, X jours à l'avance</option>
                                         <option value="weekly">Semaine par semaine</option>
                                     </select>
                                 </Field>
                                 {form.data.planning_publication === 'rolling' ? (
-                                    <Field label="Visible (jours à l'avance)" error={form.errors.planning_visible_days} hint="0 : seulement le jour même">
-                                        <input type="number" min={0} max={90} className="field" value={form.data.planning_visible_days} onChange={(e) => form.setData('planning_visible_days', Number(e.target.value))} />
+                                    <Field
+                                        label="Visible (jours à l'avance)"
+                                        error={form.errors.planning_visible_days}
+                                        hint="0 : seulement le jour même"
+                                    >
+                                        <input
+                                            type="number"
+                                            min={0}
+                                            max={90}
+                                            className="field"
+                                            value={form.data.planning_visible_days}
+                                            onChange={(e) =>
+                                                form.setData('planning_visible_days', Number(e.target.value))
+                                            }
+                                        />
                                     </Field>
                                 ) : (
                                     <>
-                                        <Field label="Semaine suivante publiée le" error={form.errors.planning_publish_weekday}>
-                                            <select className="field" value={form.data.planning_publish_weekday} onChange={(e) => form.setData('planning_publish_weekday', Number(e.target.value))}>
-                                                {['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map((d, i) => (
+                                        <Field
+                                            label="Semaine suivante publiée le"
+                                            error={form.errors.planning_publish_weekday}
+                                        >
+                                            <select
+                                                className="field"
+                                                value={form.data.planning_publish_weekday}
+                                                onChange={(e) =>
+                                                    form.setData('planning_publish_weekday', Number(e.target.value))
+                                                }
+                                            >
+                                                {[
+                                                    'Lundi',
+                                                    'Mardi',
+                                                    'Mercredi',
+                                                    'Jeudi',
+                                                    'Vendredi',
+                                                    'Samedi',
+                                                    'Dimanche',
+                                                ].map((d, i) => (
                                                     <option key={d} value={i + 1}>
                                                         {d}
                                                     </option>
@@ -139,66 +290,213 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                             </select>
                                         </Field>
                                         <Field label="À" error={form.errors.planning_publish_time}>
-                                            <input type="time" className="field" value={form.data.planning_publish_time} onChange={(e) => form.setData('planning_publish_time', e.target.value)} />
+                                            <input
+                                                type="time"
+                                                className="field"
+                                                value={form.data.planning_publish_time}
+                                                onChange={(e) => form.setData('planning_publish_time', e.target.value)}
+                                            />
                                         </Field>
                                     </>
                                 )}
                             </div>
                             {form.data.planning_publication === 'weekly' && (
-                                <p className="mt-2 text-xs text-faint">Les adhérents voient la semaine en cours, puis la suivante à partir du jour et de l'heure choisis.</p>
+                                <p className="mt-2 text-xs text-faint">
+                                    Les adhérents voient la semaine en cours, puis la suivante à partir du jour et de
+                                    l'heure choisis.
+                                </p>
                             )}
                         </Card>
                         <Card title="Abonnements mensuels">
                             <Field label="Échéance des abonnements" error={form.errors.billing_anchor}>
-                                <select className="field" value={form.data.billing_anchor} onChange={(e) => form.setData('billing_anchor', e.target.value as typeof form.data.billing_anchor)}>
-                                    <option value="anniversary">Date anniversaire (le jour où l'abonnement a commencé)</option>
+                                <select
+                                    className="field"
+                                    value={form.data.billing_anchor}
+                                    onChange={(e) =>
+                                        form.setData(
+                                            'billing_anchor',
+                                            e.target.value as typeof form.data.billing_anchor,
+                                        )
+                                    }
+                                >
+                                    <option value="anniversary">
+                                        Date anniversaire (le jour où l'abonnement a commencé)
+                                    </option>
                                     <option value="first_of_month">Le 1er du mois, premier mois au prorata</option>
                                 </select>
                             </Field>
                             <p className="mt-2 text-xs text-faint">
                                 {form.data.billing_anchor === 'first_of_month'
                                     ? "Un abonnement à 100 € commencé le 21 d'un mois de 30 jours paie 33,33 € pour les 10 premiers jours, puis 100 € chaque 1er du mois."
-                                    : "Un abonnement commencé le 21 est payé le 21 de chaque mois (le dernier jour du mois quand il est plus court)."}{' '}
+                                    : 'Un abonnement commencé le 21 est payé le 21 de chaque mois (le dernier jour du mois quand il est plus court).'}{' '}
                                 Le choix s'applique aux nouveaux abonnements : ceux en cours gardent leur échéance.
                             </p>
                         </Card>
                         <Card title="Réservations">
                             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                                 {num('booking_window_days', 'Ouverture (jours avant)')}
-                                {num('cancellation_hours', 'Annulation gratuite (h avant)', 'En deçà : annulation tardive')}
+                                {num(
+                                    'cancellation_hours',
+                                    'Annulation gratuite (h avant)',
+                                    'En deçà : annulation tardive',
+                                )}
                                 {num('booking_closes_minutes', 'Clôture (min avant)')}
-                                <Field label="Les adhérents voient le WOD" error={form.errors.wod_reveal} className="col-span-2 sm:col-span-3">
-                                    <select className="field" value={form.data.wod_reveal} onChange={(e) => form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)}>
+                                <Field
+                                    label="Les adhérents voient le WOD"
+                                    error={form.errors.wod_reveal}
+                                    className="col-span-2 sm:col-span-3"
+                                >
+                                    <select
+                                        className="field"
+                                        value={form.data.wod_reveal}
+                                        onChange={(e) =>
+                                            form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)
+                                        }
+                                    >
                                         <option value="immediate">Dès qu'il est publié aux adhérents</option>
                                         <option value="day_before">La veille à 18 h</option>
                                         <option value="same_day">Le jour même</option>
                                     </select>
                                 </Field>
                                 <Field label="Prix drop-in (€)" error={form.errors.dropin_price_cents}>
-                                    <input type="number" step="0.5" className="field" value={form.data.dropin_price_cents / 100} onChange={(e) => form.setData('dropin_price_cents', Math.round(Number(e.target.value) * 100))} />
+                                    <input
+                                        type="number"
+                                        step="0.5"
+                                        className="field"
+                                        value={form.data.dropin_price_cents / 100}
+                                        onChange={(e) =>
+                                            form.setData('dropin_price_cents', Math.round(Number(e.target.value) * 100))
+                                        }
+                                    />
                                 </Field>
                                 <Field label="Prix séance d'essai (€)" error={form.errors.trial_price_cents}>
-                                    <input type="number" step="0.5" className="field" value={form.data.trial_price_cents / 100} onChange={(e) => form.setData('trial_price_cents', Math.round(Number(e.target.value) * 100))} />
+                                    <input
+                                        type="number"
+                                        step="0.5"
+                                        className="field"
+                                        value={form.data.trial_price_cents / 100}
+                                        onChange={(e) =>
+                                            form.setData('trial_price_cents', Math.round(Number(e.target.value) * 100))
+                                        }
+                                    />
                                 </Field>
                                 <Field label="Fuseau horaire" error={form.errors.timezone}>
-                                    <select className="field" value={form.data.timezone} onChange={(e) => form.setData('timezone', e.target.value)}>
-                                        {['Europe/Paris', 'Europe/Brussels', 'Europe/Zurich', 'Europe/Luxembourg', 'America/Montreal', 'Indian/Reunion', 'America/Martinique', 'Pacific/Noumea'].map((tz) => (
+                                    <select
+                                        className="field"
+                                        value={form.data.timezone}
+                                        onChange={(e) => form.setData('timezone', e.target.value)}
+                                    >
+                                        {[
+                                            'Europe/Paris',
+                                            'Europe/Brussels',
+                                            'Europe/Zurich',
+                                            'Europe/Luxembourg',
+                                            'America/Montreal',
+                                            'Indian/Reunion',
+                                            'America/Martinique',
+                                            'Pacific/Noumea',
+                                        ].map((tz) => (
                                             <option key={tz}>{tz}</option>
                                         ))}
                                     </select>
                                 </Field>
                             </div>
                             <div className="mt-3 divide-y divide-line">
-                                <Toggle checked={form.data.waitlist_enabled} onChange={(v) => form.setData('waitlist_enabled', v)} label="Liste d'attente quand un cours est complet" />
-                                <Toggle checked={form.data.late_cancel_uses_session} onChange={(v) => form.setData('late_cancel_uses_session', v)} label="Une annulation tardive de l’adhérent décompte la séance (carte et quota)" />
+                                <Toggle
+                                    checked={form.data.waitlist_enabled}
+                                    onChange={(v) => form.setData('waitlist_enabled', v)}
+                                    label="Liste d'attente quand un cours est complet"
+                                />
+                                <Toggle
+                                    checked={form.data.late_cancel_uses_session}
+                                    onChange={(v) => form.setData('late_cancel_uses_session', v)}
+                                    label="Une annulation tardive de l’adhérent décompte la séance (carte et quota)"
+                                />
                             </div>
+                        </Card>
+                        <Card title="Pointage des adhérents">
+                            <p className="mb-3 text-sm text-muted">
+                                Les adhérents valident eux-mêmes leur présence depuis leur espace, en scannant le QR
+                                code affiché à l'entrée ou avec la position de leur téléphone. Ils peuvent pointer au
+                                cours suivant même si le précédent n'est pas fini.
+                            </p>
+                            <div className="divide-y divide-line">
+                                <Toggle
+                                    checked={form.data.checkin_enabled}
+                                    onChange={(v) => form.setData('checkin_enabled', v)}
+                                    label="Activer le pointage en autonomie"
+                                />
+                                {form.data.checkin_enabled && (
+                                    <>
+                                        <Toggle
+                                            checked={form.data.checkin_qr}
+                                            onChange={(v) => form.setData('checkin_qr', v)}
+                                            label="Par QR code (à afficher sur un écran ou une tablette à l'entrée)"
+                                        />
+                                        <Toggle
+                                            checked={form.data.checkin_geo}
+                                            onChange={(v) => form.setData('checkin_geo', v)}
+                                            label="Par géolocalisation (« Je suis à la box »)"
+                                        />
+                                    </>
+                                )}
+                            </div>
+                            {form.errors.checkin_qr && (
+                                <p className="mt-1 text-xs text-danger">{form.errors.checkin_qr}</p>
+                            )}
+                            {form.data.checkin_enabled && (
+                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {minutes(
+                                        'checkin_opens_minutes',
+                                        'Ouverture (min avant)',
+                                        'Avant le début du cours',
+                                    )}
+                                    {minutes(
+                                        'checkin_closes_minutes',
+                                        'Fermeture (min après)',
+                                        'Après le début du cours',
+                                    )}
+                                    {form.data.checkin_geo && (
+                                        <>
+                                            {minutes('checkin_radius_m', 'Rayon (mètres)', 'Autour de la box')}
+                                            {coordinate('latitude', 'Latitude')}
+                                            {coordinate('longitude', 'Longitude')}
+                                            <div className="col-span-2 flex flex-col justify-end gap-1 sm:col-span-1">
+                                                <button type="button" className="btn btn-sm" onClick={useMyPosition}>
+                                                    <Icon name="pin" className="size-4" /> Utiliser ma position actuelle
+                                                </button>
+                                            </div>
+                                            {locating && (
+                                                <p className="col-span-2 text-xs text-muted sm:col-span-3">
+                                                    {locating}
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            )}
+                            {form.data.checkin_enabled &&
+                                form.data.checkin_qr &&
+                                box.checkin_enabled &&
+                                box.checkin_qr && (
+                                    <Link href="/checkin/affiche" className="btn btn-sm mt-3">
+                                        <Icon name="qr" className="size-4" /> Ouvrir le QR code à afficher
+                                    </Link>
+                                )}
                         </Card>
                     </div>
                     <Card title="Notifications e-mail" className="h-fit">
                         <p className="mb-3 text-xs text-muted">Les textes se modifient dans E-mails & relances.</p>
                         <div className="divide-y divide-line">
                             {notificationLabels.map(([key, label]) => (
-                                <Toggle key={key} checked={!!form.data.notifications[key]} onChange={(v) => form.setData('notifications', { ...form.data.notifications, [key]: v })} label={label} />
+                                <Toggle
+                                    key={key}
+                                    checked={!!form.data.notifications[key]}
+                                    onChange={(v) =>
+                                        form.setData('notifications', { ...form.data.notifications, [key]: v })
+                                    }
+                                    label={label}
+                                />
                             ))}
                         </div>
                     </Card>

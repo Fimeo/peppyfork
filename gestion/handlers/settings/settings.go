@@ -46,6 +46,14 @@ type Form struct {
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
 	TrialPriceCents       int64                `json:"trial_price_cents"`
 	Notifications         models.Notifications `json:"notifications"`
+	CheckinEnabled        bool                 `json:"checkin_enabled"`
+	CheckinQR             bool                 `json:"checkin_qr"`
+	CheckinGeo            bool                 `json:"checkin_geo"`
+	Latitude              *float64             `json:"latitude"`
+	Longitude             *float64             `json:"longitude"`
+	CheckinRadiusM        int64                `json:"checkin_radius_m"`
+	CheckinOpensMinutes   int64                `json:"checkin_opens_minutes"`
+	CheckinClosesMinutes  int64                `json:"checkin_closes_minutes"`
 	Logo                  *web.Upload          `json:"logo"`
 	RemoveLogo            bool                 `json:"remove_logo"`
 }
@@ -73,6 +81,11 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BillingAnchor, rule.Required, rule.In(models.AnchorAnniversary, models.AnchorFirstOfMonth)),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
+		rule.Field(&f.Latitude, rule.When(f.CheckinGeo, rule.Required), rule.Between(-90.0, 90.0)),
+		rule.Field(&f.Longitude, rule.When(f.CheckinGeo, rule.Required), rule.Between(-180.0, 180.0)),
+		rule.Field(&f.CheckinRadiusM, rule.Between(20, 2000)),
+		rule.Field(&f.CheckinOpensMinutes, rule.Between(0, 240)),
+		rule.Field(&f.CheckinClosesMinutes, rule.Between(0, 240)),
 		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp"), rule.Max(2048)),
 	)
 }
@@ -86,6 +99,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if form.CheckinEnabled && !form.CheckinQR && !form.CheckinGeo {
+		return web.Invalid("checkin_qr", "Choisis au moins une façon de pointer : QR code ou géolocalisation.")
+	}
 	values := db.Values{"name": form.Name, "description": form.Description, "address": form.Address, "zip": form.Zip,
 		"city": form.City, "phone": form.Phone, "email": form.Email, "website": form.Website, "instagram": form.Instagram,
 		"timezone": form.Timezone, "booking_window_days": form.BookingWindowDays, "cancellation_hours": form.CancellationHours,
@@ -94,7 +110,10 @@ func Update(r *web.Request) *web.Response {
 		"planning_publish_weekday": form.PlanningPublishDay, "planning_publish_time": form.PlanningPublishTime, "billing_anchor": form.BillingAnchor,
 		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
-		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications)}
+		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications),
+		"checkin_enabled": form.CheckinEnabled, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
+		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
+		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes}
 	disk := storage.Use("public")
 	if form.Logo != nil {
 		path, err := form.Logo.Store(r, disk, "logos")

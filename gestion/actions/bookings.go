@@ -31,6 +31,9 @@ type BookOptions struct {
 	Force bool
 	// SelfService is a member booking on their own: the box's booking window applies too...
 	SelfService bool
+	// OnSite is a member booking as they check in at the box: being already there, the booking
+	// window's closing before the class doesn't hold them back, the formula and capacity still do...
+	OnSite bool
 }
 
 func (o BookOptions) refusal(desk, self error) error {
@@ -85,7 +88,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 		if err != nil {
 			return err
 		}
-		if opts.SelfService {
+		if opts.SelfService && !opts.OnSite {
 			if err := checkBookingWindow(ctx, locked, box); err != nil {
 				return err
 			}

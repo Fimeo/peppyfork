@@ -227,6 +227,7 @@ func settingsForm(name string) url.Values {
 		"booking_closes_minutes": {"0"}, "wod_reveal": {"day_before"}, "planning_publication": {"rolling"},
 		"planning_visible_days": {"28"}, "planning_publish_weekday": {"7"}, "planning_publish_time": {"18:00"},
 		"billing_anchor": {models.AnchorAnniversary}, "notifications[welcome]": {"1"}, "notifications[class_moved]": {"0"},
+		"checkin_radius_m": {"150"}, "checkin_opens_minutes": {"30"}, "checkin_closes_minutes": {"15"},
 	}
 }
 

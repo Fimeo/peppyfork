@@ -25,6 +25,8 @@ const paths: Record<string, string> = {
     eye: 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
     board: 'M3 4h18v12H3zM8 20h8M12 16v4',
     x: 'M18 6 6 18M6 6l12 12',
+    qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2',
+    pin: 'M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z',
     chevronLeft: 'M15 18l-6-6 6-6',
     chevronRight: 'M9 18l6-6-6-6',
     check: 'M20 6 9 17l-5-5',
@@ -72,7 +74,19 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
     );
 }
 
-export function Card({ title, actions, children, className = '', padded = true }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; padded?: boolean }) {
+export function Card({
+    title,
+    actions,
+    children,
+    className = '',
+    padded = true,
+}: {
+    title?: ReactNode;
+    actions?: ReactNode;
+    children: ReactNode;
+    className?: string;
+    padded?: boolean;
+}) {
     return (
         <section className={`card ${className}`}>
             {(title || actions) && (
@@ -86,8 +100,19 @@ export function Card({ title, actions, children, className = '', padded = true }
     );
 }
 
-export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: 'volt' | 'danger' | 'warn' }) {
-    const color = tone === 'volt' ? 'text-volt' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : '';
+export function Stat({
+    label,
+    value,
+    hint,
+    tone,
+}: {
+    label: string;
+    value: ReactNode;
+    hint?: ReactNode;
+    tone?: 'volt' | 'danger' | 'warn';
+}) {
+    const color =
+        tone === 'volt' ? 'text-volt' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : '';
     return (
         <div className="card p-4">
             <div className="label">{label}</div>
@@ -107,7 +132,13 @@ const tones: Record<string, string> = {
 };
 
 export function Badge({ tone = 'muted', children }: { tone?: keyof typeof tones | string; children: ReactNode }) {
-    return <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${tones[tone] ?? tones.muted}`}>{children}</span>;
+    return (
+        <span
+            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap ${tones[tone] ?? tones.muted}`}
+        >
+            {children}
+        </span>
+    );
 }
 
 export const statusTone: Record<string, string> = {
@@ -129,7 +160,19 @@ export const statusTone: Record<string, string> = {
     refunded: 'muted',
 };
 
-export function Field({ label, error, children, hint, className = '' }: { label?: string; error?: string; children: ReactNode; hint?: ReactNode; className?: string }) {
+export function Field({
+    label,
+    error,
+    children,
+    hint,
+    className = '',
+}: {
+    label?: string;
+    error?: string;
+    children: ReactNode;
+    hint?: ReactNode;
+    className?: string;
+}) {
     return (
         <label className={`block ${className}`}>
             {label && <span className="label">{label}</span>}
@@ -140,7 +183,19 @@ export function Field({ label, error, children, hint, className = '' }: { label?
     );
 }
 
-export function Modal({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
+export function Modal({
+    open,
+    onClose,
+    title,
+    children,
+    wide,
+}: {
+    open: boolean;
+    onClose: () => void;
+    title: string;
+    children: ReactNode;
+    wide?: boolean;
+}) {
     useEffect(() => {
         if (!open) return;
         const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -149,7 +204,10 @@ export function Modal({ open, onClose, title, children, wide }: { open: boolean;
     }, [open, onClose]);
     if (!open) return null;
     return (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+        <div
+            className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-4"
+            onClick={onClose}
+        >
             <div
                 className={`card max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
                 onClick={(e) => e.stopPropagation()}
@@ -211,7 +269,15 @@ export function Avatar({ name, color, size = 'size-8' }: { name: string; color?:
     );
 }
 
-export function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: ReactNode }) {
+export function Toggle({
+    checked,
+    onChange,
+    label,
+}: {
+    checked: boolean;
+    onChange: (v: boolean) => void;
+    label?: ReactNode;
+}) {
     return (
         <label className="flex cursor-pointer items-center justify-between gap-3 py-1.5">
             {label && <span className="text-sm">{label}</span>}
@@ -222,7 +288,9 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
                 onClick={() => onChange(!checked)}
                 className={`relative h-6 w-11 shrink-0 rounded-full transition ${checked ? 'bg-volt' : 'bg-surface-3'}`}
             >
-                <span className={`absolute top-0.5 size-5 rounded-full bg-bg transition ${checked ? 'left-[22px]' : 'left-0.5'}`} />
+                <span
+                    className={`absolute top-0.5 size-5 rounded-full bg-bg transition ${checked ? 'left-[22px]' : 'left-0.5'}`}
+                />
             </button>
         </label>
     );

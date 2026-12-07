@@ -26,7 +26,7 @@ function addDays(iso: string, n: number) {
 const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(new Date(iso));
 
 export default function PlanningIndex({ week, classes, waitlists, types, coaches }: Props) {
-    const { auth } = usePage<SharedProps>().props;
+    const { auth, box } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(week, i)), [week]);
     const today = todayISO();
@@ -78,7 +78,11 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                 subtitle={range}
                 actions={
                     <>
-                        <select className="field w-auto" value={coachFilter ?? ''} onChange={(e) => setCoachFilter(e.target.value ? Number(e.target.value) : null)}>
+                        <select
+                            className="field w-auto"
+                            value={coachFilter ?? ''}
+                            onChange={(e) => setCoachFilter(e.target.value ? Number(e.target.value) : null)}
+                        >
                             <option value="">Tous les coachs</option>
                             {coaches.map((c) => (
                                 <option key={c.id} value={c.id}>
@@ -87,16 +91,33 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                             ))}
                         </select>
                         <div className="flex">
-                            <button className="btn rounded-r-none" onClick={() => go(addDays(week, -7))} aria-label="Semaine précédente">
+                            <button
+                                className="btn rounded-r-none"
+                                onClick={() => go(addDays(week, -7))}
+                                aria-label="Semaine précédente"
+                            >
                                 <Icon name="chevronLeft" className="size-4" />
                             </button>
                             <button className="btn rounded-none border-x-0" onClick={() => go(today)}>
                                 Aujourd'hui
                             </button>
-                            <button className="btn rounded-l-none" onClick={() => go(addDays(week, 7))} aria-label="Semaine suivante">
+                            <button
+                                className="btn rounded-l-none"
+                                onClick={() => go(addDays(week, 7))}
+                                aria-label="Semaine suivante"
+                            >
                                 <Icon name="chevronRight" className="size-4" />
                             </button>
                         </div>
+                        {box?.checkin && (
+                            <Link
+                                href="/checkin/affiche"
+                                className="btn"
+                                title="QR code de pointage à afficher à l'entrée"
+                            >
+                                <Icon name="qr" className="size-4" /> QR pointage
+                            </Link>
+                        )}
                         {isAdmin && (
                             <>
                                 <Link href="/planning/modeles" className="btn">
@@ -127,7 +148,9 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                 </div>
                 <div className="space-y-2">
                     {(byDay[selected] ?? []).map(card)}
-                    {!(byDay[selected] ?? []).length && <div className="card p-8 text-center text-sm text-muted">Aucun cours ce jour-là.</div>}
+                    {!(byDay[selected] ?? []).length && (
+                        <div className="card p-8 text-center text-sm text-muted">Aucun cours ce jour-là.</div>
+                    )}
                 </div>
             </div>
 
@@ -135,14 +158,19 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
             <div className="hidden gap-2 lg:grid lg:grid-cols-7">
                 {days.map((d, i) => (
                     <div key={d} className="min-w-0">
-                        <div className={`mb-2 flex items-baseline justify-between rounded-lg px-2 py-1 ${d === today ? 'bg-volt/10 text-volt' : 'text-muted'}`}>
+                        <div
+                            className={`mb-2 flex items-baseline justify-between rounded-lg px-2 py-1 ${d === today ? 'bg-volt/10 text-volt' : 'text-muted'}`}
+                        >
                             <span className="text-xs font-semibold uppercase">{dayNames[i]}</span>
                             <span className="h-display text-xl">{Number(d.slice(8))}</span>
                         </div>
                         <div className="space-y-2">
                             {(byDay[d] ?? []).map(card)}
                             {isAdmin && (
-                                <button onClick={() => setCreating(d)} className="w-full rounded-xl border border-dashed border-line py-2 text-xs text-faint hover:border-volt/50 hover:text-volt">
+                                <button
+                                    onClick={() => setCreating(d)}
+                                    className="w-full rounded-xl border border-dashed border-line py-2 text-xs text-faint hover:border-volt/50 hover:text-volt"
+                                >
                                     + Ajouter
                                 </button>
                             )}
@@ -152,7 +180,9 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
             </div>
 
             <Modal open={creating !== null} onClose={() => setCreating(null)} title="Nouveau cours">
-                {creating !== null && <ClassForm types={types} coaches={coaches} day={creating} onDone={() => setCreating(null)} />}
+                {creating !== null && (
+                    <ClassForm types={types} coaches={coaches} day={creating} onDone={() => setCreating(null)} />
+                )}
             </Modal>
         </AppLayout>
     );
