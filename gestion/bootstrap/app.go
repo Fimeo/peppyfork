@@ -1,0 +1,100 @@
+package bootstrap
+
+import (
+	laravel "go.laravel.com"
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/db"
+	"go.laravel.com/db/postgres"
+	"go.laravel.com/inertia"
+	"go.laravel.com/middleware"
+	"go.laravel.com/web"
+
+	"app/commands"
+	"app/database/migrations"
+	"app/database/schema"
+	"app/database/seeders"
+	"app/jobs"
+	"app/listeners"
+	"app/mails"
+	"app/models"
+	"app/resources"
+	"app/routes"
+	"app/services"
+)
+
+func Options() laravel.Options {
+	return laravel.Options{
+		Routes: laravel.Routes{
+			Web:    routes.Web,
+			API:    routes.API,
+			Bare:   routes.Webhooks,
+			Health: "/up",
+		},
+		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			m.Web.Append(auth.Session[models.User]{})
+			m.Web.Append(inertia.Middleware{
+				Share:     share,
+				ErrorPage: "Error",
+			})
+			m.Replace(middleware.TrimStrings{Except: []string{"password", "body"}})
+		},
+		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
+		Register: func(app *laravel.Registrar) error {
+			app.Mailer("smtp", mails.SMTP{
+				Host:     app.Env().String("SMTP_HOST", "127.0.0.1"),
+				Port:     app.Env().Int("SMTP_PORT", 1025),
+				Username: app.Env().String("SMTP_USERNAME", ""),
+				Password: app.Env().String("SMTP_PASSWORD", ""),
+			})
+			return nil
+		},
+		Views: resources.Views,
+
+		Drivers:    []db.Driver{postgres.Driver},
+		Migrations: migrations.All,
+		Schema:     schema.Dumps,
+		Seeders:    seeders.All,
+
+		Commands:  commands.All,
+		Schedule:  commands.Schedule,
+		Listeners: listeners.All,
+		Jobs:      jobs.All,
+
+		Services: laravel.BuildServices(services.New),
+	}
+}
+
+type sharedUser struct {
+	ID        int64       `json:"id"`
+	FirstName string      `json:"first_name"`
+	LastName  string      `json:"last_name"`
+	Email     string      `json:"email"`
+	Role      models.Role `json:"role"`
+	IsAdmin   bool        `json:"is_admin"`
+}
+
+type sharedBox struct {
+	Name    string `json:"name"`
+	LogoURL string `json:"logo_url"`
+}
+
+func share(r *web.Request) (inertia.Props, error) {
+	props := inertia.Props{
+		"name":   config.From(r).App.Name,
+		"status": r.Session().Get("status"),
+		"stripe": services.From(r).Stripe.Enabled(),
+	}
+	if user := models.CurrentUser(r); user != nil {
+		props["auth.user"] = sharedUser{
+			ID: user.ID, FirstName: user.FirstName, LastName: user.LastName, Email: user.Email,
+			Role: user.Role, IsAdmin: user.IsAdmin(),
+		}
+		box, err := models.Box(r)
+		if err != nil {
+			return nil, err
+		}
+		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL()}
+	}
+	return props, nil
+}

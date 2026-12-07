@@ -1,0 +1,359 @@
+package actions
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strconv"
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+
+	"app/models"
+)
+
+var (
+	ErrClassCancelled = refuse("Ce cours est annulé")
+	ErrAlreadyBooked  = refuse("Cette personne est déjà inscrite à ce cours")
+	ErrNoSubscription = refuse("Aucun abonnement valide pour ce cours : inscris-la de force ou ajoute une formule")
+	ErrWeeklyQuota    = refuse("Quota de séances de la semaine atteint")
+	ErrClassFull      = refuse("Le cours est complet")
+)
+
+type BookOptions struct {
+	// Force books past the capacity, the subscription and the weekly quota, as the front desk may...
+	Force bool
+}
+
+// BookMember signs a member up for a class, or puts them on its waitlist when it is full...
+func BookMember(ctx context.Context, class models.Class, member models.User, opts BookOptions) (models.Booking, error) {
+	var booking models.Booking
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		locked, err := lockClass(ctx, class.ID)
+		if err != nil {
+			return err
+		}
+		if locked.IsCancelled() {
+			return ErrClassCancelled
+		}
+		existing, err := model.Query[models.Booking]().
+			WhereEq("class_id", class.ID).WhereEq("user_id", member.ID).
+			WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).First(ctx)
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		box, err := models.Box(ctx)
+		if err != nil {
+			return err
+		}
+		if existing.ID != 0 {
+			// A forced booking lets a waitlisted member in past the capacity...
+			if existing.Status != models.Waitlisted || !opts.Force {
+				return ErrAlreadyBooked
+			}
+			if err := model.Update(ctx, &existing, db.Values{"status": models.Booked, "waitlist_position": nil, "forced": true}); err != nil {
+				return err
+			}
+			if existing.SubscriptionID != nil {
+				if _, err := model.Query[models.Subscription]().WhereEq("id", *existing.SubscriptionID).WhereNotNull("sessions_left").
+					Decrement(ctx, "sessions_left", 1); err != nil {
+					return err
+				}
+			}
+			booking = existing
+			return Notify(ctx, "waitlist_promoted", member, classVars(ctx, locked, box))
+		}
+		day := date.Of(locked.StartsAt.In(box.Location()))
+
+		sub, err := subscriptionFor(ctx, member.ID, day)
+		if err != nil {
+			return err
+		}
+		if !opts.Force {
+			if sub == nil {
+				return ErrNoSubscription
+			}
+			if err := checkWeeklyQuota(ctx, *sub, member.ID, locked.StartsAt, box.Location()); err != nil {
+				return err
+			}
+		}
+
+		booked, err := bookedCount(ctx, class.ID)
+		if err != nil {
+			return err
+		}
+		booking = models.Booking{ClassID: class.ID, UserID: &member.ID, Kind: "member", Status: models.Booked, Forced: opts.Force}
+		if creator := models.CurrentUser(ctx); creator != nil {
+			booking.CreatedBy = &creator.ID
+		}
+		if sub != nil {
+			booking.SubscriptionID = &sub.ID
+		}
+		if booked >= locked.Capacity && !opts.Force {
+			if !box.WaitlistEnabled {
+				return ErrClassFull
+			}
+			position, err := nextWaitlistPosition(ctx, class.ID)
+			if err != nil {
+				return err
+			}
+			booking.Status = models.Waitlisted
+			booking.WaitlistPosition = &position
+		}
+		booking.User = &member
+		booking.Class = &locked
+		if err := model.Create(ctx, &booking); err != nil {
+			return err
+		}
+		if booking.Status == models.Booked && sub != nil && sub.SessionsLeft != nil {
+			if err := model.Decrement(ctx, sub, "sessions_left", 1); err != nil {
+				return err
+			}
+		}
+		if booking.Status == models.Booked {
+			return Notify(ctx, "booking_confirmed", member, classVars(ctx, locked, box))
+		}
+		return nil
+	})
+
+	return booking, err
+}
+
+type Guest struct {
+	Kind       string // dropin or trial
+	Name       string
+	Email      string
+	Phone      string
+	PriceCents int64
+	Paid       bool
+	Method     string
+}
+
+// AddGuest books a drop-in or a trial visitor who has no account, and records what they paid...
+func AddGuest(ctx context.Context, class models.Class, guest Guest, force bool) (models.Booking, error) {
+	var booking models.Booking
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
+		locked, err := lockClass(ctx, class.ID)
+		if err != nil {
+			return err
+		}
+		if locked.IsCancelled() {
+			return ErrClassCancelled
+		}
+		booked, err := bookedCount(ctx, class.ID)
+		if err != nil {
+			return err
+		}
+		if booked >= locked.Capacity && !force {
+			return ErrClassFull
+		}
+
+		booking = models.Booking{
+			ClassID: class.ID, Kind: guest.Kind, Status: models.Booked, Forced: force,
+			GuestName: guest.Name, GuestEmail: guest.Email, GuestPhone: guest.Phone,
+			PriceCents: guest.PriceCents, Paid: guest.Paid,
+		}
+		if creator := models.CurrentUser(ctx); creator != nil {
+			booking.CreatedBy = &creator.ID
+		}
+		if err := model.Create(ctx, &booking); err != nil {
+			return err
+		}
+		if guest.PriceCents > 0 {
+			label := "Drop-in"
+			if guest.Kind == "trial" {
+				label = "Séance d'essai"
+			}
+			payment := models.Payment{
+				BookingID: &booking.ID, Label: label + " · " + guest.Name, AmountCents: guest.PriceCents,
+				Status: "pending", Method: guest.Method,
+			}
+			if guest.Paid {
+				payment.Status = "paid"
+				payment.PaidAt = new(date.Now(ctx))
+			}
+			return model.Create(ctx, &payment)
+		}
+		return nil
+	})
+
+	return booking, err
+}
+
+// CancelBooking frees a spot, gives the session back unless it is a late cancellation, and
+// promotes the first person on the waitlist...
+func CancelBooking(ctx context.Context, booking models.Booking, late bool, notify bool) error {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		class, err := lockClass(ctx, booking.ClassID)
+		if err != nil {
+			return err
+		}
+		if !booking.IsActive() {
+			return nil
+		}
+		wasBooked := booking.Status == models.Booked
+		status := models.Cancelled
+		if late && wasBooked {
+			status = models.LateCancel
+		}
+		if err := model.Update(ctx, &booking, db.Values{"status": status, "cancelled_at": date.Now(ctx), "waitlist_position": nil}); err != nil {
+			return err
+		}
+
+		box, err := models.Box(ctx)
+		if err != nil {
+			return err
+		}
+		refund := wasBooked && booking.SubscriptionID != nil && (status == models.Cancelled || !box.LateCancelUsesSession)
+		if refund {
+			if _, err := model.Query[models.Subscription]().WhereEq("id", *booking.SubscriptionID).WhereNotNull("sessions_left").
+				Increment(ctx, "sessions_left", 1); err != nil {
+				return err
+			}
+		}
+
+		if notify && booking.UserID != nil {
+			member, err := model.Find[models.User](ctx, *booking.UserID)
+			if err != nil {
+				return err
+			}
+			if err := Notify(ctx, "booking_cancelled", member, classVars(ctx, class, box)); err != nil {
+				return err
+			}
+		}
+		if wasBooked && class.StartsAt.After(date.Now(ctx)) {
+			return PromoteWaitlist(ctx, class)
+		}
+		return nil
+	})
+}
+
+// PromoteWaitlist moves people from the waitlist into the class while spots are free...
+func PromoteWaitlist(ctx context.Context, class models.Class) error {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	for {
+		booked, err := bookedCount(ctx, class.ID)
+		if err != nil || booked >= class.Capacity {
+			return err
+		}
+		next, err := model.Query[models.Booking]().With("user").
+			WhereEq("class_id", class.ID).WhereEq("status", models.Waitlisted).
+			OrderBy("waitlist_position").OrderBy("id").First(ctx)
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		if err := model.Update(ctx, &next, db.Values{"status": models.Booked, "waitlist_position": nil}); err != nil {
+			return err
+		}
+		if next.SubscriptionID != nil {
+			if _, err := model.Query[models.Subscription]().WhereEq("id", *next.SubscriptionID).WhereNotNull("sessions_left").
+				Decrement(ctx, "sessions_left", 1); err != nil {
+				return err
+			}
+		}
+		if next.User != nil {
+			if err := Notify(ctx, "waitlist_promoted", *next.User, classVars(ctx, class, box)); err != nil {
+				return err
+			}
+		}
+	}
+}
+
+// IsLateCancellation tells whether cancelling now falls inside the box's cancellation delay...
+func IsLateCancellation(ctx context.Context, class models.Class) (bool, error) {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return false, err
+	}
+	limit := class.StartsAt.Add(-time.Duration(box.CancellationHours) * time.Hour)
+	return date.Now(ctx).After(limit), nil
+}
+
+func lockClass(ctx context.Context, id int64) (models.Class, error) {
+	return model.Query[models.Class]().With("class_type").LockForUpdate().Find(ctx, id)
+}
+
+func bookedCount(ctx context.Context, classID int64) (int64, error) {
+	n, err := model.Query[models.Booking]().WhereEq("class_id", classID).WhereEq("status", models.Booked).Count(ctx)
+	return int64(n), err
+}
+
+func nextWaitlistPosition(ctx context.Context, classID int64) (int64, error) {
+	max, err := model.Query[models.Booking]().WhereEq("class_id", classID).WhereEq("status", models.Waitlisted).
+		Max[*int64](ctx, "waitlist_position")
+	if err != nil || max == nil {
+		return 1, err
+	}
+	return *max + 1, nil
+}
+
+// subscriptionFor picks the member's subscription that covers day, preferring unlimited ones...
+func subscriptionFor(ctx context.Context, userID int64, day date.Date) (*models.Subscription, error) {
+	subs, err := model.Query[models.Subscription]().With("offer").
+		WhereEq("user_id", userID).WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue}).
+		OrderBy("start_date").Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	var best *models.Subscription
+	for i := range subs {
+		if !subs[i].CoversDay(day) {
+			continue
+		}
+		if best == nil || (best.SessionsLeft != nil && subs[i].SessionsLeft == nil) {
+			best = &subs[i]
+		}
+	}
+	return best, nil
+}
+
+func checkWeeklyQuota(ctx context.Context, sub models.Subscription, userID int64, at time.Time, loc *time.Location) error {
+	if sub.Offer == nil || sub.Offer.SessionsPerWeek == nil {
+		return nil
+	}
+	start := date.StartOfWeek(at.In(loc))
+	n, err := model.Query[models.Booking]().
+		Join("classes", "classes.id", "=", "bookings.class_id").
+		WhereEq("bookings.user_id", userID).WhereEq("bookings.status", models.Booked).
+		WhereGe("classes.starts_at", start).WhereLt("classes.starts_at", start.AddDate(0, 0, 7)).
+		Count(ctx)
+	if err != nil {
+		return err
+	}
+	if int64(n) >= *sub.Offer.SessionsPerWeek {
+		return fmt.Errorf("%w (%d/%d)", ErrWeeklyQuota, n, *sub.Offer.SessionsPerWeek)
+	}
+	return nil
+}
+
+func classVars(ctx context.Context, class models.Class, box models.BoxSettings) map[string]string {
+	at := class.StartsAt.In(box.Location())
+	name := class.Title
+	if name == "" && class.ClassType != nil {
+		name = class.ClassType.Name
+	}
+	return map[string]string{
+		"cours": name,
+		"date":  FrenchDate(at),
+		"heure": at.Format("15h04"),
+		"delai": strconv.FormatInt(box.CancellationHours, 10),
+	}
+}
+
+var frenchDays = []string{"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"}
+var frenchMonths = []string{"", "janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"}
+
+func FrenchDate(t time.Time) string {
+	return fmt.Sprintf("%s %d %s", frenchDays[t.Weekday()], t.Day(), frenchMonths[t.Month()])
+}

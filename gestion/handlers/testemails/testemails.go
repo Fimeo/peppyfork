@@ -1,0 +1,36 @@
+package testemails
+
+import (
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/handlers/support"
+	"app/models"
+)
+
+type Form struct {
+	Key string `json:"key"`
+}
+
+func (f *Form) Rules() validation.Rules {
+	return validation.For(f, rule.Field(&f.Key, rule.Required, rule.Exists("email_templates", "key")))
+}
+
+// Store sends the template to the person testing it, filled with sample values.
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	me := models.CurrentUser(r)
+	sample := map[string]string{
+		"nom": me.LastName, "email": me.Email, "mot_de_passe": "Exemple123", "cours": "CrossFit", "date": "lundi 12 janvier",
+		"heure": "18:00", "delai": "4", "motif": "coach malade", "formule": "Illimité", "fin": "31/01", "montant": "99 €",
+		"libelle": "Illimité · janvier", "lien": "https://exemple.fr/paiement", "titre": "Compétition interne", "texte": "Inscriptions ouvertes !",
+		"jours": "14", "derniere_visite": "02/01", "produit": "Whey 1 kg", "stock": "2", "sujet": "Message de test", "message": "Ceci est un test.",
+	}
+	err = actions.NotifyAddress(r, form.Key, &me.ID, me.Email, me.FirstName, sample)
+	return support.Outcome(r, err, "E-mail de test envoyé à "+me.Email)
+}

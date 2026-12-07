@@ -1,0 +1,147 @@
+import { useForm } from '@inertiajs/react';
+
+import AppLayout from '@/layouts/AppLayout';
+import type { BoxSettings } from '@/lib/types';
+import { Card, Field, PageHeader, Toggle } from '@/lib/ui';
+
+const notificationLabels: [string, string][] = [
+    ['welcome', 'Bienvenue à la création de compte'],
+    ['booking_confirmation', 'Confirmation de réservation'],
+    ['booking_cancelled', 'Annulation de réservation'],
+    ['waitlist_promoted', "Place libérée (liste d'attente)"],
+    ['class_cancelled', 'Cours annulé par la box'],
+    ['subscription_expiry', "Fin d'abonnement proche"],
+    ['payment_failed', 'Paiement refusé'],
+    ['new_feed_post', 'Nouvelle publication du feed (si demandé)'],
+    ['low_stock_alert', "Stock bas (à l'équipe)"],
+];
+
+export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; logoUrl: string }) {
+    const form = useForm({
+        name: box.name,
+        description: box.description,
+        address: box.address,
+        zip: box.zip,
+        city: box.city,
+        phone: box.phone,
+        email: box.email,
+        website: box.website,
+        instagram: box.instagram,
+        timezone: box.timezone || 'Europe/Paris',
+        booking_window_days: box.booking_window_days,
+        cancellation_hours: box.cancellation_hours,
+        booking_closes_minutes: box.booking_closes_minutes,
+        waitlist_enabled: box.waitlist_enabled,
+        late_cancel_uses_session: box.late_cancel_uses_session,
+        dropin_price_cents: box.dropin_price_cents,
+        trial_price_cents: box.trial_price_cents,
+        notifications: box.notifications ?? {},
+        logo: null as File | null,
+        remove_logo: false,
+    });
+    const text = (key: 'name' | 'address' | 'zip' | 'city' | 'phone' | 'email' | 'website' | 'instagram', label: string, className = '') => (
+        <Field label={label} error={form.errors[key]} className={className}>
+            <input className="field" value={form.data[key]} onChange={(e) => form.setData(key, e.target.value)} />
+        </Field>
+    );
+    const num = (key: 'booking_window_days' | 'cancellation_hours' | 'booking_closes_minutes', label: string, hint?: string) => (
+        <Field label={label} error={form.errors[key]} hint={hint}>
+            <input type="number" min={0} className="field" value={form.data[key]} onChange={(e) => form.setData(key, Number(e.target.value))} />
+        </Field>
+    );
+    const preview = form.data.logo ? URL.createObjectURL(form.data.logo) : form.data.remove_logo ? '' : logoUrl;
+    return (
+        <AppLayout title="Paramètres">
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    form.post('/parametres', { preserveScroll: true, forceFormData: true, onSuccess: () => form.setData('logo', null) });
+                }}
+            >
+                <PageHeader
+                    title="Paramètres de la box"
+                    actions={
+                        <button className="btn btn-primary" disabled={form.processing}>
+                            Enregistrer
+                        </button>
+                    }
+                />
+                <div className="grid gap-5 lg:grid-cols-3">
+                    <div className="space-y-5 lg:col-span-2">
+                        <Card title="Identité">
+                            <div className="mb-4 flex items-center gap-4">
+                                {preview ? (
+                                    <img src={preview} alt="Logo" className="size-20 rounded-2xl object-cover" />
+                                ) : (
+                                    <span className="h-display flex size-20 items-center justify-center rounded-2xl bg-volt text-4xl text-volt-ink">{form.data.name.slice(0, 1)}</span>
+                                )}
+                                <div className="space-y-2">
+                                    <label className="btn btn-sm cursor-pointer">
+                                        Changer le logo
+                                        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={(e) => form.setData((d) => ({ ...d, logo: e.target.files?.[0] ?? null, remove_logo: false }))} />
+                                    </label>
+                                    {(logoUrl || form.data.logo) && (
+                                        <button type="button" className="btn btn-sm btn-danger ml-2" onClick={() => form.setData((d) => ({ ...d, logo: null, remove_logo: true }))}>
+                                            Retirer
+                                        </button>
+                                    )}
+                                    {form.errors.logo && <p className="text-xs text-danger">{form.errors.logo}</p>}
+                                    <p className="text-xs text-faint">PNG, JPG, WebP ou SVG, 2 Mo max. Carré de préférence.</p>
+                                </div>
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                                {text('name', 'Nom de la box', 'col-span-2')}
+                                <Field label="Description" error={form.errors.description} className="col-span-2" hint="Affichée aux adhérents et dans les e-mails.">
+                                    <textarea className="field" rows={4} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+                                </Field>
+                            </div>
+                        </Card>
+                        <Card title="Coordonnées">
+                            <div className="grid grid-cols-2 gap-3">
+                                {text('address', 'Adresse', 'col-span-2')}
+                                {text('zip', 'Code postal')}
+                                {text('city', 'Ville')}
+                                {text('phone', 'Téléphone')}
+                                {text('email', 'E-mail de contact')}
+                                {text('website', 'Site web')}
+                                {text('instagram', 'Instagram')}
+                            </div>
+                        </Card>
+                        <Card title="Réservations">
+                            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                {num('booking_window_days', 'Ouverture (jours avant)')}
+                                {num('cancellation_hours', 'Annulation gratuite (h avant)', 'En deçà : annulation tardive')}
+                                {num('booking_closes_minutes', 'Clôture (min avant)')}
+                                <Field label="Prix drop-in (€)" error={form.errors.dropin_price_cents}>
+                                    <input type="number" step="0.5" className="field" value={form.data.dropin_price_cents / 100} onChange={(e) => form.setData('dropin_price_cents', Math.round(Number(e.target.value) * 100))} />
+                                </Field>
+                                <Field label="Prix séance d'essai (€)" error={form.errors.trial_price_cents}>
+                                    <input type="number" step="0.5" className="field" value={form.data.trial_price_cents / 100} onChange={(e) => form.setData('trial_price_cents', Math.round(Number(e.target.value) * 100))} />
+                                </Field>
+                                <Field label="Fuseau horaire" error={form.errors.timezone}>
+                                    <select className="field" value={form.data.timezone} onChange={(e) => form.setData('timezone', e.target.value)}>
+                                        {['Europe/Paris', 'Europe/Brussels', 'Europe/Zurich', 'Europe/Luxembourg', 'America/Montreal', 'Indian/Reunion', 'America/Martinique', 'Pacific/Noumea'].map((tz) => (
+                                            <option key={tz}>{tz}</option>
+                                        ))}
+                                    </select>
+                                </Field>
+                            </div>
+                            <div className="mt-3 divide-y divide-line">
+                                <Toggle checked={form.data.waitlist_enabled} onChange={(v) => form.setData('waitlist_enabled', v)} label="Liste d'attente quand un cours est complet" />
+                                <Toggle checked={form.data.late_cancel_uses_session} onChange={(v) => form.setData('late_cancel_uses_session', v)} label="Une annulation tardive décompte la séance" />
+                            </div>
+                        </Card>
+                    </div>
+                    <Card title="Notifications e-mail" className="h-fit">
+                        <p className="mb-3 text-xs text-muted">Les textes se modifient dans E-mails & relances.</p>
+                        <div className="divide-y divide-line">
+                            {notificationLabels.map(([key, label]) => (
+                                <Toggle key={key} checked={!!form.data.notifications[key]} onChange={(v) => form.setData('notifications', { ...form.data.notifications, [key]: v })} label={label} />
+                            ))}
+                        </div>
+                    </Card>
+                </div>
+            </form>
+        </AppLayout>
+    );
+}

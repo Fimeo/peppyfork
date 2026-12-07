@@ -1,0 +1,33 @@
+package feature_test
+
+import (
+	"testing"
+
+	"go.laravel.com/laraveltest"
+	"go.laravel.com/model"
+
+	"app/database/factories"
+	"app/models"
+	"app/tests"
+)
+
+// newBox starts an application with a configured box and signs in its manager.
+func newBox(t *testing.T) (*laraveltest.Client, models.User) {
+	t.Helper()
+	client := tests.New(t)
+	box := models.BoxSettings{Name: "CrossFit Test", City: "Lyon", WaitlistEnabled: true}
+	if err := model.Create(client.Context(), &box); err != nil {
+		t.Fatal(err)
+	}
+	manager := client.Create(factories.Manager)
+	return client.ActingAs(&manager), manager
+}
+
+func bookingOf(t *testing.T, client *laraveltest.Client, classID, userID int64) models.Booking {
+	t.Helper()
+	booking, err := model.Query[models.Booking]().WhereEq("class_id", classID).WhereEq("user_id", userID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return booking
+}

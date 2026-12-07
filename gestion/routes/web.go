@@ -1,0 +1,174 @@
+package routes
+
+import (
+	"net/http"
+
+	"go.laravel.com/auth"
+	"go.laravel.com/config"
+	"go.laravel.com/routing"
+	"go.laravel.com/web"
+
+	"app/handlers/account"
+	"app/handlers/bookings"
+	"app/handlers/campaigns"
+	"app/handlers/checkoutlinks"
+	"app/handlers/classcancellations"
+	"app/handlers/classes"
+	"app/handlers/classgenerations"
+	"app/handlers/classtypes"
+	"app/handlers/dashboard"
+	"app/handlers/demopayments"
+	"app/handlers/emails"
+	"app/handlers/emailtemplates"
+	"app/handlers/feedposts"
+	"app/handlers/guests"
+	"app/handlers/history"
+	"app/handlers/hours"
+	"app/handlers/hoursexports"
+	"app/handlers/memberarchives"
+	"app/handlers/memberemails"
+	"app/handlers/memberibans"
+	"app/handlers/memberpasswords"
+	"app/handlers/members"
+	"app/handlers/offers"
+	"app/handlers/passwords"
+	"app/handlers/paymentexports"
+	"app/handlers/payments"
+	"app/handlers/planning"
+	"app/handlers/products"
+	"app/handlers/reminderruns"
+	"app/handlers/reminders"
+	"app/handlers/salecancellations"
+	"app/handlers/sales"
+	"app/handlers/scheduletemplates"
+	"app/handlers/sessions"
+	"app/handlers/settings"
+	"app/handlers/shop"
+	"app/handlers/staff"
+	"app/handlers/stockmovements"
+	"app/handlers/subscriptioncancellations"
+	"app/handlers/subscriptionpauses"
+	"app/handlers/subscriptions"
+	"app/handlers/testemails"
+	"app/handlers/timeentries"
+	"app/handlers/workouts"
+	"app/team"
+)
+
+func Web(route *routing.Router, cfg *config.Config) {
+	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
+		route.Get("/connexion", sessions.Create).Name("login")
+		route.Post("/connexion", sessions.Store)
+	})
+	route.Post("/deconnexion", sessions.Destroy).Name("logout")
+
+	// The demo stand-in for Stripe Checkout, opened by members from their payment email...
+	route.Get("/paiement-demo/{subscription}", demopayments.Show)
+	route.Post("/paiement-demo/{subscription}", demopayments.Store)
+	route.Get("/paiement-merci", demopayments.Thanks)
+
+	route.Middleware(auth.Authenticate{}, team.Staff{}).Group(func(route *routing.Router) {
+		staffRoutes(route)
+		route.Middleware(team.Managers{}).Group(managerRoutes)
+	})
+
+	route.Fallback(func(*web.Request) *web.Response {
+		return web.Abort(http.StatusNotFound)
+	})
+}
+
+// staffRoutes are open to coaches as well as managers: running classes, programming, selling.
+func staffRoutes(route *routing.Router) {
+	route.Get("/", dashboard.Show).Name("dashboard")
+
+	route.Get("/planning", planning.Index)
+	route.Get("/cours/{class}", classes.Show)
+	route.Put("/cours/{class}", classes.Update)
+	route.Post("/cours/{class}/inscriptions", bookings.Store)
+	route.Post("/cours/{class}/invites", guests.Store)
+	route.Patch("/inscriptions/{booking}", bookings.Update)
+	route.Delete("/inscriptions/{booking}", bookings.Destroy)
+
+	route.Get("/programmation", workouts.Index)
+	route.Post("/programmation", workouts.Store)
+	route.Put("/programmation/{workout}", workouts.Update)
+	route.Delete("/programmation/{workout}", workouts.Destroy)
+
+	route.Get("/adherents", members.Index)
+	route.Get("/adherents/{member}", members.Show)
+
+	route.Get("/boutique", shop.Index)
+	route.Post("/ventes", sales.Store)
+
+	route.Get("/feed", feedposts.Index)
+	route.Post("/feed", feedposts.Store)
+	route.Put("/feed/{post}", feedposts.Update)
+	route.Delete("/feed/{post}", feedposts.Destroy)
+
+	route.Get("/heures", hours.Index)
+	route.Get("/heures/export", hoursexports.Show)
+	route.Post("/heures", timeentries.Store)
+	route.Delete("/heures/{entry}", timeentries.Destroy)
+
+	route.Get("/compte", account.Show)
+	route.Put("/compte/mot-de-passe", passwords.Update)
+}
+
+// managerRoutes change the box's business: members, money, team, settings.
+func managerRoutes(route *routing.Router) {
+	route.Post("/cours", classes.Store)
+	route.Post("/cours/{class}/annulation", classcancellations.Store)
+	route.Get("/planning/modeles", scheduletemplates.Index)
+	route.Post("/planning/modeles", scheduletemplates.Store)
+	route.Put("/planning/modeles/{template}", scheduletemplates.Update)
+	route.Delete("/planning/modeles/{template}", scheduletemplates.Destroy)
+	route.Post("/planning/generation", classgenerations.Store)
+	route.Post("/types-cours", classtypes.Store)
+	route.Put("/types-cours/{type}", classtypes.Update)
+
+	route.Post("/adherents", members.Store)
+	route.Put("/adherents/{member}", members.Update)
+	route.Post("/adherents/{member}/archive", memberarchives.Store)
+	route.Delete("/adherents/{member}/archive", memberarchives.Destroy)
+	route.Put("/adherents/{member}/iban", memberibans.Update)
+	route.Post("/adherents/{member}/mot-de-passe", memberpasswords.Store)
+	route.Post("/adherents/{member}/emails", memberemails.Store)
+	route.Post("/adherents/{member}/abonnements", subscriptions.Store)
+	route.Put("/abonnements/{subscription}", subscriptions.Update)
+	route.Post("/abonnements/{subscription}/pause", subscriptionpauses.Store)
+	route.Delete("/abonnements/{subscription}/pause", subscriptionpauses.Destroy)
+	route.Post("/abonnements/{subscription}/resiliation", subscriptioncancellations.Store)
+	route.Post("/abonnements/{subscription}/lien-paiement", checkoutlinks.Store)
+
+	route.Get("/paiements", payments.Index)
+	route.Get("/paiements/export", paymentexports.Show)
+	route.Post("/paiements", payments.Store)
+	route.Patch("/paiements/{payment}", payments.Update)
+
+	route.Get("/formules", offers.Index)
+	route.Post("/formules", offers.Store)
+	route.Put("/formules/{offer}", offers.Update)
+
+	route.Post("/produits", products.Store)
+	route.Put("/produits/{product}", products.Update)
+	route.Post("/produits/{product}/stock", stockmovements.Store)
+	route.Post("/ventes/{sale}/annulation", salecancellations.Store)
+
+	route.Get("/emails", emails.Index)
+	route.Put("/emails/modeles/{template}", emailtemplates.Update)
+	route.Post("/emails/test", testemails.Store)
+	route.Post("/emails/campagnes", campaigns.Store)
+	route.Get("/relances", reminders.Index)
+	route.Post("/relances", reminders.Store)
+	route.Put("/relances/{reminder}", reminders.Update)
+	route.Post("/relances/{reminder}/envoi", reminderruns.Store)
+
+	route.Get("/equipe", staff.Index)
+	route.Post("/equipe", staff.Store)
+	route.Put("/equipe/{member}", staff.Update)
+	route.Post("/equipe/{member}/mot-de-passe", memberpasswords.Store)
+
+	route.Get("/historique", history.Index)
+	route.Get("/parametres", settings.Show)
+	route.Post("/parametres", settings.Update)
+}

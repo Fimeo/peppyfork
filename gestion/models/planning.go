@@ -1,0 +1,115 @@
+package models
+
+import (
+	"time"
+
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+)
+
+type ClassType struct {
+	ID                 int64     `json:"id"`
+	Name               string    `json:"name"`
+	Color              string    `json:"color" db:",default"`
+	Description        string    `json:"description" db:",default"`
+	DefaultCapacity    int64     `json:"default_capacity" db:",default"`
+	DefaultDurationMin int64     `json:"default_duration_min" db:",default"`
+	Archived           bool      `json:"archived" db:",default"`
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
+}
+
+func (c ClassType) AuditLabel() string { return c.Name }
+
+type ScheduleTemplate struct {
+	ID          int64     `json:"id"`
+	ClassTypeID int64     `json:"class_type_id"`
+	Weekday     int64     `json:"weekday"`
+	StartTime   string    `json:"start_time"`
+	DurationMin int64     `json:"duration_min" db:",default"`
+	Capacity    int64     `json:"capacity" db:",default"`
+	CoachID     *int64    `json:"coach_id"`
+	Active      bool      `json:"active" db:",default"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+
+	ClassType *ClassType `json:"class_type,omitzero" model:"belongs_to"`
+	Coach     *User      `json:"coach,omitzero" model:"belongs_to,foreign_key=coach_id"`
+}
+
+func (t ScheduleTemplate) AuditLabel() string {
+	return weekdays[t.Weekday%7] + " " + t.StartTime
+}
+
+var weekdays = []string{"Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"}
+
+type Class struct {
+	ID           int64      `json:"id"`
+	ClassTypeID  int64      `json:"class_type_id"`
+	TemplateID   *int64     `json:"template_id"`
+	CoachID      *int64     `json:"coach_id"`
+	AssistantID  *int64     `json:"assistant_id"`
+	Title        string     `json:"title" db:",default"`
+	StartsAt     time.Time  `json:"starts_at"`
+	EndsAt       time.Time  `json:"ends_at"`
+	Capacity     int64      `json:"capacity"`
+	Notes        string     `json:"notes" db:",default"`
+	CancelledAt  *time.Time `json:"cancelled_at"`
+	CancelReason string     `json:"cancel_reason" db:",default"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+
+	ClassType     *ClassType `json:"class_type,omitzero" model:"belongs_to"`
+	Coach         *User      `json:"coach,omitzero" model:"belongs_to,foreign_key=coach_id"`
+	Assistant     *User      `json:"assistant,omitzero" model:"belongs_to,foreign_key=assistant_id"`
+	Bookings      []Booking  `json:"bookings,omitzero" model:"has_many"`
+	BookingsCount *int       `json:"bookings_count,omitzero" model:"count"`
+}
+
+func (Class) TableName() string { return "classes" }
+
+func (c Class) AuditLabel() string {
+	label := c.StartsAt.In(paris).Format("02/01 15:04")
+	if c.Title != "" {
+		return c.Title + " " + label
+	}
+	if c.ClassType != nil {
+		return c.ClassType.Name + " " + label
+	}
+	return "Cours du " + label
+}
+
+func (c Class) IsCancelled() bool { return c.CancelledAt != nil }
+
+func (c Class) DurationMinutes() int64 { return int64(c.EndsAt.Sub(c.StartsAt).Minutes()) }
+
+var paris, _ = time.LoadLocation("Europe/Paris")
+
+type WorkoutBlock struct {
+	Title   string `json:"title"`
+	Kind    string `json:"kind"`
+	Content string `json:"content"`
+}
+
+type Workout struct {
+	ID          int64                   `json:"id"`
+	Date        date.Date               `json:"date"`
+	ClassTypeID *int64                  `json:"class_type_id"`
+	Title       string                  `json:"title" db:",default"`
+	Blocks      db.JSON[[]WorkoutBlock] `json:"blocks" db:",default"`
+	CoachNotes  string                  `json:"coach_notes" db:",default"`
+	Published   bool                    `json:"published" db:",default"`
+	AuthorID    *int64                  `json:"author_id"`
+	CreatedAt   time.Time               `json:"created_at"`
+	UpdatedAt   time.Time               `json:"updated_at"`
+
+	ClassType *ClassType `json:"class_type,omitzero" model:"belongs_to"`
+	Author    *User      `json:"author,omitzero" model:"belongs_to,foreign_key=author_id"`
+}
+
+func (w Workout) AuditLabel() string {
+	if w.Title != "" {
+		return w.Title + " (" + w.Date.Format("02/01") + ")"
+	}
+	return "WOD du " + w.Date.Format("02/01")
+}

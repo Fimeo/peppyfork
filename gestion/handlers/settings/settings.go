@@ -1,0 +1,100 @@
+package settings
+
+import (
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/storage"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/handlers/support"
+	"app/models"
+)
+
+func Show(r *web.Request) *web.Response {
+	box, err := model.Query[models.BoxSettings]().OrderBy("id").First(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Settings/Box", inertia.Props{"box": box, "logoUrl": box.LogoURL()})
+}
+
+type Form struct {
+	Name                  string               `json:"name"`
+	Description           string               `json:"description"`
+	Address               string               `json:"address"`
+	Zip                   string               `json:"zip"`
+	City                  string               `json:"city"`
+	Phone                 string               `json:"phone"`
+	Email                 string               `json:"email" transform:"lowercase"`
+	Website               string               `json:"website"`
+	Instagram             string               `json:"instagram"`
+	Timezone              string               `json:"timezone"`
+	BookingWindowDays     int64                `json:"booking_window_days"`
+	CancellationHours     int64                `json:"cancellation_hours"`
+	BookingClosesMinutes  int64                `json:"booking_closes_minutes"`
+	WaitlistEnabled       bool                 `json:"waitlist_enabled"`
+	LateCancelUsesSession bool                 `json:"late_cancel_uses_session"`
+	DropinPriceCents      int64                `json:"dropin_price_cents"`
+	TrialPriceCents       int64                `json:"trial_price_cents"`
+	Notifications         models.Notifications `json:"notifications"`
+	Logo                  *web.Upload          `json:"logo"`
+	RemoveLogo            bool                 `json:"remove_logo"`
+}
+
+func (f *Form) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Name, rule.Required, rule.Max(80)),
+		rule.Field(&f.Description, rule.Max(2000)),
+		rule.Field(&f.Address, rule.Max(255)),
+		rule.Field(&f.Zip, rule.Max(10)),
+		rule.Field(&f.City, rule.Max(80)),
+		rule.Field(&f.Phone, rule.Max(30)),
+		rule.Field(&f.Email, rule.Email),
+		rule.Field(&f.Website, rule.Max(255)),
+		rule.Field(&f.Instagram, rule.Max(80)),
+		rule.Field(&f.Timezone, rule.Required, rule.In("Europe/Paris", "Europe/Brussels", "Europe/Zurich", "Europe/Luxembourg", "America/Montreal", "Indian/Reunion", "America/Martinique", "Pacific/Noumea")),
+		rule.Field(&f.BookingWindowDays, rule.Between(1, 60)),
+		rule.Field(&f.CancellationHours, rule.Between(0, 72)),
+		rule.Field(&f.BookingClosesMinutes, rule.Between(0, 1440)),
+		rule.Field(&f.DropinPriceCents, rule.Min(0)),
+		rule.Field(&f.TrialPriceCents, rule.Min(0)),
+		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp", "svg"), rule.Max(2048)),
+	)
+}
+
+func Update(r *web.Request) *web.Response {
+	box, err := model.Query[models.BoxSettings]().OrderBy("id").First(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	values := db.Values{"name": form.Name, "description": form.Description, "address": form.Address, "zip": form.Zip,
+		"city": form.City, "phone": form.Phone, "email": form.Email, "website": form.Website, "instagram": form.Instagram,
+		"timezone": form.Timezone, "booking_window_days": form.BookingWindowDays, "cancellation_hours": form.CancellationHours,
+		"booking_closes_minutes": form.BookingClosesMinutes, "waitlist_enabled": form.WaitlistEnabled,
+		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
+		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications)}
+	disk := storage.Use("public")
+	if form.Logo != nil {
+		path, err := form.Logo.Store(r, disk, "logos")
+		if err != nil {
+			return web.Fail(err)
+		}
+		values["logo_path"] = path
+	} else if form.RemoveLogo {
+		values["logo_path"] = ""
+	}
+	if err := model.Update(r, &box, values); err != nil {
+		return web.Fail(err)
+	}
+	if err := models.ForgetBox(r); err != nil {
+		return web.Fail(err)
+	}
+	return support.Done(r, "Paramètres de la box enregistrés")
+}

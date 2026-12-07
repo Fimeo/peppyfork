@@ -1,0 +1,334 @@
+export type Role = 'owner' | 'admin' | 'coach' | 'member';
+
+export interface User {
+    id: number;
+    first_name: string;
+    last_name: string;
+    email: string;
+    role: Role;
+    status: string;
+    phone: string;
+    birthdate: string | null;
+    address: string;
+    zip: string;
+    city: string;
+    emergency_contact: string;
+    iban_last4: string;
+    bic: string;
+    iban_holder: string;
+    sepa_mandate_at: string | null;
+    stripe_customer_id: string;
+    medical_certificate_until: string | null;
+    notes: string;
+    source: string;
+    hourly_rate_cents: number;
+    color: string;
+    last_login_at: string | null;
+    created_at: string;
+    subscriptions?: Subscription[];
+}
+
+export interface ClassType {
+    id: number;
+    name: string;
+    color: string;
+    description: string;
+    default_capacity: number;
+    default_duration_min: number;
+    archived: boolean;
+}
+
+export interface Booking {
+    id: number;
+    class_id: number;
+    user_id: number | null;
+    subscription_id: number | null;
+    kind: 'member' | 'dropin' | 'trial';
+    guest_name: string;
+    guest_email: string;
+    guest_phone: string;
+    status: 'booked' | 'waitlist' | 'cancelled' | 'late_cancel';
+    waitlist_position: number | null;
+    attendance: 'present' | 'absent' | null;
+    forced: boolean;
+    price_cents: number;
+    paid: boolean;
+    created_at: string;
+    cancelled_at: string | null;
+    user?: User;
+    class?: ClassSession;
+    subscription?: Subscription;
+}
+
+export interface ClassSession {
+    id: number;
+    class_type_id: number;
+    template_id: number | null;
+    coach_id: number | null;
+    assistant_id: number | null;
+    title: string;
+    starts_at: string;
+    ends_at: string;
+    capacity: number;
+    notes: string;
+    cancelled_at: string | null;
+    cancel_reason: string;
+    class_type?: ClassType;
+    coach?: User;
+    assistant?: User;
+    bookings?: Booking[];
+    bookings_count?: number;
+}
+
+export interface ScheduleTemplate {
+    id: number;
+    class_type_id: number;
+    weekday: number;
+    start_time: string;
+    duration_min: number;
+    capacity: number;
+    coach_id: number | null;
+    active: boolean;
+    class_type?: ClassType;
+    coach?: User;
+}
+
+export interface WorkoutBlock {
+    title: string;
+    kind: string;
+    content: string;
+}
+
+export interface Workout {
+    id: number;
+    date: string;
+    class_type_id: number | null;
+    title: string;
+    blocks: WorkoutBlock[] | null;
+    coach_notes: string;
+    published: boolean;
+    author?: User;
+    class_type?: ClassType;
+}
+
+export interface Offer {
+    id: number;
+    name: string;
+    kind: 'membership' | 'pack' | 'trial' | 'dropin';
+    description: string;
+    price_cents: number;
+    registration_fee_cents: number;
+    sessions_per_week: number | null;
+    sessions_count: number | null;
+    validity_days: number | null;
+    commitment_months: number;
+    active: boolean;
+    position: number;
+    subscriptions_count?: number;
+}
+
+export interface Subscription {
+    id: number;
+    user_id: number;
+    offer_id: number;
+    status: 'pending' | 'active' | 'paused' | 'past_due' | 'cancelled' | 'expired';
+    start_date: string;
+    end_date: string | null;
+    commitment_until: string | null;
+    sessions_left: number | null;
+    price_cents: number;
+    payment_method: string;
+    stripe_subscription_id: string;
+    stripe_checkout_url: string;
+    paused_from: string | null;
+    paused_until: string | null;
+    notes: string;
+    user?: User;
+    offer?: Offer;
+}
+
+export interface Payment {
+    id: number;
+    user_id: number | null;
+    subscription_id: number | null;
+    sale_id: number | null;
+    label: string;
+    amount_cents: number;
+    status: 'pending' | 'paid' | 'failed' | 'refunded' | 'cancelled';
+    method: string;
+    due_date: string | null;
+    paid_at: string | null;
+    failure_reason: string;
+    created_at: string;
+    user?: User;
+}
+
+export interface Product {
+    id: number;
+    name: string;
+    category: string;
+    sku: string;
+    price_cents: number;
+    cost_cents: number;
+    stock: number;
+    low_stock_threshold: number;
+    active: boolean;
+}
+
+export interface SaleItem {
+    id: number;
+    product_id: number;
+    name: string;
+    quantity: number;
+    unit_price_cents: number;
+}
+
+export interface Sale {
+    id: number;
+    user_id: number | null;
+    customer_name: string;
+    total_cents: number;
+    payment_method: string;
+    status: 'paid' | 'cancelled';
+    note: string;
+    created_at: string;
+    items?: SaleItem[];
+    seller?: User;
+}
+
+export interface StockMovement {
+    id: number;
+    product_id: number;
+    delta: number;
+    reason: string;
+    note: string;
+    created_at: string;
+    product?: Product;
+    author?: User;
+}
+
+export interface FeedPost {
+    id: number;
+    title: string;
+    body: string;
+    pinned: boolean;
+    published: boolean;
+    notify_members: boolean;
+    created_at: string;
+    author?: User;
+}
+
+export interface EmailTemplate {
+    id: number;
+    key: string;
+    subject: string;
+    body: string;
+    enabled: boolean;
+}
+
+export interface SentEmail {
+    id: number;
+    user_id: number | null;
+    to_email: string;
+    template_key: string;
+    subject: string;
+    body: string;
+    status: string;
+    error: string;
+    sent_at: string | null;
+    created_at: string;
+}
+
+export interface ReminderRule {
+    id: number;
+    name: string;
+    kind: 'inactive' | 'frequency_drop' | 'expiring' | 'trial_followup' | 'birthday';
+    days: number;
+    drop_percent: number;
+    cooldown_days: number;
+    template_key: string;
+    active: boolean;
+    last_run_at: string | null;
+}
+
+export interface Change {
+    old: unknown;
+    new: unknown;
+}
+
+export interface AuditLog {
+    id: number;
+    actor_id: number | null;
+    action: string;
+    entity_type: string;
+    entity_id: number | null;
+    summary: string;
+    changes: Record<string, Change> | null;
+    created_at: string;
+    actor?: User;
+}
+
+export interface CoachTimeEntry {
+    id: number;
+    coach_id: number;
+    date: string;
+    minutes: number;
+    kind: string;
+    note: string;
+    coach?: User;
+}
+
+export interface CoachHours {
+    coach: User;
+    classes: number;
+    class_minutes: number;
+    other_minutes: number;
+    total_minutes: number;
+    amount_cents: number;
+    attendees: number;
+    average_fill_pc: number;
+}
+
+export interface Paginated<T> {
+    data: T[];
+    current_page: number;
+    last_page: number;
+    total: number;
+    per_page: number;
+    from: number | null;
+    to: number | null;
+    next_page_url: string | null;
+    prev_page_url: string | null;
+}
+
+export interface BoxSettings {
+    id: number;
+    name: string;
+    description: string;
+    address: string;
+    zip: string;
+    city: string;
+    phone: string;
+    email: string;
+    website: string;
+    instagram: string;
+    logo_path: string;
+    timezone: string;
+    booking_window_days: number;
+    cancellation_hours: number;
+    booking_closes_minutes: number;
+    waitlist_enabled: boolean;
+    late_cancel_uses_session: boolean;
+    dropin_price_cents: number;
+    trial_price_cents: number;
+    notifications: Record<string, boolean>;
+}
+
+export interface SharedProps {
+    name: string;
+    status: string | null;
+    stripe: boolean;
+    auth: { user: { id: number; first_name: string; last_name: string; email: string; role: Role; is_admin: boolean } | null };
+    box: { name: string; logo_url: string } | null;
+    [key: string]: unknown;
+}

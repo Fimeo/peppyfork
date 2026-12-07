@@ -1,0 +1,76 @@
+const TZ = 'Europe/Paris';
+
+export const euros = (cents: number | null | undefined) =>
+    new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'EUR', minimumFractionDigits: (cents ?? 0) % 100 === 0 ? 0 : 2 }).format(
+        (cents ?? 0) / 100,
+    );
+
+const fmt = (opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('fr-FR', { timeZone: TZ, ...opts });
+
+export const time = (iso: string) => fmt({ hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+export const day = (iso: string) => fmt({ weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(iso));
+export const longDay = (iso: string) => fmt({ weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso));
+export const dateTime = (iso: string) =>
+    fmt({ day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }).format(new Date(iso));
+
+// Dates without time ("2026-12-07") are shown as they are, without timezone conversion...
+export const date = (d: string | null | undefined) => {
+    if (!d) return '—';
+    const [y, m, dd] = d.slice(0, 10).split('-');
+    return `${dd}/${m}/${y}`;
+};
+
+export const hours = (minutes: number) => {
+    const h = Math.floor(minutes / 60);
+    const m = Math.round(minutes % 60);
+    return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`;
+};
+
+export const relative = (iso: string) => {
+    const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+    const rtf = new Intl.RelativeTimeFormat('fr', { numeric: 'auto' });
+    if (Math.abs(diff) < 60) return "à l'instant";
+    if (Math.abs(diff) < 3600) return rtf.format(-Math.round(diff / 60), 'minute');
+    if (Math.abs(diff) < 86400) return rtf.format(-Math.round(diff / 3600), 'hour');
+    return rtf.format(-Math.round(diff / 86400), 'day');
+};
+
+export const fullName = (u?: { first_name: string; last_name: string } | null) =>
+    u ? `${u.first_name} ${u.last_name}`.trim() : '—';
+
+export const initials = (u?: { first_name: string; last_name: string } | null) =>
+    u ? `${u.first_name[0] ?? ''}${u.last_name[0] ?? ''}`.toUpperCase() : '?';
+
+export const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+
+export const roleLabel: Record<string, string> = { owner: 'Gérant', admin: 'Admin', coach: 'Coach', member: 'Adhérent' };
+export const methodLabel: Record<string, string> = {
+    sepa: 'Prélèvement SEPA',
+    stripe: 'Carte (Stripe)',
+    card: 'CB sur place',
+    cash: 'Espèces',
+    transfer: 'Virement',
+    check: 'Chèque',
+    free: 'Offert',
+};
+export const subStatusLabel: Record<string, string> = {
+    pending: 'En attente',
+    active: 'Actif',
+    paused: 'En pause',
+    past_due: 'Impayé',
+    cancelled: 'Résilié',
+    expired: 'Expiré',
+};
+export const offerKindLabel: Record<string, string> = {
+    membership: 'Abonnement mensuel',
+    pack: 'Carte de séances',
+    trial: "Séance d'essai",
+    dropin: 'Drop-in',
+};
+export const paymentStatusLabel: Record<string, string> = {
+    pending: 'À encaisser',
+    paid: 'Payé',
+    failed: 'Échoué',
+    refunded: 'Remboursé',
+    cancelled: 'Annulé',
+};

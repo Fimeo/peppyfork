@@ -1,0 +1,129 @@
+import { useForm } from '@inertiajs/react';
+import { useState } from 'react';
+
+import AppLayout from '@/layouts/AppLayout';
+import { euros, offerKindLabel } from '@/lib/format';
+import type { Offer } from '@/lib/types';
+import { Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+
+export default function OffersIndex({ offers, prices }: { offers: Offer[]; prices: { dropin: number; trial: number } }) {
+    const [editing, setEditing] = useState<Offer | 'new' | null>(null);
+    return (
+        <AppLayout title="Formules">
+            <PageHeader
+                title="Formules"
+                subtitle={`Abonnements, cartes et offres d'essai. Prix par défaut hors formule : drop-in ${euros(prices.dropin)}, essai ${euros(prices.trial)} (dans Paramètres).`}
+                actions={
+                    <button className="btn btn-primary" onClick={() => setEditing('new')}>
+                        <Icon name="plus" className="size-4" /> Formule
+                    </button>
+                }
+            />
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {offers.map((o) => (
+                    <button key={o.id} onClick={() => setEditing(o)} className={`card p-5 text-left transition hover:border-volt/60 ${o.active ? '' : 'opacity-50'}`}>
+                        <div className="flex items-start justify-between gap-2">
+                            <div>
+                                <Badge tone={o.kind === 'membership' ? 'volt' : o.kind === 'pack' ? 'info' : 'muted'}>{offerKindLabel[o.kind]}</Badge>
+                                <h2 className="h-display mt-2 text-2xl">{o.name}</h2>
+                            </div>
+                            {!o.active && <Badge>Inactive</Badge>}
+                        </div>
+                        <div className="h-display mt-3 text-4xl text-volt">
+                            {euros(o.price_cents)}
+                            {o.kind === 'membership' && <span className="text-lg text-muted"> /mois</span>}
+                        </div>
+                        <ul className="mt-3 space-y-1 text-sm text-muted">
+                            {o.registration_fee_cents > 0 && <li>+ {euros(o.registration_fee_cents)} de frais d'inscription</li>}
+                            {o.commitment_months > 0 && <li>Engagement {o.commitment_months} mois</li>}
+                            {o.sessions_per_week ? <li>{o.sessions_per_week} séances / semaine</li> : o.kind === 'membership' && <li>Accès illimité</li>}
+                            {o.sessions_count && <li>{o.sessions_count} séance(s)</li>}
+                            {o.validity_days && <li>Valable {o.validity_days} jours</li>}
+                        </ul>
+                        {o.description && <p className="mt-3 text-xs text-faint">{o.description}</p>}
+                        <div className="mt-4 border-t border-line pt-3 text-sm">
+                            <span className="font-semibold">{o.subscriptions_count ?? 0}</span> <span className="text-muted">en cours</span>
+                        </div>
+                    </button>
+                ))}
+            </div>
+            <Modal open={editing !== null} onClose={() => setEditing(null)} title={editing === 'new' ? 'Nouvelle formule' : 'Modifier la formule'}>
+                {editing !== null && <OfferForm offer={editing === 'new' ? undefined : editing} onDone={() => setEditing(null)} />}
+            </Modal>
+        </AppLayout>
+    );
+}
+
+function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
+    const form = useForm({
+        name: offer?.name ?? '',
+        kind: offer?.kind ?? 'membership',
+        description: offer?.description ?? '',
+        price_cents: offer?.price_cents ?? 0,
+        registration_fee_cents: offer?.registration_fee_cents ?? 0,
+        sessions_per_week: offer?.sessions_per_week ?? null,
+        sessions_count: offer?.sessions_count ?? null,
+        validity_days: offer?.validity_days ?? null,
+        commitment_months: offer?.commitment_months ?? 0,
+        active: offer?.active ?? true,
+        position: offer?.position ?? 10,
+    });
+    const num = (key: 'sessions_per_week' | 'sessions_count' | 'validity_days', label: string, hint?: string) => (
+        <Field label={label} error={form.errors[key]} hint={hint}>
+            <input type="number" min={1} className="field" value={form.data[key] ?? ''} onChange={(e) => form.setData(key, e.target.value === '' ? null : Number(e.target.value))} />
+        </Field>
+    );
+    const money = (key: 'price_cents' | 'registration_fee_cents', label: string) => (
+        <Field label={label} error={form.errors[key]}>
+            <input type="number" step="0.01" min={0} className="field" value={form.data[key] / 100} onChange={(e) => form.setData(key, Math.round(Number(e.target.value) * 100))} />
+        </Field>
+    );
+    const k = form.data.kind;
+    return (
+        <form
+            onSubmit={(e) => {
+                e.preventDefault();
+                if (offer) form.put(`/formules/${offer.id}`, { onSuccess: onDone });
+                else form.post('/formules', { onSuccess: onDone });
+            }}
+            className="grid grid-cols-2 gap-3"
+        >
+            <Field label="Nom" error={form.errors.name} className="col-span-2">
+                <input className="field" value={form.data.name} onChange={(e) => form.setData('name', e.target.value)} required />
+            </Field>
+            <Field label="Type" error={form.errors.kind} className="col-span-2">
+                <select className="field" value={k} onChange={(e) => form.setData('kind', e.target.value as Offer['kind'])}>
+                    {Object.entries(offerKindLabel).map(([value, label]) => (
+                        <option key={value} value={value}>
+                            {label}
+                        </option>
+                    ))}
+                </select>
+            </Field>
+            {money('price_cents', k === 'membership' ? 'Prix mensuel (€)' : 'Prix (€)')}
+            {money('registration_fee_cents', "Frais d'inscription (€)")}
+            {k === 'membership' && num('sessions_per_week', 'Séances / semaine', 'Vide = illimité')}
+            {k === 'membership' && (
+                <Field label="Engagement (mois)" error={form.errors.commitment_months}>
+                    <input type="number" min={0} className="field" value={form.data.commitment_months} onChange={(e) => form.setData('commitment_months', Number(e.target.value))} />
+                </Field>
+            )}
+            {k !== 'membership' && num('sessions_count', 'Nombre de séances')}
+            {k !== 'membership' && num('validity_days', 'Validité (jours)')}
+            <Field label="Description" className="col-span-2">
+                <textarea className="field" rows={2} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
+            </Field>
+            <Field label="Ordre d'affichage">
+                <input type="number" className="field" value={form.data.position} onChange={(e) => form.setData('position', Number(e.target.value))} />
+            </Field>
+            <label className="flex items-end gap-2 pb-2 text-sm">
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-[#d8ff3e]" /> En vente
+            </label>
+            <div className="col-span-2 flex justify-end">
+                <button className="btn btn-primary" disabled={form.processing}>
+                    Enregistrer
+                </button>
+            </div>
+        </form>
+    );
+}

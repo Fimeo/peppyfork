@@ -1,0 +1,86 @@
+package workouts
+
+import (
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/inertia"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/handlers/support"
+	"app/models"
+)
+
+type Filters struct {
+	Week string `json:"semaine"`
+}
+
+func Index(r *web.Request) *web.Response {
+	filters, err := r.Query[Filters]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	monday := support.WeekStart(r, filters.Week)
+	workouts, err := model.Query[models.Workout]().With("class_type", "author").
+		WhereGe("date", monday).WhereLt("date", monday.AddDays(7)).OrderBy("date").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	options, err := support.PlanningOptions(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Programming/Index", inertia.Props{"week": monday, "workouts": workouts, "types": options.Types})
+}
+
+type Form struct {
+	Date        date.Date             `json:"date"`
+	ClassTypeID *int64                `json:"class_type_id"`
+	Title       string                `json:"title"`
+	Blocks      []models.WorkoutBlock `json:"blocks"`
+	CoachNotes  string                `json:"coach_notes"`
+	Published   bool                  `json:"published"`
+}
+
+func (f *Form) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.Date, rule.Required),
+		rule.Field(&f.ClassTypeID, rule.Exists("class_types", "id")),
+		rule.Field(&f.Title, rule.Required, rule.Max(120)),
+		rule.Field(&f.Blocks, rule.Max(12)),
+		rule.Field(&f.CoachNotes, rule.Max(5000)),
+	)
+}
+
+func Store(r *web.Request) *web.Response {
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	w := models.Workout{Date: form.Date, ClassTypeID: form.ClassTypeID, Title: form.Title, Blocks: db.NewJSON(form.Blocks),
+		CoachNotes: form.CoachNotes, Published: form.Published, AuthorID: &models.CurrentUser(r).ID}
+	return support.Outcome(r, model.Create(r, &w), "Séance ajoutée à la programmation")
+}
+
+func Update(r *web.Request) *web.Response {
+	w, err := model.FromRoute[models.Workout](r, "workout")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	return support.Outcome(r, model.Update(r, &w, db.Values{"date": form.Date, "class_type_id": form.ClassTypeID, "title": form.Title,
+		"blocks": db.NewJSON(form.Blocks), "coach_notes": form.CoachNotes, "published": form.Published}), "Séance mise à jour")
+}
+
+func Destroy(r *web.Request) *web.Response {
+	w, err := model.FromRoute[models.Workout](r, "workout")
+	if err != nil {
+		return web.Fail(err)
+	}
+	return support.Outcome(r, model.Delete(r, &w), "Séance supprimée")
+}

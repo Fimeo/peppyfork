@@ -1,0 +1,126 @@
+# Gestion de box CrossFit
+
+Back-office d'une box de CrossFit pour le gérant, l'accueil et les coachs. Il s'utilise sur ordinateur, tablette et téléphone.
+
+- **Backend :** Go avec [Laravel for Go](https://laravel.com/go), PostgreSQL, Redis (cache, sessions, files d'attente).
+- **Frontend :** Inertia, React, TypeScript et Tailwind, avec l'identité visuelle de Peppy+.
+
+## Démarrer en local
+
+Prérequis : Go 1.27+, Node 22+, Docker (pour Postgres, Redis et Mailpit).
+
+```bash
+cd gestion
+docker compose up -d                 # Postgres, Redis, Mailpit
+cp .env.example .env
+go run . key:generate                # APP_KEY
+npm install && npm run build         # front (ou `npm run dev` en développement)
+go run . migrate:fresh --seed        # schéma + box de démo complète
+go run . serve                       # http://localhost:8000
+```
+
+Dans deux autres terminaux :
+
+```bash
+go run . queue:work --queue emails,default   # envoie les e-mails (relances, confirmations…)
+go run . schedule:work                       # tâches planifiées (voir plus bas)
+```
+
+Avec `MAIL_MAILER=log`, les e-mails sont écrits dans la sortie du worker. Avec `MAIL_MAILER=smtp`, ils partent vers Mailpit, consultable sur http://localhost:8025.
+
+### Comptes de démo
+
+Tous les comptes ont le mot de passe `demo1234`.
+
+| Compte | Rôle |
+| --- | --- |
+| `gerant@demo.fr` | Gérant : accès complet |
+| `accueil@demo.fr` | Admin / accueil : accès complet sauf la gestion des gérants |
+| `coach@demo.fr`, `ines@demo.fr`, `jordan@demo.fr` | Coachs |
+
+La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
+
+- 64 adhérents ;
+- 6 semaines d'historique et 4 semaines de planning à venir ;
+- des abonnements actifs, impayés et bientôt terminés ;
+- une boutique avec du stock ;
+- les WOD de la semaine ;
+- le temps de travail des coachs ;
+- un cours complet demain à 18 h, avec une liste d'attente.
+
+### Tests
+
+```bash
+go test ./...        # tests fonctionnels (base Postgres de test isolée)
+npx tsc --noEmit     # typage du front
+```
+
+## Fonctionnalités
+
+| Domaine | Ce qu'on peut faire |
+| --- | --- |
+| **Tableau de bord** | Adhérents actifs, encaissements du mois, remplissage de la semaine, impayés, cours du jour, adhérents à relancer, fins d'abonnement |
+| **Planning** | Vue semaine (grille sur ordinateur, liste par jour sur téléphone), filtre par coach. Créer, modifier ou annuler un cours, avec e-mail aux inscrits et séance recréditée. Planning type hebdomadaire et génération automatique des cours. Types de cours avec couleurs |
+| **Cours** | Inscrire un adhérent. Inscription forcée qui ignore la jauge, l'abonnement et le quota. Drop-in et séance d'essai (personnes sans compte). Jauge +/−, qui fait entrer automatiquement la liste d'attente. Liste d'attente avec « Faire entrer ». Présences et absences. Désinscription, tardive ou non. WOD du jour |
+| **Programmation** | WOD par jour et par type de cours : échauffement, force, metcon, notes coach, publication |
+| **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct, archivage. Statistiques de fréquentation et historique |
+| **Abonnements** | Formules illimitées, X séances par semaine, cartes de N séances, abonnements à durée. Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement Stripe |
+| **Paiements** | Liste filtrable, encaissement manuel (espèces, chèque, virement, CB), marquage payé ou refusé, export CSV pour la comptabilité |
+| **Boutique & stock** | Caisse tactile, vente sur le compte d'un adhérent, annulation qui remet le stock. Produits avec prix d'achat et marge. Entrées, pertes et inventaire. Alerte de stock bas par e-mail |
+| **Communication** | Feed de la box, envoyé par e-mail si on le souhaite. Modèles d'e-mails modifiables avec variables. Campagnes (actifs, inactifs, impayés, par formule, équipe). Relances automatiques : absence prolongée, fréquence en baisse, fin d'abonnement, suivi d'essai, anniversaire. Aperçu des personnes ciblées avant l'envoi |
+| **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
+| **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
+| **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
+| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive). Activation de chaque notification |
+
+### Qui peut faire quoi
+
+| | Gérant | Admin / accueil | Coach |
+| --- | :-: | :-: | :-: |
+| Planning, cours, inscriptions, présences, programmation, feed, boutique (vente) | ✓ | ✓ | ✓ |
+| Fiches adhérents (lecture) | ✓ | ✓ | ✓ |
+| Ses propres heures | ✓ | ✓ | ✓ |
+| Créer ou annuler des cours, planning type | ✓ | ✓ | |
+| Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | |
+| Heures de toute l'équipe, historique, paramètres de la box | ✓ | ✓ | |
+| Gérer l'équipe (dont nommer un gérant) | ✓ | ✓ (sauf gérants) | |
+
+### Tâches planifiées (`schedule:work`)
+
+| Heure (UTC) | Tâche |
+| --- | --- |
+| 04:00 | Génère les cours des 4 prochaines semaines à partir du planning type |
+| 05:00 | Clôture les abonnements arrivés à échéance, prévient les adhérents à J-7, termine les pauses |
+| 05:30 | Crée les échéances mensuelles des abonnements hors Stripe (SEPA, virement…) |
+| 09:00 | Envoie les relances automatiques actives |
+
+## Stripe
+
+Sans clé Stripe, l'application est en **mode démo**. Le lien de paiement ouvre une page `/paiement-demo/{id}` qui simule un paiement réussi : l'abonnement passe en actif et le paiement est marqué payé.
+
+Pour brancher un vrai compte Stripe :
+
+1. Dans `.env`, renseignez `STRIPE_SECRET_KEY` (`sk_test_…` puis `sk_live_…`) et `STRIPE_WEBHOOK_SECRET`. Ne commitez jamais ces valeurs.
+2. Dans le tableau de bord Stripe, créez un webhook vers `https://votre-domaine/webhooks/stripe` avec ces événements :
+   - `checkout.session.completed`
+   - `invoice.paid`
+   - `invoice.payment_failed`
+   - `customer.subscription.deleted`
+3. Pour tester en local, lancez `stripe listen --forward-to localhost:8000/webhooks/stripe`.
+
+Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA. Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant.
+
+## Idées pour la suite
+
+Fonctions souvent utiles dans une box, pas encore faites :
+
+- **Application adhérent** : réservation et annulation par les adhérents eux-mêmes (le moteur de réservation, les quotas et la liste d'attente sont prêts), notifications push, SMS.
+- **Création de nouvelles box** (multi-box), prévue pour plus tard.
+- **Check-in** par QR code ou badge à l'entrée, qui remplit les présences automatiquement.
+- **Documents** : suivi des certificats médicaux avec relance avant expiration (le champ existe déjà), décharge de responsabilité et règlement intérieur signés en ligne.
+- **Facturation légale** : factures numérotées avec TVA, avoirs, export comptable (FEC).
+- **Relance des impayés** en plusieurs étapes, avec suspension automatique des réservations.
+- **Promotions** : codes promo, parrainage, offres d'essai payantes.
+- **Performance** : suivi des scores et records (benchmarks, PR), classements du WOD, événements et compétitions internes.
+- **RGPD** : export et suppression des données d'un adhérent à sa demande.
+- **Pilotage** : résumé quotidien par e-mail pour l'équipe, permissions plus fines par personne, sauvegardes automatiques de la base.

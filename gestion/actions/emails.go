@@ -1,0 +1,256 @@
+package actions
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"strings"
+
+	"go.laravel.com/config"
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/mail"
+	"go.laravel.com/model"
+	"go.laravel.com/queue"
+
+	"app/mails"
+	"app/models"
+)
+
+// DefaultTemplate is an email the box can rewrite in Communication → E-mails...
+type DefaultTemplate struct {
+	Key         string
+	Label       string
+	Subject     string
+	Body        string
+	Setting     string // the notification switch in the box settings that turns it on, if any
+	Placeholder []string
+}
+
+var DefaultTemplates = []DefaultTemplate{
+	{Key: "welcome", Label: "Bienvenue (création de compte)", Setting: "welcome",
+		Subject:     "Bienvenue chez {{box}} !",
+		Body:        "Bonjour {{prenom}},\n\nTon compte {{box}} est prêt. Ton identifiant est {{email}} et ton mot de passe provisoire : {{mot_de_passe}}\n\nÀ très vite à la box !",
+		Placeholder: []string{"prenom", "nom", "email", "mot_de_passe", "box"}},
+	{Key: "booking_confirmed", Label: "Réservation confirmée", Setting: "booking_confirmation",
+		Subject:     "Réservation confirmée : {{cours}} {{date}}",
+		Body:        "Bonjour {{prenom}},\n\nTa place est réservée pour {{cours}} le {{date}} à {{heure}}.\n\nPense à annuler au moins {{delai}} h avant si tu ne peux pas venir.",
+		Placeholder: []string{"prenom", "cours", "date", "heure", "delai", "box"}},
+	{Key: "booking_cancelled", Label: "Réservation annulée", Setting: "booking_cancelled",
+		Subject:     "Réservation annulée : {{cours}} {{date}}",
+		Body:        "Bonjour {{prenom}},\n\nTa réservation pour {{cours}} le {{date}} à {{heure}} a été annulée.",
+		Placeholder: []string{"prenom", "cours", "date", "heure", "box"}},
+	{Key: "waitlist_promoted", Label: "Place libérée (liste d'attente)", Setting: "waitlist_promoted",
+		Subject:     "Une place s'est libérée : {{cours}} {{date}}",
+		Body:        "Bonne nouvelle {{prenom}} !\n\nUne place s'est libérée : tu es inscrit(e) à {{cours}} le {{date}} à {{heure}}.\n\nSi tu ne peux plus venir, pense à annuler.",
+		Placeholder: []string{"prenom", "cours", "date", "heure", "box"}},
+	{Key: "class_cancelled", Label: "Cours annulé par la box", Setting: "class_cancelled",
+		Subject:     "Cours annulé : {{cours}} {{date}}",
+		Body:        "Bonjour {{prenom}},\n\nLe cours {{cours}} du {{date}} à {{heure}} est annulé. {{raison}}\n\nTa séance t'a été recréditée. Désolé pour ce changement !",
+		Placeholder: []string{"prenom", "cours", "date", "heure", "raison", "box"}},
+	{Key: "subscription_expiring", Label: "Abonnement bientôt terminé", Setting: "subscription_expiry",
+		Subject:     "Ton abonnement {{formule}} se termine bientôt",
+		Body:        "Bonjour {{prenom}},\n\nTon abonnement {{formule}} se termine le {{fin}}. Passe nous voir à l'accueil ou réponds à cet e-mail pour le renouveler.",
+		Placeholder: []string{"prenom", "formule", "fin", "box"}},
+	{Key: "payment_failed", Label: "Paiement refusé", Setting: "payment_failed",
+		Subject:     "Ton paiement n'est pas passé",
+		Body:        "Bonjour {{prenom}},\n\nLe paiement de {{montant}} pour {{libelle}} a été refusé. Merci de mettre à jour ton moyen de paiement ou de passer à l'accueil.",
+		Placeholder: []string{"prenom", "montant", "libelle", "box"}},
+	{Key: "payment_link", Label: "Lien de paiement", Setting: "",
+		Subject:     "Ton paiement pour {{formule}}",
+		Body:        "Bonjour {{prenom}},\n\nVoici le lien pour régler ton abonnement {{formule}} ({{montant}}) : {{lien}}",
+		Placeholder: []string{"prenom", "formule", "montant", "lien", "box"}},
+	{Key: "new_feed_post", Label: "Nouvelle actu de la box", Setting: "new_feed_post",
+		Subject:     "{{titre}}",
+		Body:        "Bonjour {{prenom}},\n\n{{texte}}",
+		Placeholder: []string{"prenom", "titre", "texte", "box"}},
+	{Key: "reminder_inactive", Label: "Relance : absence prolongée", Setting: "",
+		Subject:     "On ne t'a pas vu depuis un moment, {{prenom}} !",
+		Body:        "Bonjour {{prenom}},\n\nÇa fait {{jours}} jours qu'on ne t'a pas vu à la box. Tout va bien ? Les coachs t'attendent : réserve ta prochaine séance dès maintenant !",
+		Placeholder: []string{"prenom", "jours", "box"}},
+	{Key: "reminder_frequency", Label: "Relance : fréquence en baisse", Setting: "",
+		Subject:     "Besoin d'un coup de boost, {{prenom}} ?",
+		Body:        "Bonjour {{prenom}},\n\nTu viens moins souvent ces dernières semaines ({{recent}} séances sur les 4 dernières semaines contre {{avant}} en moyenne). Si quelque chose ne va pas, dis-le-nous : on adapte volontiers ton programme.",
+		Placeholder: []string{"prenom", "recent", "avant", "box"}},
+	{Key: "trial_followup", Label: "Suivi après séance d'essai", Setting: "",
+		Subject:     "Alors, cette première séance ?",
+		Body:        "Bonjour {{prenom}},\n\nMerci d'être venu(e) essayer {{box}} ! On espère que ça t'a plu. Réponds à cet e-mail pour connaître nos formules et démarrer.",
+		Placeholder: []string{"prenom", "box"}},
+	{Key: "birthday", Label: "Anniversaire", Setting: "",
+		Subject:     "Joyeux anniversaire {{prenom}} !",
+		Body:        "Toute l'équipe de {{box}} te souhaite un joyeux anniversaire ! 🎉",
+		Placeholder: []string{"prenom", "box"}},
+	{Key: "password_reset", Label: "Nouveau mot de passe", Setting: "",
+		Subject:     "Ton nouveau mot de passe {{box}}",
+		Body:        "Bonjour {{prenom}},\n\nVoici ton nouveau mot de passe provisoire : {{mot_de_passe}}\n\nChange-le à ta prochaine connexion.",
+		Placeholder: []string{"prenom", "mot_de_passe", "box"}},
+	{Key: "message", Label: "Message libre (e-mails envoyés à la main)", Setting: "",
+		Subject:     "{{sujet}}",
+		Body:        "Bonjour {{prenom}},\n\n{{message}}",
+		Placeholder: []string{"prenom", "sujet", "message", "box"}},
+	{Key: "low_stock", Label: "Alerte stock bas (équipe)", Setting: "low_stock_alert",
+		Subject:     "Stock bas : {{produit}}",
+		Body:        "Il ne reste que {{stock}} {{produit}} en stock. Pense à recommander.",
+		Placeholder: []string{"produit", "stock", "box"}},
+}
+
+func DefaultTemplateFor(key string) (DefaultTemplate, bool) {
+	for _, t := range DefaultTemplates {
+		if t.Key == key {
+			return t, true
+		}
+	}
+	return DefaultTemplate{}, false
+}
+
+// EnsureTemplates creates the box's editable copy of every default email that is missing...
+func EnsureTemplates(ctx context.Context) error {
+	for _, t := range DefaultTemplates {
+		_, _, err := model.FirstOrCreate[models.EmailTemplate](ctx,
+			db.Values{"key": t.Key},
+			db.Values{"subject": t.Subject, "body": t.Body, "enabled": true},
+		)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// Notify fills the box's template for key and queues it for user, unless the box turned it off...
+func Notify(ctx context.Context, key string, user models.User, vars map[string]string) error {
+	if user.Email == "" {
+		return nil
+	}
+	return NotifyAddress(ctx, key, &user.ID, user.Email, user.FirstName, vars)
+}
+
+func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstName string, vars map[string]string) error {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	if !notificationOn(box, key) {
+		return nil
+	}
+
+	tpl, err := model.Query[models.EmailTemplate]().WhereEq("key", key).First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		d, ok := DefaultTemplateFor(key)
+		if !ok {
+			return fmt.Errorf("modèle d'e-mail inconnu : %s", key)
+		}
+		tpl = models.EmailTemplate{Key: key, Subject: d.Subject, Body: d.Body, Enabled: true}
+	} else if err != nil {
+		return err
+	}
+	if !tpl.Enabled {
+		return nil
+	}
+
+	values := map[string]string{"prenom": firstName, "box": box.Name}
+	for k, v := range vars {
+		values[k] = v
+	}
+	sent := models.SentEmail{
+		UserID:      userID,
+		ToEmail:     email,
+		TemplateKey: key,
+		Subject:     Fill(tpl.Subject, values),
+		Body:        Fill(tpl.Body, values),
+		Status:      "queued",
+	}
+	if err := model.Create(ctx, &sent); err != nil {
+		return err
+	}
+
+	_, err = queue.Dispatch(ctx, SendEmailJob{SentEmailID: sent.ID})
+	return err
+}
+
+func Fill(text string, values map[string]string) string {
+	pairs := make([]string, 0, len(values)*2)
+	for k, v := range values {
+		pairs = append(pairs, "{{"+k+"}}", v)
+	}
+	return strings.NewReplacer(pairs...).Replace(text)
+}
+
+func notificationOn(box models.BoxSettings, key string) bool {
+	d, ok := DefaultTemplateFor(key)
+	if !ok || d.Setting == "" {
+		return true
+	}
+	n := box.Notifications.V
+	switch d.Setting {
+	case "welcome":
+		return n.Welcome
+	case "booking_confirmation":
+		return n.BookingConfirmation
+	case "booking_cancelled":
+		return n.BookingCancelled
+	case "waitlist_promoted":
+		return n.WaitlistPromoted
+	case "class_cancelled":
+		return n.ClassCancelled
+	case "subscription_expiry":
+		return n.SubscriptionExpiry
+	case "payment_failed":
+		return n.PaymentFailed
+	case "new_feed_post":
+		return n.NewFeedPost
+	case "low_stock_alert":
+		return n.LowStockAlert
+	}
+	return true
+}
+
+// SendEmailJob delivers one email from the outbox and records how it went...
+type SendEmailJob struct {
+	SentEmailID int64
+}
+
+func (SendEmailJob) JobOptions() queue.Options {
+	return queue.Options{Queue: "emails", Tries: 4}
+}
+
+func (j SendEmailJob) Handle(ctx context.Context) error {
+	sent, err := model.Find[models.SentEmail](ctx, j.SentEmailID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return queue.Delete()
+	}
+	if err != nil {
+		return err
+	}
+	if sent.Status == "sent" {
+		return nil
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+
+	message := mails.Templated{
+		Subject:    sent.Subject,
+		Paragraphs: strings.Split(strings.ReplaceAll(sent.Body, "\r\n", "\n"), "\n\n"),
+		BoxName:    box.Name,
+		Footer:     strings.TrimSpace(box.Name + " · " + box.Address + " " + box.Zip + " " + box.City),
+	}
+	if err := mail.To(mail.Addr(sent.ToEmail)).Send(ctx, message); err != nil {
+		model.Update(ctx, &sent, db.Values{"status": "failed", "error": err.Error()})
+		return err
+	}
+
+	return model.Update(ctx, &sent, db.Values{"status": "sent", "error": "", "sent_at": date.Now(ctx)})
+}
+
+func (j SendEmailJob) Failed(ctx context.Context, err error) error {
+	_, updateErr := db.Table("sent_emails").WhereEq("id", j.SentEmailID).
+		Update(ctx, db.Values{"status": "failed", "error": err.Error()})
+	return updateErr
+}
+
+func appURL(ctx context.Context, path string) string {
+	return strings.TrimRight(config.From(ctx).App.URL, "/") + path
+}

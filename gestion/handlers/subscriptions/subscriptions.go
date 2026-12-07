@@ -1,0 +1,88 @@
+package subscriptions
+
+import (
+	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/model"
+	"go.laravel.com/validation"
+	"go.laravel.com/validation/rule"
+	"go.laravel.com/web"
+
+	"app/actions"
+	"app/handlers/support"
+	"app/models"
+)
+
+type NewForm struct {
+	OfferID       int64     `json:"offer_id"`
+	StartDate     date.Date `json:"start_date"`
+	PaymentMethod string    `json:"payment_method"`
+	PriceCents    *int64    `json:"price_cents"`
+	PaidNow       bool      `json:"paid_now"`
+	SendLink      bool      `json:"send_link"`
+	Notes         string    `json:"notes"`
+}
+
+func (f *NewForm) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.OfferID, rule.Required, rule.Exists("offers", "id")),
+		rule.Field(&f.StartDate, rule.Required),
+		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "stripe", "card", "cash", "transfer", "check", "free")),
+		rule.Field(&f.PriceCents, rule.Min(0)),
+		rule.Field(&f.Notes, rule.Max(2000)),
+	)
+}
+
+func Store(r *web.Request) *web.Response {
+	member, err := model.FromRoute[models.User](r, "member")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[NewForm]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	offer, err := model.Find[models.Offer](r, form.OfferID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	sub, err := actions.Subscribe(r, member, actions.NewSubscription{Offer: offer, StartDate: form.StartDate,
+		PaymentMethod: form.PaymentMethod, PriceCents: form.PriceCents, PaidNow: form.PaidNow, Notes: form.Notes})
+	if err == nil && form.PaymentMethod == "stripe" && form.SendLink {
+		_, err = actions.CheckoutLink(r, sub, true)
+		return support.Outcome(r, err, "Formule ajoutée, lien de paiement envoyé")
+	}
+	return support.Outcome(r, err, "Formule "+offer.Name+" ajoutée")
+}
+
+type Form struct {
+	PriceCents      int64      `json:"price_cents"`
+	EndDate         *date.Date `json:"end_date"`
+	CommitmentUntil *date.Date `json:"commitment_until"`
+	SessionsLeft    *int64     `json:"sessions_left"`
+	PaymentMethod   string     `json:"payment_method"`
+	Notes           string     `json:"notes"`
+}
+
+func (f *Form) Rules() validation.Rules {
+	return validation.For(f,
+		rule.Field(&f.PriceCents, rule.Required, rule.Min(0)),
+		rule.Field(&f.SessionsLeft, rule.Min(0)),
+		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "stripe", "card", "cash", "transfer", "check", "free")),
+		rule.Field(&f.Notes, rule.Max(2000)),
+	)
+}
+
+func Update(r *web.Request) *web.Response {
+	sub, err := model.FromRoute[models.Subscription](r, "subscription")
+	if err != nil {
+		return web.Fail(err)
+	}
+	form, err := r.Validate[Form]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	return support.Outcome(r, model.Update(r, &sub, db.Values{"price_cents": form.PriceCents, "end_date": form.EndDate,
+		"commitment_until": form.CommitmentUntil, "sessions_left": form.SessionsLeft, "payment_method": form.PaymentMethod,
+		"notes": form.Notes}), "Abonnement modifié")
+}

@@ -1,0 +1,10 @@
+{{template "mail::layout" .}}
+
+{{define "content"}}
+{{range .Paragraphs}}<p>{{.}}</p>
+{{end}}
+{{if .ButtonURL}}
+{{template "mail::button" (dict "Label" .ButtonText "URL" .ButtonURL)}}
+{{end}}
+{{if .Footer}}<p style="color:#8e8e95;font-size:13px">{{.Footer}}</p>{{end}}
+{{end}}
