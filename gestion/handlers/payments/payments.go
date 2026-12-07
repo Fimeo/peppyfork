@@ -38,7 +38,8 @@ func (f Filters) Query(r *web.Request) *model.Builder[models.Payment] {
 	}
 	if f.Q != "" {
 		like := "%" + f.Q + "%"
-		q = q.WhereRaw("(label ilike ? or user_id in (select id from users where first_name || ' ' || last_name ilike ? or email ilike ?))", like, like, like)
+		q = q.WhereRaw(`(label ilike ? or user_id in (select id from users where first_name || ' ' || last_name ilike ? or email ilike ?)
+			or sale_id in (select id from sales where customer_name ilike ?))`, like, like, like, like)
 	}
 	return q
 }

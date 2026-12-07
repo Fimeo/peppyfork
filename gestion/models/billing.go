@@ -145,7 +145,9 @@ type Payment struct {
 	CreatedAt      time.Time  `json:"created_at"`
 	UpdatedAt      time.Time  `json:"updated_at"`
 
-	User *User `json:"user,omitzero" model:"belongs_to"`
+	User         *User         `json:"user,omitzero" model:"belongs_to"`
+	Subscription *Subscription `json:"subscription,omitzero" model:"belongs_to"`
+	Sale         *Sale         `json:"sale,omitzero" model:"belongs_to"`
 }
 
 func (p Payment) AuditLabel() string { return "Paiement " + p.Label }
