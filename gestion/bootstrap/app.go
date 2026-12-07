@@ -1,6 +1,9 @@
 package bootstrap
 
 import (
+	"database/sql"
+	"errors"
+
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -85,6 +88,13 @@ func share(r *web.Request) (inertia.Props, error) {
 		"name":            config.From(r).App.Name,
 		"status":          r.Session().Get("status"),
 		"online_payments": onlinePayments(r),
+	}
+	// Every page wears the box's colours, the login page too: the root view gets them before the
+	// app starts (resources/views/app.html), so the default accent never flashes...
+	if box, err := models.Box(r); err == nil {
+		props["theme"] = box.Theme()
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
 	}
 	if user := models.CurrentUser(r); user != nil {
 		props["auth.user"] = sharedUser{

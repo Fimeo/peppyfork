@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { SharedProps } from '@/lib/types';
-import { Icon } from '@/lib/ui';
+import { Icon, useBoxTheme } from '@/lib/ui';
 
 const nav = [
     { href: '/espace', label: 'Planning', icon: 'calendar', match: ['/espace', '/espace/cours'] },
@@ -15,6 +15,7 @@ const nav = [
 // MemberLayout is the members' own space, phone first: a top bar and tabs at the bottom...
 export default function MemberLayout({ title, children }: { title: string; children: ReactNode }) {
     const page = usePage<SharedProps>();
+    useBoxTheme();
     const { auth, box, status } = page.props;
     const flash = page.flash as { toast?: string; error?: string } | undefined;
     const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);

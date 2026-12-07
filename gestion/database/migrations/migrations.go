@@ -28,4 +28,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_192000_add_subscription_registration_fee", Run: addSubscriptionRegistrationFee},
 	{Name: "2026_12_09_100000_add_performance_tracking", Run: addPerformanceTracking},
 	{Name: "2026_12_09_200000_add_self_checkin", Run: addSelfCheckin},
+	{Name: "2026_12_09_300000_add_box_colors", Run: addBoxColors},
 }

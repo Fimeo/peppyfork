@@ -56,7 +56,7 @@ export default function MemberForm({ member, onDone }: { member?: User; onDone: 
             </Field>
             {!member && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.send_welcome} onChange={(e) => form.setData('send_welcome', e.target.checked)} className="accent-[#d8ff3e]" />
+                    <input type="checkbox" checked={form.data.send_welcome} onChange={(e) => form.setData('send_welcome', e.target.checked)} className="accent-volt" />
                     Envoyer l'e-mail de bienvenue avec un mot de passe provisoire
                 </label>
             )}

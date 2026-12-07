@@ -4,6 +4,6 @@ import { createInertiaApp } from '@inertiajs/react';
 void createInertiaApp({
     serverHead: true,
     progress: {
-        color: '#d8ff3e',
+        color: 'var(--color-volt)',
     },
 });

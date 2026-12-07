@@ -1,9 +1,9 @@
-import { Link, useForm } from '@inertiajs/react';
-import { useState } from 'react';
+import { Link, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
-import type { BoxSettings } from '@/lib/types';
-import { Card, Field, Icon, PageHeader, Toggle } from '@/lib/ui';
+import type { BoxSettings, BoxTheme } from '@/lib/types';
+import { applyTheme, Card, Field, Icon, luminance, PageHeader, themeOf, Toggle } from '@/lib/ui';
 
 const notificationLabels: [string, string][] = [
     ['welcome', 'Bienvenue à la création de compte'],
@@ -52,9 +52,17 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         checkin_radius_m: box.checkin_radius_m || 150,
         checkin_opens_minutes: box.checkin_opens_minutes,
         checkin_closes_minutes: box.checkin_closes_minutes,
+        primary_color: box.primary_color || '#d8ff3e',
+        secondary_color: box.secondary_color || '#9db4ff',
         logo: null as File | null,
         remove_logo: false,
     });
+    // The page previews the colours being picked, and puts the saved ones back on the way out...
+    const saved = usePage<{ theme?: BoxTheme }>().props.theme;
+    useEffect(() => {
+        applyTheme(themeOf(form.data.primary_color, form.data.secondary_color));
+    }, [form.data.primary_color, form.data.secondary_color]);
+    useEffect(() => () => applyTheme(saved), [saved]);
     const text = (
         key: 'name' | 'address' | 'zip' | 'city' | 'phone' | 'email' | 'website' | 'instagram',
         label: string,
@@ -206,6 +214,63 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                     />
                                 </Field>
                             </div>
+                        </Card>
+                        <Card title="Couleurs">
+                            <p className="mb-3 text-sm text-muted">
+                                Les couleurs de la box, dans le back-office et dans l'espace adhérent. La page en montre
+                                l'aperçu avant d'enregistrer.
+                            </p>
+                            <div className="grid grid-cols-2 gap-3">
+                                {(
+                                    [
+                                        [
+                                            'primary_color',
+                                            'Couleur principale',
+                                            'Boutons, onglet actif, mises en avant',
+                                        ],
+                                        ['secondary_color', 'Couleur secondaire', 'Informations, badges, graphiques'],
+                                    ] as const
+                                ).map(([key, label, hint]) => (
+                                    <Field key={key} label={label} hint={hint} error={form.errors[key]}>
+                                        <div className="flex items-center gap-2">
+                                            <input
+                                                type="color"
+                                                aria-label={label}
+                                                className="h-10 w-12 shrink-0 cursor-pointer rounded-lg border border-line bg-transparent"
+                                                value={form.data[key]}
+                                                onChange={(e) => form.setData(key, e.target.value)}
+                                            />
+                                            <span className="font-mono text-sm uppercase">{form.data[key]}</span>
+                                        </div>
+                                    </Field>
+                                ))}
+                            </div>
+                            <div className="mt-3 flex flex-wrap items-center gap-2">
+                                <span className="btn btn-primary pointer-events-none">Bouton</span>
+                                <span className="font-semibold text-volt">Texte mis en avant</span>
+                                <span className="rounded-full bg-info/15 px-2 py-0.5 text-xs font-semibold text-info">
+                                    Badge
+                                </span>
+                                <button
+                                    type="button"
+                                    className="btn btn-sm ml-auto"
+                                    onClick={() =>
+                                        form.setData((d) => ({
+                                            ...d,
+                                            primary_color: '#d8ff3e',
+                                            secondary_color: '#9db4ff',
+                                        }))
+                                    }
+                                >
+                                    Couleurs par défaut
+                                </button>
+                            </div>
+                            {luminance(form.data.primary_color) < 0.1 && (
+                                <p className="mt-2 text-xs text-warn">
+                                    Couleur principale très sombre : le texte mis en avant sera peu lisible sur le fond
+                                    noir de l'interface. Préfère une teinte plus vive.
+                                </p>
+                            )}
                         </Card>
                         <Card title="Coordonnées">
                             <div className="grid grid-cols-2 gap-3">

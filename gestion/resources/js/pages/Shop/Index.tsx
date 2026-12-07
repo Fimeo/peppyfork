@@ -407,7 +407,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
             {money('price_cents', 'Prix de vente (€)')}
             {money('cost_cents', "Prix d'achat (€)")}
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.track_stock} onChange={(e) => form.setData('track_stock', e.target.checked)} className="accent-[#d8ff3e]" /> Suivre le stock
+                <input type="checkbox" checked={form.data.track_stock} onChange={(e) => form.setData('track_stock', e.target.checked)} className="accent-volt" /> Suivre le stock
                 <span className="text-xs text-faint">(décoché : vendu sans compter, ex. café, location)</span>
             </label>
             {!product && form.data.track_stock && (
@@ -421,7 +421,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
                 </Field>
             )}
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-[#d8ff3e]" /> En vente
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt" /> En vente
             </label>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>

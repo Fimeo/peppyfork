@@ -133,7 +133,7 @@ function TemplateForm({ tpl, def, onDone }: { tpl: EmailTemplate; def: Definitio
                 ))}
             </div>
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.enabled} onChange={(e) => form.setData('enabled', e.target.checked)} className="accent-[#d8ff3e]" /> E-mail actif
+                <input type="checkbox" checked={form.data.enabled} onChange={(e) => form.setData('enabled', e.target.checked)} className="accent-volt" /> E-mail actif
             </label>
             <div className="flex flex-wrap justify-between gap-2">
                 <div className="flex gap-2">

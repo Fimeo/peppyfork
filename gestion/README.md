@@ -77,7 +77,7 @@ npx tsc --noEmit     # typage du front
 | **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
 | **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
 | **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
-| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
+| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Couleurs principale et secondaire de la box, appliquées au back-office, à l'espace adhérent et à la page de connexion, avec aperçu en direct. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
 
 ### Qui peut faire quoi
 

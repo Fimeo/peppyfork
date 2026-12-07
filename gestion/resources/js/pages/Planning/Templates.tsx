@@ -174,10 +174,10 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
                 </select>
             </Field>
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-[#d8ff3e]" /> Actif
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt" /> Actif
             </label>
             <label className="col-span-2 flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
-                <input type="checkbox" checked={form.data.apply_to_upcoming} onChange={(e) => form.setData('apply_to_upcoming', e.target.checked)} className="mt-0.5 accent-[#d8ff3e]" />
+                <input type="checkbox" checked={form.data.apply_to_upcoming} onChange={(e) => form.setData('apply_to_upcoming', e.target.checked)} className="mt-0.5 accent-volt" />
                 <span>
                     {template ? 'Appliquer aussi aux séances déjà générées' : 'Créer tout de suite les séances à venir'}
                     <span className="block text-xs text-muted">
@@ -189,7 +189,7 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
             </label>
             {moves && form.data.apply_to_upcoming && form.data.active && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-[#d8ff3e]" />
+                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-volt" />
                     Prévenir par e-mail les inscrits des séances déplacées
                 </label>
             )}
@@ -250,7 +250,7 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
             </Field>
             {type && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.archived} onChange={(e) => form.setData('archived', e.target.checked)} className="accent-[#d8ff3e]" /> Archivé
+                    <input type="checkbox" checked={form.data.archived} onChange={(e) => form.setData('archived', e.target.checked)} className="accent-volt" /> Archivé
                 </label>
             )}
             <div className="col-span-2 flex justify-end">

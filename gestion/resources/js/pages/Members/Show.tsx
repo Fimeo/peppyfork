@@ -869,7 +869,7 @@ function SubscribeForm({
                         type="checkbox"
                         checked={form.data.send_link}
                         onChange={(e) => form.setData('send_link', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />
                     Envoyer le lien de paiement{' '}
                     {online.enabled ? online.label : '(mode démo, aucun prestataire configuré)'} par e-mail
@@ -880,7 +880,7 @@ function SubscribeForm({
                         type="checkbox"
                         checked={form.data.paid_now}
                         onChange={(e) => form.setData('paid_now', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />
                     Premier paiement déjà encaissé
                 </label>
@@ -971,7 +971,7 @@ function CancelForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
                         type="checkbox"
                         checked={form.data.break_commitment}
                         onChange={(e) => form.setData('break_commitment', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />
                     Mettre fin à l'engagement avant son terme
                 </label>

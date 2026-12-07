@@ -88,7 +88,7 @@ export default function ClassForm({ session, types, coaches, day, onDone }: { se
             </Field>
             {moved && (
                 <label className="col-span-2 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
-                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-[#d8ff3e]" />
+                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-volt" />
                     Prévenir les inscrits et la liste d'attente du nouvel horaire par e-mail
                 </label>
             )}

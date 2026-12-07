@@ -1,7 +1,7 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
 
-import type { Paginated } from './types';
+import type { BoxTheme, Paginated } from './types';
 
 const paths: Record<string, string> = {
     home: 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
@@ -311,4 +311,33 @@ export function Tabs({ tabs, current }: { tabs: { href: string; label: string; k
             ))}
         </nav>
     );
+}
+
+// applyTheme puts the box's colours on the page: the root view sets them on a full load, this
+// keeps them right after the box changes them, without a reload...
+// luminance follows WCAG: below about 0.18 a colour reads better with white text on it...
+export function luminance(hex: string) {
+    const n = parseInt(hex.slice(1), 16);
+    const c = (v: number) => {
+        const x = v / 255;
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+    };
+    return 0.2126 * c((n >> 16) & 255) + 0.7152 * c((n >> 8) & 255) + 0.0722 * c(n & 255);
+}
+
+export function themeOf(primary: string, secondary: string): BoxTheme {
+    return { primary, secondary, primary_ink: luminance(primary) < 0.179 ? '#ffffff' : '#0b0b0c' };
+}
+
+export function applyTheme(theme: BoxTheme | undefined) {
+    if (!theme) return;
+    const root = document.documentElement.style;
+    root.setProperty('--color-volt', theme.primary);
+    root.setProperty('--color-volt-ink', theme.primary_ink);
+    root.setProperty('--color-info', theme.secondary);
+}
+
+export function useBoxTheme() {
+    const theme = usePage<{ theme?: BoxTheme }>().props.theme;
+    useEffect(() => applyTheme(theme), [theme?.primary, theme?.primary_ink, theme?.secondary]);
 }

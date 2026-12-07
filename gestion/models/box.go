@@ -3,6 +3,7 @@ package models
 import (
 	"context"
 	"math"
+	"strconv"
 	"time"
 
 	"go.laravel.com/cache"
@@ -59,6 +60,8 @@ type BoxSettings struct {
 	CheckinRadiusM         int64                  `json:"checkin_radius_m"`
 	CheckinOpensMinutes    int64                  `json:"checkin_opens_minutes"`
 	CheckinClosesMinutes   int64                  `json:"checkin_closes_minutes"`
+	PrimaryColor           string                 `json:"primary_color" db:",default"`
+	SecondaryColor         string                 `json:"secondary_color" db:",default"`
 	CreatedAt              time.Time              `json:"created_at"`
 	UpdatedAt              time.Time              `json:"updated_at"`
 }
@@ -179,4 +182,55 @@ func isoWeekday(d date.Date) int {
 		return w
 	}
 	return 7
+}
+
+// The accent colours a box starts with, until it picks its own...
+const (
+	DefaultPrimaryColor   = "#d8ff3e"
+	DefaultSecondaryColor = "#9db4ff"
+)
+
+// Theme is the box's colours as the interface uses them: the accent, the text that stays readable
+// on it, and the second colour...
+type Theme struct {
+	Primary    string `json:"primary"`
+	PrimaryInk string `json:"primary_ink"`
+	Secondary  string `json:"secondary"`
+}
+
+func (b BoxSettings) Theme() Theme {
+	primary, secondary := b.PrimaryColor, b.SecondaryColor
+	if !IsHexColor(primary) {
+		primary = DefaultPrimaryColor
+	}
+	if !IsHexColor(secondary) {
+		secondary = DefaultSecondaryColor
+	}
+	ink := "#0b0b0c"
+	if luminance(primary) < 0.179 {
+		ink = "#ffffff"
+	}
+	return Theme{Primary: primary, PrimaryInk: ink, Secondary: secondary}
+}
+
+// IsHexColor tells a #rrggbb colour, the only form the box's colours take...
+func IsHexColor(s string) bool {
+	if len(s) != 7 || s[0] != '#' {
+		return false
+	}
+	_, err := strconv.ParseUint(s[1:], 16, 32)
+	return err == nil
+}
+
+// luminance is the relative luminance of a #rrggbb colour, from 0 for black to 1 for white (WCAG).
+func luminance(hex string) float64 {
+	n, _ := strconv.ParseUint(hex[1:], 16, 32)
+	channel := func(v uint64) float64 {
+		c := float64(v) / 255
+		if c <= 0.03928 {
+			return c / 12.92
+		}
+		return math.Pow((c+0.055)/1.055, 2.4)
+	}
+	return 0.2126*channel(n>>16&0xff) + 0.7152*channel(n>>8&0xff) + 0.0722*channel(n&0xff)
 }

@@ -1,6 +1,8 @@
 package settings
 
 import (
+	"strings"
+
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -54,6 +56,8 @@ type Form struct {
 	CheckinRadiusM        int64                `json:"checkin_radius_m"`
 	CheckinOpensMinutes   int64                `json:"checkin_opens_minutes"`
 	CheckinClosesMinutes  int64                `json:"checkin_closes_minutes"`
+	PrimaryColor          string               `json:"primary_color"`
+	SecondaryColor        string               `json:"secondary_color"`
 	Logo                  *web.Upload          `json:"logo"`
 	RemoveLogo            bool                 `json:"remove_logo"`
 }
@@ -86,6 +90,8 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.CheckinRadiusM, rule.Between(20, 2000)),
 		rule.Field(&f.CheckinOpensMinutes, rule.Between(0, 240)),
 		rule.Field(&f.CheckinClosesMinutes, rule.Between(0, 240)),
+		rule.Field(&f.PrimaryColor, rule.Regex(`^#[0-9a-fA-F]{6}$`)),
+		rule.Field(&f.SecondaryColor, rule.Regex(`^#[0-9a-fA-F]{6}$`)),
 		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp"), rule.Max(2048)),
 	)
 }
@@ -114,6 +120,8 @@ func Update(r *web.Request) *web.Response {
 		"checkin_enabled": form.CheckinEnabled, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
 		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
 		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes}
+	values["primary_color"] = colorOr(form.PrimaryColor, models.DefaultPrimaryColor)
+	values["secondary_color"] = colorOr(form.SecondaryColor, models.DefaultSecondaryColor)
 	disk := storage.Use("public")
 	if form.Logo != nil {
 		path, err := form.Logo.Store(r, disk, "logos")
@@ -131,4 +139,11 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return support.Done(r, "Paramètres de la box enregistrés")
+}
+
+func colorOr(color, fallback string) string {
+	if color == "" {
+		return fallback
+	}
+	return strings.ToLower(color)
 }

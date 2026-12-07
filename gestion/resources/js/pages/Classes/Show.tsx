@@ -187,7 +187,7 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                                         type="checkbox"
                                         checked={force}
                                         onChange={(e) => setForce(e.target.checked)}
-                                        className="accent-[#d8ff3e]"
+                                        className="accent-volt"
                                     />
                                     Forcer (ignore jauge, abonnement et quota)
                                 </label>
@@ -561,7 +561,7 @@ function GuestForm({
                     type="checkbox"
                     checked={form.data.paid}
                     onChange={(e) => form.setData('paid', e.target.checked)}
-                    className="accent-[#d8ff3e]"
+                    className="accent-volt"
                 />{' '}
                 Déjà payé
             </label>
@@ -571,7 +571,7 @@ function GuestForm({
                         type="checkbox"
                         checked={form.data.send_welcome}
                         onChange={(e) => form.setData('send_welcome', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />{' '}
                     Envoyer ses identifiants par e-mail
                 </label>
@@ -581,7 +581,7 @@ function GuestForm({
                     type="checkbox"
                     checked={form.data.force}
                     onChange={(e) => form.setData('force', e.target.checked)}
-                    className="accent-[#d8ff3e]"
+                    className="accent-volt"
                 />{' '}
                 Forcer même si le cours est complet
             </label>
@@ -645,7 +645,7 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                         type="checkbox"
                         checked={isLate}
                         onChange={(e) => setLate(e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />
                     Compter comme annulation tardive (séance et quota décomptés)
                 </label>
@@ -660,7 +660,7 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                     type="checkbox"
                     checked={notify}
                     onChange={(e) => setNotify(e.target.checked)}
-                    className="accent-[#d8ff3e]"
+                    className="accent-volt"
                 />
                 Prévenir par e-mail
             </label>

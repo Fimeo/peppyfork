@@ -236,7 +236,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                         type="checkbox"
                         checked={form.data.show_workout}
                         onChange={(e) => form.setData('show_workout', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />{' '}
                     Voit le WOD à l'avance (s'il est publié aux adhérents)
                 </label>
@@ -245,7 +245,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                         type="checkbox"
                         checked={form.data.show_attendees}
                         onChange={(e) => form.setData('show_attendees', e.target.checked)}
-                        className="accent-[#d8ff3e]"
+                        className="accent-volt"
                     />{' '}
                     Voit qui est inscrit aux cours
                 </label>
@@ -275,7 +275,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                     type="checkbox"
                     checked={form.data.active}
                     onChange={(e) => form.setData('active', e.target.checked)}
-                    className="accent-[#d8ff3e]"
+                    className="accent-volt"
                 />{' '}
                 En vente
             </label>
@@ -287,7 +287,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                             type="radio"
                             checked={mode === 'version'}
                             onChange={() => setMode('version')}
-                            className="mt-1 accent-[#d8ff3e]"
+                            className="mt-1 accent-volt"
                         />
                         <span>
                             Nouvelle version pour les nouveaux adhérents
@@ -302,7 +302,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                             type="radio"
                             checked={mode === 'all'}
                             onChange={() => setMode('all')}
-                            className="mt-1 accent-[#d8ff3e]"
+                            className="mt-1 accent-volt"
                         />
                         <span>
                             Corriger pour tout le monde

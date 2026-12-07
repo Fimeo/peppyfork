@@ -98,7 +98,7 @@ function StaffForm({ user, onDone }: { user?: User; onDone: () => void }) {
             </Field>
             {user && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.status === 'archived'} onChange={(e) => form.setData('status', e.target.checked ? 'archived' : 'active')} className="accent-[#d8ff3e]" />
+                    <input type="checkbox" checked={form.data.status === 'archived'} onChange={(e) => form.setData('status', e.target.checked ? 'archived' : 'active')} className="accent-volt" />
                     Accès désactivé (a quitté la box)
                 </label>
             )}

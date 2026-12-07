@@ -332,6 +332,8 @@ export interface Paginated<T> {
 }
 
 export interface BoxSettings {
+    primary_color: string;
+    secondary_color: string;
     id: number;
     name: string;
     description: string;
@@ -368,6 +370,12 @@ export interface BoxSettings {
     checkin_closes_minutes: number;
 }
 
+export interface BoxTheme {
+    primary: string;
+    primary_ink: string;
+    secondary: string;
+}
+
 export interface SharedProps {
     name: string;
     status: string | null;
@@ -383,6 +391,7 @@ export interface SharedProps {
         } | null;
     };
     box: { name: string; logo_url: string; checkin: boolean } | null;
+    theme?: BoxTheme;
     [key: string]: unknown;
 }
 

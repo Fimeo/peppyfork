@@ -45,7 +45,7 @@ export default function MemberClass({
                 <Icon name="chevronLeft" className="size-4" /> Planning
             </Link>
             <div className="card mb-4 overflow-hidden">
-                <div className="h-1.5" style={{ background: session.class_type?.color ?? '#d8ff3e' }} />
+                <div className="h-1.5" style={{ background: session.class_type?.color ?? 'var(--color-volt)' }} />
                 <div className="p-4">
                     <div className="text-sm text-muted capitalize">{longDay(session.starts_at)}</div>
                     <h1 className="h-display text-4xl">

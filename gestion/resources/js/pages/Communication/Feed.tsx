@@ -113,13 +113,13 @@ function PostForm({ post, classes, onDone }: { post?: FeedPost; classes: ClassSe
                 </Field>
             )}
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.published} onChange={(e) => form.setData('published', e.target.checked)} className="accent-[#d8ff3e]" /> Publié
+                <input type="checkbox" checked={form.data.published} onChange={(e) => form.setData('published', e.target.checked)} className="accent-volt" /> Publié
             </label>
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.pinned} onChange={(e) => form.setData('pinned', e.target.checked)} className="accent-[#d8ff3e]" /> Épingler en haut du feed
+                <input type="checkbox" checked={form.data.pinned} onChange={(e) => form.setData('pinned', e.target.checked)} className="accent-volt" /> Épingler en haut du feed
             </label>
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-[#d8ff3e]" /> Envoyer aussi par e-mail à l'audience
+                <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-volt" /> Envoyer aussi par e-mail à l'audience
             </label>
             <div className="flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>

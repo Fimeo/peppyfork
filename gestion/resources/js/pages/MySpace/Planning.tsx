@@ -99,7 +99,7 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                             <li key={c.id} className={`card flex items-center gap-3 p-3 ${b?.status === 'booked' ? 'border-volt/70' : ''} ${past || cancelled ? 'opacity-50' : ''}`}>
                                 <Link href={`/espace/cours/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                                     <span className="h-display w-16 text-2xl">{time(c.starts_at)}</span>
-                                    <span className="w-1 self-stretch rounded-full" style={{ background: c.class_type?.color ?? '#d8ff3e' }} />
+                                    <span className="w-1 self-stretch rounded-full" style={{ background: c.class_type?.color ?? 'var(--color-volt)' }} />
                                     <span className="min-w-0">
                                         <span className="block truncate font-semibold">{c.title || c.class_type?.name}</span>
                                         <span className="block truncate text-xs text-muted">

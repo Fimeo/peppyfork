@@ -2,7 +2,7 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
 import type { SharedProps } from '@/lib/types';
-import { Icon } from '@/lib/ui';
+import { Icon, useBoxTheme } from '@/lib/ui';
 
 interface NavItem {
     href: string;
@@ -39,6 +39,7 @@ function isActive(item: NavItem, url: string) {
 
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const page = usePage<SharedProps>();
+    useBoxTheme();
     const { auth, box, status } = page.props;
     const flash = page.flash as { toast?: string; error?: string } | undefined;
     const user = auth.user!;
