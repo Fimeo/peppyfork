@@ -27,9 +27,10 @@ func Store(r *web.Request) *web.Response {
 	me := models.CurrentUser(r)
 	sample := map[string]string{
 		"nom": me.LastName, "email": me.Email, "mot_de_passe": "Exemple123", "cours": "CrossFit", "date": "lundi 12 janvier",
-		"heure": "18:00", "delai": "4", "motif": "coach malade", "formule": "Illimité", "fin": "31/01", "montant": "99 €",
+		"heure": "18h00", "delai": "4", "raison": "Coach malade.", "ancienne_date": "dimanche 11 janvier", "ancienne_heure": "10h00",
+		"formule": "Illimité", "fin": "samedi 31 janvier", "montant": "99 €",
 		"libelle": "Illimité · janvier", "lien": "https://exemple.fr/paiement", "titre": "Compétition interne", "texte": "Inscriptions ouvertes !",
-		"jours": "14", "derniere_visite": "02/01", "produit": "Whey 1 kg", "stock": "2", "sujet": "Message de test", "message": "Ceci est un test.",
+		"jours": "14", "recent": "3", "avant": "8", "produit": "Whey 1 kg", "stock": "2", "sujet": "Message de test", "message": "Ceci est un test.",
 	}
 	err = actions.NotifyAddress(r, form.Key, &me.ID, me.Email, me.FirstName, sample)
 	return support.Outcome(r, err, "E-mail de test envoyé à "+me.Email)

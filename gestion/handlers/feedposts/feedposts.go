@@ -71,7 +71,7 @@ func Update(r *web.Request) *web.Response {
 }
 
 func announce(r *web.Request, post models.FeedPost, message string) *web.Response {
-	if post.Published && post.NotifyMembers {
+	if post.Published && post.NotifyMembers && post.NotifiedAt == nil {
 		if _, err := queue.Dispatch(r, jobs.BroadcastFeedPost{PostID: post.ID}); err != nil {
 			return web.Fail(err)
 		}

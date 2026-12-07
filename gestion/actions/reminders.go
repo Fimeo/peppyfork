@@ -144,8 +144,10 @@ func withMembers(ctx context.Context, rule models.ReminderRule, targets []Target
 	for i, t := range targets {
 		ids[i] = t.User.ID
 	}
+	// Without a cooldown a rule would still remind a member at most once a day, however often it runs...
+	cooldown := max(rule.CooldownDays, 1)
 	recent, err := db.Table("reminder_logs").WhereEq("reminder_rule_id", rule.ID).WhereIn("user_id", ids).
-		WhereGt("created_at", date.Now(ctx).AddDate(0, 0, -int(rule.CooldownDays))).Pluck[int64](ctx, "user_id")
+		WhereGt("created_at", date.Now(ctx).AddDate(0, 0, -int(cooldown))).Pluck[int64](ctx, "user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +155,7 @@ func withMembers(ctx context.Context, rule models.ReminderRule, targets []Target
 	for _, id := range recent {
 		skip[id] = true
 	}
-	users, err := model.Query[models.User]().WhereIn("id", ids).Get(ctx)
+	users, err := model.Query[models.User]().WhereIn("id", ids).WhereEq("status", "active").Get(ctx)
 	if err != nil {
 		return nil, err
 	}
