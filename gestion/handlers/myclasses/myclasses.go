@@ -106,6 +106,9 @@ func Show(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+		for i := range workouts {
+			workouts[i].CoachNotes = ""
+		}
 	}
 	attendees := []string{}
 	if membership.ShowAttendees {

@@ -92,10 +92,11 @@ func CancelClass(ctx context.Context, class models.Class, reason string) error {
 		vars := classVars(ctx, class, box)
 		vars["raison"] = reason
 		for _, b := range bookings {
-			if err := model.Update(ctx, &b, db.Values{"status": models.Cancelled, "cancelled_at": date.Now(ctx)}); err != nil {
+			wasBooked := b.Status == models.Booked
+			if err := model.Update(ctx, &b, db.Values{"status": models.Cancelled, "cancelled_at": date.Now(ctx), "waitlist_position": nil}); err != nil {
 				return err
 			}
-			if b.Status == models.Booked && b.SubscriptionID != nil {
+			if wasBooked && b.SubscriptionID != nil {
 				if _, err := model.Query[models.Subscription]().WhereEq("id", *b.SubscriptionID).WhereNotNull("sessions_left").
 					Increment(ctx, "sessions_left", 1); err != nil {
 					return err

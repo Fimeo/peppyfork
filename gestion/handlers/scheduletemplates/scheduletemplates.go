@@ -86,7 +86,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	created, err := actions.GenerateClasses(r, date.Today(r), box.PlanningWeeksAhead())
+	created, err := actions.GenerateClasses(r, date.TodayIn(r, box.Location()), box.PlanningWeeksAhead())
 	return support.Outcome(r, err, fmt.Sprintf("Créneau ajouté au planning type : %d séance(s) créée(s)", created))
 }
 

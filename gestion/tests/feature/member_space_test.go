@@ -82,7 +82,7 @@ func TestMembersSeeTheRevealedWorkoutAndWhoComes(t *testing.T) {
 	member, _ := model.Find[models.User](client.Context(), sub.UserID)
 	class := client.Create(factories.Class.State(factories.StartingIn(2 * time.Hour)))
 	for _, w := range []models.Workout{
-		{Date: dateOf(class.StartsAt), Title: "Fran", Visibility: models.WorkoutMembers},
+		{Date: dateOf(class.StartsAt), Title: "Fran", Visibility: models.WorkoutMembers, CoachNotes: "Scaler à 30 kg"},
 		{Date: dateOf(class.StartsAt), Title: "Coachs seulement", Visibility: models.WorkoutCoaches},
 	} {
 		if err := model.Create(client.Context(), &w); err != nil {
@@ -93,6 +93,6 @@ func TestMembersSeeTheRevealedWorkoutAndWhoComes(t *testing.T) {
 
 	client.ActingAs(&member).Get(fmt.Sprintf("/espace/cours/%d", class.ID)).AssertOK().
 		AssertInertiaMatches(func(props *webtest.JSON) {
-			props.Count("workouts", 1).Count("attendees", 1)
+			props.Count("workouts", 1).Count("attendees", 1).Equals("workouts.0.coach_notes", "")
 		})
 }

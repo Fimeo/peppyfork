@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"fmt"
 	"net/url"
 	"testing"
 	"time"
@@ -47,6 +48,21 @@ func TestCoachesDoNotSeeTheDraftsOfOthers(t *testing.T) {
 
 	client.ActingAs(&coach).Get("/programmation?semaine=" + monday.Format("2006-01-02")).AssertOK().
 		AssertInertiaMatches(func(props *webtest.JSON) { props.Count("workouts", 1) })
+}
+
+func TestCoachesCannotChangeTheDraftsOfOthers(t *testing.T) {
+	client, manager := newBox(t)
+	coach := client.Create(factories.Coach)
+	draft := models.Workout{Date: date.Of(time.Now()), Title: "Brouillon", Visibility: models.WorkoutDraft, AuthorID: &manager.ID}
+	if err := model.Create(client.Context(), &draft); err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&coach).PutJSON(fmt.Sprintf("/programmation/%d", draft.ID), map[string]any{
+		"date": draft.Date.Format("2006-01-02"), "title": "Publié par un coach", "visibility": "members",
+	}).AssertNotFound()
+
+	client.AssertDatabaseHas("workouts", db.Values{"id": draft.ID, "title": "Brouillon", "visibility": models.WorkoutDraft})
 }
 
 func TestAWeekIsCopiedAsDraftsAndThenPublished(t *testing.T) {

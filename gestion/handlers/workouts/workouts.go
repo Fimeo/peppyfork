@@ -1,6 +1,8 @@
 package workouts
 
 import (
+	"net/http"
+
 	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
@@ -73,6 +75,10 @@ func Update(r *web.Request) *web.Response {
 	w, err := model.FromRoute[models.Workout](r, "workout")
 	if err != nil {
 		return web.Fail(err)
+	}
+	// A coach doesn't see the drafts of others, so may not change them either...
+	if me := models.CurrentUser(r); !me.IsAdmin() && w.Visibility == models.WorkoutDraft && (w.AuthorID == nil || *w.AuthorID != me.ID) {
+		return web.Abort(http.StatusNotFound)
 	}
 	form, err := r.Validate[Form]()
 	if err != nil {

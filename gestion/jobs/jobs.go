@@ -35,7 +35,7 @@ func (j GenerateClasses) Handle(ctx context.Context) error {
 		return err
 	}
 	weeks := max(j.Weeks, box.PlanningWeeksAhead())
-	created, err := actions.GenerateClasses(ctx, date.Today(ctx), weeks)
+	created, err := actions.GenerateClasses(ctx, date.TodayIn(ctx, box.Location()), weeks)
 	if err != nil {
 		return err
 	}

@@ -218,6 +218,11 @@ func CancelBooking(ctx context.Context, booking models.Booking, late bool, notif
 		if err != nil {
 			return err
 		}
+		// Read again under the class lock, so a second cancellation of the same booking gives nothing back...
+		booking, err := model.Find[models.Booking](ctx, booking.ID)
+		if err != nil {
+			return err
+		}
 		if !booking.IsActive() {
 			return nil
 		}
@@ -351,10 +356,12 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 		return nil
 	}
 	if offer.MaxSessions != nil {
+		// A place on a waitlist counts too: its promotion later would take the member past the quota...
 		from, until := offer.QuotaWindow(at.In(loc))
 		n, err := model.Query[models.Booking]().
 			Join("classes", "classes.id", "=", "bookings.class_id").
-			WhereEq("bookings.user_id", userID).WhereEq("bookings.status", models.Booked).
+			WhereEq("bookings.user_id", userID).
+			WhereIn("bookings.status", []models.BookingStatus{models.Booked, models.Waitlisted}).
 			WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).
 			Count(ctx)
 		if err != nil {
@@ -400,7 +407,7 @@ func checkBookingWindow(ctx context.Context, class models.Class, box models.BoxS
 	}
 	if box.BookingWindowDays > 0 {
 		opens := date.Of(class.StartsAt.In(box.Location())).AddDays(-int(box.BookingWindowDays))
-		if date.Today(ctx).Before(opens) {
+		if date.TodayIn(ctx, box.Location()).Before(opens) {
 			return refuse("Les réservations de ce cours ouvrent le %s", FrenchDate(opens.In(box.Location())))
 		}
 	}

@@ -6,7 +6,10 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/factory"
+	"go.laravel.com/queuetest"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 )
@@ -84,4 +87,43 @@ func TestManagersChangeTheCapacityOfAClass(t *testing.T) {
 	})
 
 	client.AssertDatabaseHas("classes", db.Values{"id": class.ID, "capacity": 20})
+}
+
+func sessionsLeft(n int64) func(*factory.Faker, *models.Subscription) {
+	return func(_ *factory.Faker, s *models.Subscription) { s.SessionsLeft = &n }
+}
+
+func TestCancellingAClassGivesTheSessionsBack(t *testing.T) {
+	client, _ := newBox(t)
+	queuetest.New(client)
+	class := client.Create(factories.Class.State(factories.Capacity(1)))
+	booked := client.Create(factories.Subscription.State(sessionsLeft(5)))
+	waiting := client.Create(factories.Subscription.State(sessionsLeft(5)))
+	for _, sub := range []models.Subscription{booked, waiting} {
+		client.Post(fmt.Sprintf("/cours/%d/inscriptions", class.ID), url.Values{"user_id": {fmt.Sprint(sub.UserID)}})
+	}
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": booked.ID, "sessions_left": 4})
+
+	client.Post(fmt.Sprintf("/cours/%d/annulation", class.ID), url.Values{"reason": {"Coach malade"}})
+
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": booked.ID, "sessions_left": 5})
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": waiting.ID, "sessions_left": 5})
+	client.AssertDatabaseHas("bookings", db.Values{"user_id": waiting.UserID, "status": models.Cancelled, "waitlist_position": nil})
+}
+
+func TestCancellingTheSameBookingTwiceGivesTheSessionBackOnce(t *testing.T) {
+	client, _ := newBox(t)
+	class := client.Create(factories.Class)
+	sub := client.Create(factories.Subscription.State(sessionsLeft(5)))
+	client.Post(fmt.Sprintf("/cours/%d/inscriptions", class.ID), url.Values{"user_id": {fmt.Sprint(sub.UserID)}})
+	// Both requests of a double click read the booking before either cancels it...
+	stale := bookingOf(t, client, class.ID, sub.UserID)
+
+	for range 2 {
+		if err := actions.CancelBooking(client.Context(), stale, false, false); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.AssertDatabaseHas("subscriptions", db.Values{"id": sub.ID, "sessions_left": 5})
 }
