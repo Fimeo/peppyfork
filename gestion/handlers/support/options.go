@@ -19,6 +19,10 @@ func PlanningOptions(ctx context.Context) (Options, error) {
 	if err != nil {
 		return Options{}, err
 	}
-	coaches, err := model.Query[models.User]().Scope(models.ActiveStaff).OrderBy("first_name").Get(ctx)
+	staff, err := model.Query[models.User]().Scope(models.ActiveStaff).OrderBy("first_name").Get(ctx)
+	coaches := make([]models.User, len(staff))
+	for i := range staff {
+		coaches[i] = *staff[i].Card()
+	}
 	return Options{Types: types, Coaches: coaches}, err
 }

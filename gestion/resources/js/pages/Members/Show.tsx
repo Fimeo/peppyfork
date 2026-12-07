@@ -150,8 +150,12 @@ export default function MemberShow({
                 />
                 <Stat label="Absences" value={stats.no_shows} tone={stats.no_shows > 2 ? 'danger' : undefined} />
                 <Stat label="Annul. tardives" value={stats.late_cancels} />
-                <Stat label="Total payé" value={euros(stats.spent)} />
-                <Stat label="Reste dû" value={euros(stats.due)} tone={stats.due > 0 ? 'danger' : undefined} />
+                {isAdmin && (
+                    <>
+                        <Stat label="Total payé" value={euros(stats.spent)} />
+                        <Stat label="Reste dû" value={euros(stats.due)} tone={stats.due > 0 ? 'danger' : undefined} />
+                    </>
+                )}
             </div>
 
             <div className="grid gap-5 lg:grid-cols-3">
@@ -284,10 +288,10 @@ export default function MemberShow({
                                 {(
                                     [
                                         ['bookings', `Réservations (${bookings.length})`],
-                                        ['payments', `Paiements (${payments.length})`],
+                                        ...(isAdmin ? ([['payments', `Paiements (${payments.length})`]] as const) : []),
                                         ['purchases', `Boutique (${purchases.length})`],
                                         ['emails', `E-mails (${emails.length})`],
-                                        ['history', 'Historique'],
+                                        ...(isAdmin ? ([['history', 'Historique']] as const) : []),
                                     ] as const
                                 ).map(([key, label]) => (
                                     <button

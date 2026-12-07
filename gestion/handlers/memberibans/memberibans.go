@@ -26,7 +26,7 @@ func (f *Form) Rules() validation.Rules {
 }
 
 func Update(r *web.Request) *web.Response {
-	member, err := model.FromRoute[models.User](r, "member")
+	member, err := model.Query[models.User]().Scope(models.Members).FromRoute(r, "member")
 	if err != nil {
 		return web.Fail(err)
 	}

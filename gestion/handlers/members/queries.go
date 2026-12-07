@@ -146,14 +146,18 @@ type Stats struct {
 	Due         int64      `json:"due"`
 }
 
-func loadProfile(ctx context.Context, member models.User) (inertia.Props, error) {
+// loadProfile gives coaches the member's file without the money and the box's history, which only
+// the managers see.
+func loadProfile(ctx context.Context, member models.User, manager bool) (inertia.Props, error) {
 	subs, err := model.Query[models.Subscription]().With("offer").WhereEq("user_id", member.ID).Latest("start_date").Get(ctx)
 	if err != nil {
 		return nil, err
 	}
-	payments, err := model.Query[models.Payment]().WhereEq("user_id", member.ID).Latest("created_at").Limit(60).Get(ctx)
-	if err != nil {
-		return nil, err
+	payments := []models.Payment{}
+	if manager {
+		if payments, err = model.Query[models.Payment]().WhereEq("user_id", member.ID).Latest("created_at").Limit(60).Get(ctx); err != nil {
+			return nil, err
+		}
 	}
 	bookings, err := model.Query[models.Booking]().With("class.class_type").WhereEq("user_id", member.ID).
 		OrderByRaw("(select starts_at from classes where classes.id = bookings.class_id) desc").Limit(40).Get(ctx)
@@ -164,13 +168,16 @@ func loadProfile(ctx context.Context, member models.User) (inertia.Props, error)
 	if err != nil {
 		return nil, err
 	}
-	history, err := model.Query[models.AuditLog]().With("actor").WhereRaw(
-		`(entity_type = 'user' and entity_id = ?) or (entity_type = 'subscription' and entity_id in (select id from subscriptions where user_id = ?))
-		or (entity_type = 'booking' and entity_id in (select id from bookings where user_id = ?))
-		or (entity_type = 'payment' and entity_id in (select id from payments where user_id = ?))`,
-		member.ID, member.ID, member.ID, member.ID).Latest("id").Limit(40).Get(ctx)
-	if err != nil {
-		return nil, err
+	history := []models.AuditLog{}
+	if manager {
+		history, err = model.Query[models.AuditLog]().With("actor").WhereRaw(
+			`(entity_type = 'user' and entity_id = ?) or (entity_type = 'subscription' and entity_id in (select id from subscriptions where user_id = ?))
+			or (entity_type = 'booking' and entity_id in (select id from bookings where user_id = ?))
+			or (entity_type = 'payment' and entity_id in (select id from payments where user_id = ?))`,
+			member.ID, member.ID, member.ID, member.ID).Latest("id").Limit(40).Get(ctx)
+		if err != nil {
+			return nil, err
+		}
 	}
 	purchases, err := model.Query[models.Sale]().With("items", "payment").WhereEq("user_id", member.ID).Latest("id").Limit(30).Get(ctx)
 	if err != nil {
@@ -193,6 +200,9 @@ func loadProfile(ctx context.Context, member models.User) (inertia.Props, error)
 		from bookings b join classes c on c.id = b.class_id where b.user_id = ?`, member.ID, member.ID, member.ID)
 	if err != nil {
 		return nil, err
+	}
+	if !manager {
+		stats.Spent, stats.Due = 0, 0
 	}
 	return inertia.Props{
 		"member": member, "subscriptions": subs, "payments": payments, "bookings": bookings,

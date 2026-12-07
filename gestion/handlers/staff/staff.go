@@ -46,7 +46,7 @@ func (f *Form) Rules(r *web.Request) (validation.Rules, error) {
 	return validation.For(f,
 		rule.Field(&f.FirstName, rule.Required, rule.Max(80)),
 		rule.Field(&f.LastName, rule.Required, rule.Max(80)),
-		rule.Field(&f.Email, rule.Required, rule.Email, unique),
+		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), rule.Message(unique, "Cet e-mail est déjà utilisé par un autre compte.")),
 		rule.Field(&f.Phone, rule.Max(30)),
 		rule.Field(&f.Role, rule.Required, rule.In(roles...)),
 		rule.Field(&f.HourlyRateCents, rule.Min(0)),

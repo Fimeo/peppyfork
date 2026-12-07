@@ -67,7 +67,7 @@ func (f *Form) Rules(r *web.Request) (validation.Rules, error) {
 	return validation.For(f,
 		rule.Field(&f.FirstName, rule.Required, rule.Max(80)),
 		rule.Field(&f.LastName, rule.Required, rule.Max(80)),
-		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), unique),
+		rule.Field(&f.Email, rule.Required, rule.Email, rule.Max(255), rule.Message(unique, emailTaken)),
 		rule.Field(&f.Phone, rule.Max(30)),
 		rule.Field(&f.Address, rule.Max(255)),
 		rule.Field(&f.Zip, rule.Max(10)),
@@ -77,6 +77,8 @@ func (f *Form) Rules(r *web.Request) (validation.Rules, error) {
 		rule.Field(&f.Source, rule.Max(80)),
 	), nil
 }
+
+const emailTaken = "Cet e-mail est déjà utilisé par un autre compte."
 
 func (f Form) values() db.Values {
 	return db.Values{"first_name": f.FirstName, "last_name": f.LastName, "email": f.Email, "phone": f.Phone,
@@ -106,7 +108,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	profile, err := loadProfile(r, member)
+	profile, err := loadProfile(r, member, models.CurrentUser(r).IsAdmin())
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -114,7 +116,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Update(r *web.Request) *web.Response {
-	member, err := model.FromRoute[models.User](r, "member")
+	member, err := model.Query[models.User]().Scope(models.Members).FromRoute(r, "member")
 	if err != nil {
 		return web.Fail(err)
 	}

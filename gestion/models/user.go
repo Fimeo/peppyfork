@@ -73,6 +73,15 @@ func (u User) MailAddress() mail.Address {
 	return mail.Address{Name: u.Name(), Email: u.Email}
 }
 
+// Card is all that members and coaches may see of someone else on the team: their name and
+// colour, never their contact details, pay or notes.
+func (u *User) Card() *User {
+	if u == nil {
+		return nil
+	}
+	return &User{ID: u.ID, FirstName: u.FirstName, LastName: u.LastName, Role: u.Role, Status: u.Status, Color: u.Color}
+}
+
 func (u User) IsStaff() bool {
 	return u.Role == Owner || u.Role == Admin || u.Role == Coach
 }

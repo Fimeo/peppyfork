@@ -21,8 +21,8 @@ type Form struct {
 func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Current, rule.Required),
-		rule.Field(&f.Password, rule.Required, rule.Min(8), rule.Max(200)),
-		rule.Field(&f.PasswordConfirmation, rule.Required, rule.Same(&f.Password)),
+		rule.Field(&f.Password, rule.Required, rule.Message(rule.Min(8), "Le mot de passe doit faire au moins 8 caractères."), rule.Max(200)),
+		rule.Field(&f.PasswordConfirmation, rule.Required, rule.Message(rule.Same(&f.Password), "Les deux mots de passe ne correspondent pas.")),
 	)
 }
 
