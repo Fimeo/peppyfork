@@ -75,7 +75,7 @@ func (RunReminders) Handle(ctx context.Context) error {
 	return actions.RunAllReminders(ctx)
 }
 
-// BroadcastFeedPost emails a news post to every active member...
+// BroadcastFeedPost emails a news post to the members of its audience...
 type BroadcastFeedPost struct {
 	PostID int64
 }
@@ -100,7 +100,7 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 		return err
 	}
 	sent := 0
-	members := model.Query[models.User]().Scope(models.Members).WhereEq("status", "active")
+	members := model.Query[models.User]().Scope(models.AudienceOf(post.ID))
 	for batch, err := range members.ChunkByID(ctx, 200) {
 		if err != nil {
 			return err

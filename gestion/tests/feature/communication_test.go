@@ -181,7 +181,8 @@ func TestACampaignSkipsArchivedMembersAndFollowsItsSegment(t *testing.T) {
 func TestAFeedPostIsEmailedOnceEvenWhenPublishedAgain(t *testing.T) {
 	client, _ := newBox(t)
 	client.Create(factories.Subscription)
-	post := url.Values{"title": {"Compétition"}, "body": {"Inscriptions ouvertes"}, "published": {"true"}, "notify_members": {"true"}}
+	post := url.Values{"title": {"Compétition"}, "body": {"Inscriptions ouvertes"}, "published": {"true"}, "notify_members": {"true"},
+		"audience": {"all"}}
 
 	client.Post("/feed", post)
 	if n := sentCount(t, client, "new_feed_post"); n != 1 {
