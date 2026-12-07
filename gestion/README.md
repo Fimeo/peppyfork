@@ -131,7 +131,7 @@ Les formules récurrentes deviennent des abonnements Stripe, et les cartes et fo
 
 Fonctions souvent utiles dans une box, pas encore faites :
 
-- **Application adhérent native** : l'espace web `/espace` existe ; il reste les notifications push, les SMS, l'installation sur l'écran d'accueil (PWA).
+- **Application adhérent native** : l'espace web `/espace` existe ; il reste les notifications push, les SMS et l'installation sur l'écran d'accueil (PWA).
 - **Création de nouvelles box** (multi-box), prévue pour plus tard.
 - **Check-in par badge** (NFC/RFID) à l'entrée, et borne dédiée sans compte coach connecté.
 - **Documents** : suivi des certificats médicaux avec relance avant expiration (le champ existe déjà), décharge de responsabilité et règlement intérieur signés en ligne.
