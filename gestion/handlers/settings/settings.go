@@ -73,7 +73,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BillingAnchor, rule.Required, rule.In(models.AnchorAnniversary, models.AnchorFirstOfMonth)),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
-		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp", "svg"), rule.Max(2048)),
+		rule.Field(&f.Logo, rule.Mimes("png", "jpg", "jpeg", "webp"), rule.Max(2048)),
 	)
 }
 

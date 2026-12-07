@@ -66,7 +66,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	expiring, err := model.Query[models.Subscription]().With("user", "offer").
 		WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue}).
-		WhereBetween("end_date", date.Today(r), date.Today(r).AddDays(14)).
+		WhereBetween("end_date", date.Of(now), date.Of(now).AddDays(14)).
 		OrderBy("end_date").Limit(8).Get(r)
 	if err != nil {
 		return web.Fail(err)
@@ -99,7 +99,8 @@ func computeStats(ctx context.Context, now time.Time) (Stats, error) {
 
 	err := db.SelectOneInto(ctx, &s, `
 		select
-			(select count(distinct user_id) from subscriptions where status in ('active','past_due','paused')) as active_members,
+			(select count(distinct s.user_id) from subscriptions s join users u on u.id = s.user_id
+				where s.status in ('active','past_due','paused') and u.status = 'active') as active_members,
 			(select count(*) from users where role = 'member' and created_at >= ?) as new_members,
 			(select coalesce(sum(amount_cents),0) from payments where status = 'paid' and paid_at >= ?) as revenue_month,
 			(select coalesce(sum(amount_cents),0) from payments where status = 'paid' and paid_at >= ? and paid_at < ?) as revenue_last_month,

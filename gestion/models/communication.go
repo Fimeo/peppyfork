@@ -3,15 +3,16 @@ package models
 import "time"
 
 type FeedPost struct {
-	ID            int64     `json:"id"`
-	Title         string    `json:"title"`
-	Body          string    `json:"body" db:",default"`
-	Pinned        bool      `json:"pinned" db:",default"`
-	Published     bool      `json:"published"`
-	NotifyMembers bool      `json:"notify_members" db:",default"`
-	AuthorID      *int64    `json:"author_id"`
-	CreatedAt     time.Time `json:"created_at"`
-	UpdatedAt     time.Time `json:"updated_at"`
+	ID            int64      `json:"id"`
+	Title         string     `json:"title"`
+	Body          string     `json:"body" db:",default"`
+	Pinned        bool       `json:"pinned" db:",default"`
+	Published     bool       `json:"published"`
+	NotifyMembers bool       `json:"notify_members" db:",default"`
+	AuthorID      *int64     `json:"author_id"`
+	NotifiedAt    *time.Time `json:"notified_at"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 
 	Author *User `json:"author,omitzero" model:"belongs_to,foreign_key=author_id"`
 }

@@ -306,7 +306,10 @@ func ExpireSubscriptions(ctx context.Context) error {
 	}
 
 	ending, err := model.Query[models.Subscription]().With("user", "offer").
-		WhereEq("status", models.Active).WhereEq("end_date", today.AddDays(7)).Get(ctx)
+		WhereEq("status", models.Active).WhereEq("end_date", today.AddDays(7)).
+		WhereRaw(`user_id in (select id from users where status = 'active')`).
+		WhereRaw(`not exists (select 1 from sent_emails e where e.user_id = subscriptions.user_id
+			and e.template_key = 'subscription_expiring' and e.created_at > ?)`, date.Now(ctx).AddDate(0, 0, -1)).Get(ctx)
 	if err != nil {
 		return err
 	}

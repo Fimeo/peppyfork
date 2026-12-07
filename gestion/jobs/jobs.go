@@ -7,6 +7,7 @@ import (
 	"log/slog"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/queue"
 
@@ -89,6 +90,13 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 		return queue.Delete()
 	}
 	if err != nil {
+		return err
+	}
+	// Claiming the post first keeps a second run, or a post published again, from emailing it twice,
+	// and a post unpublished while the broadcast waited is not sent at all...
+	claimed, err := model.Query[models.FeedPost]().WhereEq("id", post.ID).WhereEq("published", true).
+		WhereEq("notify_members", true).WhereNull("notified_at").Update(ctx, db.Values{"notified_at": date.Now(ctx)})
+	if err != nil || claimed == 0 {
 		return err
 	}
 	sent := 0

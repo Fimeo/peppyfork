@@ -85,7 +85,7 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                 <div className="space-y-2">
                                     <label className="btn btn-sm cursor-pointer">
                                         Changer le logo
-                                        <input type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" className="hidden" onChange={(e) => form.setData((d) => ({ ...d, logo: e.target.files?.[0] ?? null, remove_logo: false }))} />
+                                        <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => form.setData((d) => ({ ...d, logo: e.target.files?.[0] ?? null, remove_logo: false }))} />
                                     </label>
                                     {(logoUrl || form.data.logo) && (
                                         <button type="button" className="btn btn-sm btn-danger ml-2" onClick={() => form.setData((d) => ({ ...d, logo: null, remove_logo: true }))}>

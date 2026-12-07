@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"regexp"
 	"strings"
 
 	"go.laravel.com/config"
@@ -168,8 +169,8 @@ func NotifyAddress(ctx context.Context, key string, userID *int64, email, firstN
 		UserID:      userID,
 		ToEmail:     email,
 		TemplateKey: key,
-		Subject:     Fill(tpl.Subject, values),
-		Body:        Fill(tpl.Body, values),
+		Subject:     withoutUnknown(Fill(tpl.Subject, values), nil),
+		Body:        withoutUnknown(Fill(tpl.Body, values), secretVars),
 		Status:      "queued",
 	}
 	if err := model.Create(ctx, &sent); err != nil {
@@ -196,6 +197,19 @@ func Fill(text string, values map[string]string) string {
 		pairs = append(pairs, "{{"+k+"}}", v)
 	}
 	return strings.NewReplacer(pairs...).Replace(text)
+}
+
+var placeholder = regexp.MustCompile(`\{\{\s*(\w+)\s*\}\}`)
+
+// withoutUnknown blanks the variables nobody filled in, such as one a rule's email does not provide,
+// so a member never reads a raw {{variable}}; the body keeps the secret ones until the email leaves...
+func withoutUnknown(text string, keep map[string]bool) string {
+	return placeholder.ReplaceAllStringFunc(text, func(match string) string {
+		if keep[placeholder.FindStringSubmatch(match)[1]] {
+			return match
+		}
+		return ""
+	})
 }
 
 func notificationOn(box models.BoxSettings, key string) bool {
