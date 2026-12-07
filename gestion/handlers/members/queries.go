@@ -176,7 +176,8 @@ func loadProfile(ctx context.Context, member models.User) (inertia.Props, error)
 	if err != nil {
 		return nil, err
 	}
-	offers, err := model.Query[models.Offer]().WhereEq("active", true).OrderBy("position").Get(ctx)
+	// Former formulas stay available to the desk, to give a member a special price...
+	offers, err := model.Query[models.Offer]().OrderByDesc("active").OrderBy("position").OrderBy("id").Get(ctx)
 	if err != nil {
 		return nil, err
 	}

@@ -35,6 +35,7 @@ import (
 	"app/handlers/mybookings"
 	"app/handlers/myclasses"
 	"app/handlers/offers"
+	"app/handlers/offerversions"
 	"app/handlers/passwords"
 	"app/handlers/paymentexports"
 	"app/handlers/payments"
@@ -171,6 +172,7 @@ func managerRoutes(route *routing.Router) {
 	route.Get("/formules", offers.Index)
 	route.Post("/formules", offers.Store)
 	route.Put("/formules/{offer}", offers.Update)
+	route.Post("/formules/{offer}/versions", offerversions.Store)
 
 	route.Post("/produits", products.Store)
 	route.Put("/produits/{product}", products.Update)

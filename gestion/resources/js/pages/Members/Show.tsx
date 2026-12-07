@@ -3,7 +3,21 @@ import { useState } from 'react';
 
 import MemberForm from '@/components/MemberForm';
 import AppLayout from '@/layouts/AppLayout';
-import { bookingRules, date, dateTime, day, euros, methodLabel, offerKindLabel, paymentStatusLabel, relative, saleMethodLabel, subStatusLabel, time, todayISO } from '@/lib/format';
+import {
+    bookingRules,
+    date,
+    dateTime,
+    day,
+    euros,
+    methodLabel,
+    offerKindLabel,
+    paymentStatusLabel,
+    relative,
+    saleMethodLabel,
+    subStatusLabel,
+    time,
+    todayISO,
+} from '@/lib/format';
 import type { AuditLog, Booking, Offer, Payment, Sale, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
@@ -167,6 +181,14 @@ export default function MemberShow({
                                                     <Badge tone={statusTone[s.status]}>
                                                         {subStatusLabel[s.status]}
                                                     </Badge>
+                                                    {live && s.offer && !s.offer.active && (
+                                                        <Badge tone="info">Ancienne formule conservée</Badge>
+                                                    )}
+                                                    {live && s.offer && s.price_cents !== s.offer.price_cents && (
+                                                        <span className="text-xs text-muted">
+                                                            tarif de la formule : {euros(s.offer.price_cents)}
+                                                        </span>
+                                                    )}
                                                 </div>
                                                 <span className="font-semibold">
                                                     {euros(s.price_cents)}
@@ -323,11 +345,17 @@ export default function MemberShow({
                             <ul className="divide-y divide-line text-sm">
                                 {purchases.length === 0 && <Empty>Aucun achat à la boutique.</Empty>}
                                 {purchases.map((s) => (
-                                    <li key={s.id} className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 ${s.status === 'cancelled' ? 'opacity-50' : ''}`}>
+                                    <li
+                                        key={s.id}
+                                        className={`flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 ${s.status === 'cancelled' ? 'opacity-50' : ''}`}
+                                    >
                                         <span className="min-w-0">
-                                            <span className="block truncate">{(s.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(', ')}</span>
+                                            <span className="block truncate">
+                                                {(s.items ?? []).map((i) => `${i.quantity}× ${i.name}`).join(', ')}
+                                            </span>
                                             <span className="text-xs text-muted">
-                                                {date(s.created_at)} · vente n°{s.id} · {saleMethodLabel(s.payment_method)}
+                                                {date(s.created_at)} · vente n°{s.id} ·{' '}
+                                                {saleMethodLabel(s.payment_method)}
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-2">
@@ -335,7 +363,11 @@ export default function MemberShow({
                                             {s.status === 'cancelled' ? (
                                                 <Badge>Annulée</Badge>
                                             ) : (
-                                                s.payment && <Badge tone={statusTone[s.payment.status]}>{paymentStatusLabel[s.payment.status]}</Badge>
+                                                s.payment && (
+                                                    <Badge tone={statusTone[s.payment.status]}>
+                                                        {paymentStatusLabel[s.payment.status]}
+                                                    </Badge>
+                                                )
                                             )}
                                         </span>
                                     </li>
@@ -366,21 +398,27 @@ export default function MemberShow({
                                         </span>
                                         <span className="flex items-center gap-2">
                                             <span className="font-semibold">{euros(p.amount_cents)}</span>
-                                            <Badge tone={statusTone[p.status]}>{p.status === 'pending' && p.provider_ref ? 'Prélèvement en cours' : paymentStatusLabel[p.status]}</Badge>
-                                            {isAdmin && ((p.status === 'pending' && !p.provider_ref) || p.status === 'failed') && (
-                                                <button
-                                                    className="btn btn-sm"
-                                                    onClick={() =>
-                                                        router.patch(
-                                                            `/paiements/${p.id}`,
-                                                            { status: 'paid' },
-                                                            { preserveScroll: true },
-                                                        )
-                                                    }
-                                                >
-                                                    Encaisser
-                                                </button>
-                                            )}
+                                            <Badge tone={statusTone[p.status]}>
+                                                {p.status === 'pending' && p.provider_ref
+                                                    ? 'Prélèvement en cours'
+                                                    : paymentStatusLabel[p.status]}
+                                            </Badge>
+                                            {isAdmin &&
+                                                ((p.status === 'pending' && !p.provider_ref) ||
+                                                    p.status === 'failed') && (
+                                                    <button
+                                                        className="btn btn-sm"
+                                                        onClick={() =>
+                                                            router.patch(
+                                                                `/paiements/${p.id}`,
+                                                                { status: 'paid' },
+                                                                { preserveScroll: true },
+                                                            )
+                                                        }
+                                                    >
+                                                        Encaisser
+                                                    </button>
+                                                )}
                                         </span>
                                     </li>
                                 ))}
@@ -646,11 +684,13 @@ function SubscribeForm({
     online: SharedProps['online_payments'];
     onDone: () => void;
 }) {
+    const current = offers.filter((o) => o.active);
+    const former = offers.filter((o) => !o.active);
     const form = useForm({
-        offer_id: offers[0]?.id ?? 0,
+        offer_id: current[0]?.id ?? 0,
         start_date: todayISO(),
         payment_method: member.iban_last4 ? 'sepa' : 'card',
-        price_cents: offers[0]?.price_cents ?? 0,
+        price_cents: current[0]?.price_cents ?? 0,
         paid_now: false,
         send_link: true,
         notes: '',
@@ -678,13 +718,27 @@ function SubscribeForm({
                         }));
                     }}
                 >
-                    {offers.map((o) => (
+                    {current.map((o) => (
                         <option key={o.id} value={o.id}>
                             {o.name} — {euros(o.price_cents)} ({offerKindLabel[o.kind]})
                         </option>
                     ))}
+                    {former.length > 0 && (
+                        <optgroup label="Anciennes formules (tarif spécial)">
+                            {former.map((o) => (
+                                <option key={o.id} value={o.id}>
+                                    {o.name} — {euros(o.price_cents)} ({offerKindLabel[o.kind]})
+                                </option>
+                            ))}
+                        </optgroup>
+                    )}
                 </select>
             </Field>
+            {offer && !offer.active && (
+                <p className="col-span-2 text-xs text-warn">
+                    Formule plus proposée : l'adhérent l'aura à titre spécial, avec ses règles et son tarif d'origine.
+                </p>
+            )}
             {offer && (
                 <p className="col-span-2 rounded-lg bg-surface-2 p-3 text-xs text-muted">
                     {offer.description || offerKindLabel[offer.kind]}

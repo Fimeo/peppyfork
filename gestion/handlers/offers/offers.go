@@ -62,7 +62,8 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
-func (f Form) values() db.Values {
+// Values are the columns the form sets.
+func (f Form) Values() db.Values {
 	return db.Values{"name": f.Name, "kind": f.Kind, "description": f.Description, "price_cents": f.PriceCents,
 		"registration_fee_cents": f.RegistrationFeeCents, "max_sessions": f.MaxSessions,
 		"quota_period": f.QuotaPeriod, "max_future_bookings": f.MaxFutureBookings, "show_workout": f.ShowWorkout, "show_attendees": f.ShowAttendees, "sessions_count": f.SessionsCount,
@@ -74,10 +75,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	o := models.Offer{Name: form.Name, Kind: form.Kind, Description: form.Description, PriceCents: form.PriceCents,
-		RegistrationFeeCents: form.RegistrationFeeCents, MaxSessions: form.MaxSessions, QuotaPeriod: form.QuotaPeriod,
-		MaxFutureBookings: form.MaxFutureBookings, ShowWorkout: form.ShowWorkout, ShowAttendees: form.ShowAttendees, SessionsCount: form.SessionsCount,
-		ValidityDays: form.ValidityDays, CommitmentMonths: form.CommitmentMonths, Active: form.Active, Position: form.Position}
+	o := form.Offer()
 	return support.Outcome(r, model.Create(r, &o), "Formule créée")
 }
 
@@ -90,5 +88,13 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, model.Update(r, &o, form.values()), "Formule modifiée (les abonnements en cours gardent leur tarif)")
+	return support.Outcome(r, model.Update(r, &o, form.Values()), "Formule corrigée pour tous : ses abonnés gardent leur tarif mais suivent ses nouvelles règles")
+}
+
+// Offer is a new formula made of the form.
+func (f Form) Offer() models.Offer {
+	return models.Offer{Name: f.Name, Kind: f.Kind, Description: f.Description, PriceCents: f.PriceCents,
+		RegistrationFeeCents: f.RegistrationFeeCents, MaxSessions: f.MaxSessions, QuotaPeriod: f.QuotaPeriod,
+		MaxFutureBookings: f.MaxFutureBookings, ShowWorkout: f.ShowWorkout, ShowAttendees: f.ShowAttendees, SessionsCount: f.SessionsCount,
+		ValidityDays: f.ValidityDays, CommitmentMonths: f.CommitmentMonths, Active: f.Active, Position: f.Position}
 }

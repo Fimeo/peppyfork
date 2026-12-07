@@ -32,6 +32,7 @@ type Offer struct {
 	CommitmentMonths     int64     `json:"commitment_months" db:",default"`
 	Active               bool      `json:"active"`
 	Position             int64     `json:"position" db:",default"`
+	ReplacedByID         *int64    `json:"replaced_by_id"`
 	CreatedAt            time.Time `json:"created_at"`
 	UpdatedAt            time.Time `json:"updated_at"`
 

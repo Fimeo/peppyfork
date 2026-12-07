@@ -137,6 +137,7 @@ export interface Offer {
     active: boolean;
     position: number;
     subscriptions_count?: number;
+    replaced_by_id: number | null;
 }
 
 export interface Subscription {
@@ -354,7 +355,16 @@ export interface SharedProps {
     name: string;
     status: string | null;
     online_payments: { enabled: boolean; label: string };
-    auth: { user: { id: number; first_name: string; last_name: string; email: string; role: Role; is_admin: boolean } | null };
+    auth: {
+        user: {
+            id: number;
+            first_name: string;
+            last_name: string;
+            email: string;
+            role: Role;
+            is_admin: boolean;
+        } | null;
+    };
     box: { name: string; logo_url: string } | null;
     [key: string]: unknown;
 }

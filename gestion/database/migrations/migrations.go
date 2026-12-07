@@ -21,4 +21,5 @@ var All = []db.Migration{
 	{Name: "2026_12_08_140000_make_payments_provider_agnostic", Run: makePaymentsProviderAgnostic},
 	{Name: "2026_12_08_150000_add_billing_anchor", Run: addBillingAnchor},
 	{Name: "2026_12_08_160000_manage_shop_catalogue", Run: manageShopCatalogue},
+	{Name: "2026_12_08_170000_add_offer_versions", Run: addOfferVersions},
 }
