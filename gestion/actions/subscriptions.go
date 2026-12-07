@@ -96,6 +96,10 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 // page for the subscription, then emails the link...
 func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) (string, error) {
 	provider := services.From(ctx).Payments
+	// A second payment page would start a second monthly charge next to the running one...
+	if _, billed := providerOf(ctx, sub); billed {
+		return "", refuse("%s prélève déjà cet abonnement chaque mois : pas besoin d'un nouveau lien de paiement", provider.Label())
+	}
 	member, err := model.Find[models.User](ctx, sub.UserID)
 	if err != nil {
 		return "", err
@@ -195,20 +199,35 @@ func SaveIBAN(ctx context.Context, member models.User, iban, bic, holder, ip, ag
 	return model.Update(ctx, &member, values)
 }
 
+// PauseSubscription stops a running subscription from from to until, pushing its end date back as
+// much. A pause that starts later leaves the member training until then: the daily task starts it...
 func PauseSubscription(ctx context.Context, sub models.Subscription, from, until date.Date) error {
 	if until.Before(from) {
 		return refuse("La fin de la pause doit suivre son début")
 	}
-	values := db.Values{"paused_from": from, "paused_until": until, "status": models.Paused}
+	if sub.Status != models.Active && sub.Status != models.PastDue {
+		return refuse("Seul un abonnement en cours peut être mis en pause")
+	}
+	if sub.PausedFrom != nil {
+		return refuse("Une pause est déjà prévue du %s : annule-la d'abord", sub.PausedFrom.Format("02/01/2006"))
+	}
+	today, err := boxToday(ctx)
+	if err != nil {
+		return err
+	}
+	values := db.Values{"paused_from": from, "paused_until": until}
 	if sub.EndDate != nil {
 		values["end_date"] = sub.EndDate.AddDays(from.DaysUntil(until) + 1)
+	}
+	started := !from.After(today)
+	if started {
+		values["status"] = models.Paused
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		if err := model.Update(ctx, &sub, values); err != nil {
 			return err
 		}
-		// A pause that starts later reaches the provider on its first day, with the daily task...
-		if from.After(date.Today(ctx)) {
+		if !started {
 			return nil
 		}
 		return pauseProviderBilling(ctx, sub)
@@ -238,13 +257,36 @@ func pauseProviderBilling(ctx context.Context, sub models.Subscription) error {
 	return provider.PauseSubscription(ctx, sub.ProviderSubRef, sub.PausedUntil.AddDays(1).In(box.Location()))
 }
 
+// ResumeSubscription ends a pause now, or cancels one that has not started, and takes back from the
+// end date the pause days left unused...
 func ResumeSubscription(ctx context.Context, sub models.Subscription) error {
+	paused := sub.Status == models.Paused
+	if !paused && sub.PausedFrom == nil {
+		return refuse("Cet abonnement n'est pas en pause")
+	}
+	today, err := boxToday(ctx)
+	if err != nil {
+		return err
+	}
+	values := db.Values{"paused_from": nil, "paused_until": nil}
+	if paused {
+		values["status"] = models.Active
+	}
+	if sub.EndDate != nil && sub.PausedFrom != nil && sub.PausedUntil != nil {
+		back := *sub.PausedFrom
+		if today.After(back) {
+			back = today
+		}
+		if !back.After(*sub.PausedUntil) {
+			values["end_date"] = sub.EndDate.AddDays(-(back.DaysUntil(*sub.PausedUntil) + 1))
+		}
+	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
-		if err := model.Update(ctx, &sub, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil}); err != nil {
+		if err := model.Update(ctx, &sub, values); err != nil {
 			return err
 		}
 		provider, ok := providerOf(ctx, sub)
-		if !ok {
+		if !ok || !paused {
 			return nil
 		}
 		return provider.ResumeSubscription(ctx, sub.ProviderSubRef)
@@ -258,9 +300,13 @@ func CancelSubscription(ctx context.Context, sub models.Subscription, endDate da
 		return refuse("Engagement jusqu'au %s : choisis une date de fin après, ou coche « Mettre fin à l'engagement »",
 			sub.CommitmentUntil.Format("02/01/2006"))
 	}
+	today, err := boxToday(ctx)
+	if err != nil {
+		return err
+	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		status := models.Ended
-		if endDate.After(date.Today(ctx)) {
+		if endDate.After(today) {
 			status = sub.Status
 		}
 		if err := model.Update(ctx, &sub, db.Values{"status": status, "end_date": endDate, "cancelled_at": date.Now(ctx)}); err != nil {
@@ -289,12 +335,15 @@ func ExpireSubscriptions(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	starting, err := model.Query[models.Subscription]().WhereEq("status", models.Paused).WhereEq("paused_from", today).
-		WhereNe("provider_subscription_ref", "").Get(ctx)
+	starting, err := model.Query[models.Subscription]().WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue}).
+		WhereLe("paused_from", today).WhereGe("paused_until", today).Get(ctx)
 	if err != nil {
 		return err
 	}
 	for _, sub := range starting {
+		if err := model.Update(ctx, &sub, db.Values{"status": models.Paused}); err != nil {
+			return err
+		}
 		if err := pauseProviderBilling(ctx, sub); err != nil {
 			return err
 		}
@@ -322,11 +371,11 @@ func ExpireSubscriptions(ctx context.Context) error {
 }
 
 // BillMemberships adds the month's pending payment of each membership not billed by the payment provider
-// (SEPA file, transfer, cash) on its anniversary day...
+// (SEPA file, transfer, cash) on its anniversary day. A month still unpaid does not stop the next ones...
 func BillMemberships(ctx context.Context) (int, error) {
 	today := date.Today(ctx)
 	subs, err := model.Query[models.Subscription]().With("offer").
-		WhereEq("status", models.Active).WhereNotIn("payment_method", []string{models.PayOnline}).
+		WhereIn("status", []models.SubscriptionStatus{models.Active, models.PastDue}).WhereNotIn("payment_method", []string{models.PayOnline}).
 		WhereLe("start_date", today).Get(ctx)
 	if err != nil {
 		return 0, err
@@ -390,6 +439,15 @@ func prorata(priceCents int64, start date.Date) int64 {
 	return (priceCents*owed + days/2) / days
 }
 
+// boxToday is the day it is at the box, which the server's clock may not agree with around midnight...
+func boxToday(ctx context.Context) (date.Date, error) {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return date.Date{}, err
+	}
+	return date.TodayIn(ctx, box.Location()), nil
+}
+
 func monthEnd(d date.Date) date.Date {
 	return date.Date{Year: d.Year, Month: d.Month, Day: 1}.AddMonths(1).AddDays(-1)
 }
@@ -397,13 +455,13 @@ func monthEnd(d date.Date) date.Date {
 // nextAnchor is the 1st of next month, from which the provider charges a membership anchored on
 // the 1st (the days until then being charged pro rata), or nil to charge on the checkout's day...
 func nextAnchor(ctx context.Context, sub models.Subscription) (*time.Time, error) {
-	today := date.Today(ctx)
-	if sub.BillingAnchor != models.AnchorFirstOfMonth || today.Day == 1 {
-		return nil, nil
-	}
 	box, err := models.Box(ctx)
 	if err != nil {
 		return nil, err
+	}
+	today := date.TodayIn(ctx, box.Location())
+	if sub.BillingAnchor != models.AnchorFirstOfMonth || today.Day == 1 {
+		return nil, nil
 	}
 	first := date.Date{Year: today.Year, Month: today.Month, Day: 1}.AddMonths(1).In(box.Location())
 	return &first, nil

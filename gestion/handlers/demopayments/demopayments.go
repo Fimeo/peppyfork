@@ -42,7 +42,8 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	ref := fmt.Sprintf("demo_%d_%d", sub.ID, sub.UpdatedAt.Unix())
+	// One link pays once, however many times the member submits it...
+	ref := fmt.Sprintf("demo_%d_%s", sub.ID, r.URL.Query().Get("expires"))
 	event := billing.Event{
 		ID: ref, Kind: billing.CheckoutCompleted, Type: "demo.checkout", SubscriptionID: sub.ID,
 		Reference: ref, AmountCents: sub.PriceCents + registrationFee(sub),

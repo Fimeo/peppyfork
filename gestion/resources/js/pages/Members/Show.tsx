@@ -205,8 +205,7 @@ export default function MemberShow({
                                                     ` · ${s.sessions_left} séance(s) restante(s)`}{' '}
                                                 · {methodLabel[s.payment_method] ?? s.payment_method}
                                                 {s.paused_from &&
-                                                    s.status === 'paused' &&
-                                                    ` · pause du ${date(s.paused_from)} au ${date(s.paused_until)}`}
+                                                    ` · pause${s.status === 'paused' ? '' : ' prévue'} du ${date(s.paused_from)} au ${date(s.paused_until)}`}
                                             </div>
                                             {s.notes && <div className="mt-1 text-xs text-faint">{s.notes}</div>}
                                             {isAdmin && live && (
@@ -217,7 +216,7 @@ export default function MemberShow({
                                                     >
                                                         Modifier
                                                     </button>
-                                                    {s.status === 'paused' ? (
+                                                    {s.status === 'paused' || s.paused_from ? (
                                                         <button
                                                             className="btn btn-sm"
                                                             onClick={() =>
@@ -226,33 +225,37 @@ export default function MemberShow({
                                                                 })
                                                             }
                                                         >
-                                                            <Icon name="play" className="size-3.5" /> Reprendre
+                                                            <Icon name="play" className="size-3.5" />{' '}
+                                                            {s.status === 'paused' ? 'Reprendre' : 'Annuler la pause'}
                                                         </button>
                                                     ) : (
-                                                        <button
-                                                            className="btn btn-sm"
-                                                            onClick={() => setDialog({ pause: s })}
-                                                        >
-                                                            <Icon name="pause" className="size-3.5" /> Pause
-                                                        </button>
+                                                        (s.status === 'active' || s.status === 'past_due') && (
+                                                            <button
+                                                                className="btn btn-sm"
+                                                                onClick={() => setDialog({ pause: s })}
+                                                            >
+                                                                <Icon name="pause" className="size-3.5" /> Pause
+                                                            </button>
+                                                        )
                                                     )}
-                                                    {(s.status === 'pending' ||
-                                                        s.status === 'past_due' ||
-                                                        s.payment_method === 'online') && (
-                                                        <button
-                                                            className="btn btn-sm"
-                                                            onClick={() =>
-                                                                router.post(
-                                                                    `/abonnements/${s.id}/lien-paiement`,
-                                                                    {},
-                                                                    { preserveScroll: true },
-                                                                )
-                                                            }
-                                                        >
-                                                            <Icon name="send" className="size-3.5" /> Lien de paiement{' '}
-                                                            {online.enabled ? '' : '(démo)'}
-                                                        </button>
-                                                    )}
+                                                    {!s.provider_subscription_ref &&
+                                                        (s.status === 'pending' ||
+                                                            s.status === 'past_due' ||
+                                                            s.payment_method === 'online') && (
+                                                            <button
+                                                                className="btn btn-sm"
+                                                                onClick={() =>
+                                                                    router.post(
+                                                                        `/abonnements/${s.id}/lien-paiement`,
+                                                                        {},
+                                                                        { preserveScroll: true },
+                                                                    )
+                                                                }
+                                                            >
+                                                                <Icon name="send" className="size-3.5" /> Lien de
+                                                                paiement {online.enabled ? '' : '(démo)'}
+                                                            </button>
+                                                        )}
                                                     {s.checkout_url && (
                                                         <a
                                                             className="btn btn-sm"
@@ -918,6 +921,8 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
         payment_method: sub.payment_method,
         notes: sub.notes,
     });
+    // The provider keeps charging what it was given: its price, method and end are changed by cancelling...
+    const billed = !!sub.provider_subscription_ref;
     return (
         <form
             onSubmit={(e) => {
@@ -931,11 +936,18 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
             }}
             className="grid grid-cols-2 gap-3"
         >
+            {billed && (
+                <p className="col-span-2 rounded-lg bg-surface-2 p-3 text-xs text-muted">
+                    Prélevé chaque mois en ligne : le prix, le paiement et la fin ne changent pas ici. Pour les changer,
+                    résilie l'abonnement puis ajoute la formule voulue.
+                </p>
+            )}
             <Field label="Prix (€)" error={form.errors.price_cents}>
                 <input
                     type="number"
                     step="0.01"
                     className="field"
+                    disabled={billed}
                     value={form.data.price_cents / 100}
                     onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))}
                 />
@@ -955,6 +967,7 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
                 <input
                     type="date"
                     className="field"
+                    disabled={billed}
                     value={form.data.end_date}
                     onChange={(e) => form.setData('end_date', e.target.value)}
                 />
@@ -970,6 +983,7 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
             <Field label="Paiement" className="col-span-2">
                 <select
                     className="field"
+                    disabled={billed}
                     value={form.data.payment_method}
                     onChange={(e) => form.setData('payment_method', e.target.value)}
                 >

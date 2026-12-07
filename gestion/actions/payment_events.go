@@ -37,9 +37,15 @@ func HandlePaymentEvent(ctx context.Context, provider string, event billing.Even
 
 	switch event.Kind {
 	case billing.CheckoutCompleted:
-		values := db.Values{"status": models.Active, "payment_provider": provider}
+		// A replayed or late checkout must not bring back a subscription that has ended since...
+		values := db.Values{"payment_provider": provider}
+		if sub.Status == models.Pending {
+			values["status"] = models.Active
+		}
+		// From now on the provider charges every month: the box's own monthly billing stops...
 		if event.SubscriptionRef != "" {
 			values["provider_subscription_ref"] = event.SubscriptionRef
+			values["payment_method"] = models.PayOnline
 		}
 		if err := model.Update(ctx, &sub, values); err != nil {
 			return err
@@ -59,14 +65,25 @@ func HandlePaymentEvent(ctx context.Context, provider string, event billing.Even
 		return nil
 
 	case billing.InvoiceFailed:
+		// The provider retries a refused month and its notifications can come twice or late: the
+		// member is warned once, and a month paid since stays paid...
+		known, err := model.Query[models.Payment]().WhereEq("provider", provider).WhereEq("provider_ref", event.Reference).First(ctx)
+		if err == nil && (known.Status == "paid" || known.Status == "failed") {
+			return nil
+		}
+		if err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
 		if _, _, err := model.UpdateOrCreate[models.Payment](ctx,
 			db.Values{"provider": provider, "provider_ref": event.Reference},
 			db.Values{"user_id": sub.UserID, "subscription_id": sub.ID, "amount_cents": event.AmountCents,
 				"status": "failed", "method": models.PayOnline, "label": sub.Offer.Name, "failure_reason": event.FailureReason}); err != nil {
 			return err
 		}
-		if err := model.Update(ctx, &sub, db.Values{"status": models.PastDue}); err != nil {
-			return err
+		if sub.Status == models.Active {
+			if err := model.Update(ctx, &sub, db.Values{"status": models.PastDue}); err != nil {
+				return err
+			}
 		}
 		return Notify(ctx, "payment_failed", *sub.User, map[string]string{"montant": Euros(event.AmountCents), "libelle": sub.Offer.Name})
 
@@ -97,7 +114,12 @@ func settlePending(ctx context.Context, sub models.Subscription, provider, ref s
 	}
 	pending, err := model.Query[models.Payment]().WhereEq("subscription_id", sub.ID).WhereEq("status", "pending").OrderBy("id").First(ctx)
 	if err == nil {
-		return model.Update(ctx, &pending, db.Values{"status": "paid", "paid_at": now, "provider": provider, "provider_ref": ref, "method": models.PayOnline})
+		values := db.Values{"status": "paid", "paid_at": now, "provider": provider, "provider_ref": ref, "method": models.PayOnline}
+		// The provider prorates from the day the member paid, not from the start date the box planned...
+		if amount > 0 {
+			values["amount_cents"] = amount
+		}
+		return model.Update(ctx, &pending, values)
 	}
 	if !errors.Is(err, sql.ErrNoRows) {
 		return err
@@ -125,6 +147,10 @@ func settleCharge(ctx context.Context, provider string, event billing.Event) err
 	}
 	if err != nil || payment.Status == "paid" {
 		return err
+	}
+	// The same refusal reported again is already recorded, and the member already warned...
+	if event.Kind == billing.ChargeFailed && payment.Status == "failed" && payment.ProviderRef == event.Reference {
+		return nil
 	}
 	if event.Kind == billing.ChargeSucceeded {
 		if err := model.Update(ctx, &payment, db.Values{"status": "paid", "paid_at": date.Now(ctx), "failure_reason": "",
