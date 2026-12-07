@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
 	"go.laravel.com/factory"
 	"go.laravel.com/model"
 
+	"app/actions"
 	"app/database/factories"
 	"app/models"
 )
@@ -117,4 +119,123 @@ func TestASoldProductIsArchivedAndANeverSoldOneDeleted(t *testing.T) {
 
 	client.Post(fmt.Sprintf("/produits/%d/restauration", sold.ID), nil)
 	client.AssertDatabaseHas("products", db.Values{"id": sold.ID, "active": true, "archived_at": nil})
+}
+
+func TestCancellingASaleRefundsWhatWasPaidAndCancelsWhatWasOwed(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+	member := client.Create(factories.User)
+	client.PostJSON("/ventes", cart(product, 2, map[string]any{"customer_name": "Léa"}))
+	client.PostJSON("/ventes", cart(product, 1, map[string]any{"user_id": member.ID, "payment_method": "account"}))
+	sales, _ := model.Query[models.Sale]().OrderBy("id").Get(client.Context())
+
+	for _, sale := range sales {
+		client.Post(fmt.Sprintf("/ventes/%d/annulation", sale.ID), nil).AssertFlash("toast", "Vente annulée, articles remis en stock")
+	}
+
+	client.AssertDatabaseHas("payments", db.Values{"sale_id": sales[0].ID, "status": "refunded"})
+	client.AssertDatabaseHas("payments", db.Values{"sale_id": sales[1].ID, "status": "cancelled"})
+	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 10})
+}
+
+func TestASaleIsCancelledOnlyOnceEvenFromAStaleCopy(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+	client.PostJSON("/ventes", cart(product, 3, map[string]any{"customer_name": "Léa"}))
+	sale, _ := model.Query[models.Sale]().First(client.Context())
+
+	for range 2 {
+		if err := actions.CancelSale(client.Context(), sale); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 10})
+	client.AssertDatabaseCount("stock_movements", 2)
+}
+
+func TestAStockMovementReadsTheCurrentStock(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+	client.PostJSON("/ventes", cart(product, 8, map[string]any{"customer_name": "Léa"}))
+
+	err := actions.MoveStock(client.Context(), product, -5, "loss", "")
+
+	if err == nil || err.Error() != "Le stock de Shaker ne peut pas devenir négatif" {
+		t.Fatalf("got %v, want the negative stock refusal", err)
+	}
+	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 2})
+}
+
+func TestStoppingStockTrackingClearsTheStockWithoutAnAlert(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+
+	client.Put(fmt.Sprintf("/produits/%d", product.ID), url.Values{"name": {"Shaker"}, "price_cents": {"1200"},
+		"low_stock_threshold": {"3"}, "active": {"true"}, "track_stock": {"false"}}).AssertFlash("toast", "Produit modifié")
+
+	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 0, "track_stock": false})
+	client.AssertDatabaseHas("stock_movements", db.Values{"product_id": product.ID, "delta": -10, "reason": "adjust"})
+	client.AssertDatabaseEmpty("sent_emails")
+	client.Get("/").AssertOK().AssertProp("lowStock", []any{})
+}
+
+func TestTheLowStockAlertGoesOutOnlyWhenTheThresholdIsCrossed(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+
+	client.PostJSON("/ventes", cart(product, 6, map[string]any{"customer_name": "Léa"}))
+	client.AssertDatabaseEmpty("sent_emails")
+	client.PostJSON("/ventes", cart(product, 1, map[string]any{"customer_name": "Léa"}))
+	client.AssertDatabaseCount("sent_emails", 1)
+	client.PostJSON("/ventes", cart(product, 1, map[string]any{"customer_name": "Léa"}))
+	client.AssertDatabaseCount("sent_emails", 1)
+}
+
+func TestTheMonthMarginKeepsTheCostOfTheDayOfTheSale(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product.State(func(_ *factory.Faker, p *models.Product) { p.CostCents = 500 }))
+	client.PostJSON("/ventes", cart(product, 2, map[string]any{"customer_name": "Léa"}))
+
+	client.Put(fmt.Sprintf("/produits/%d", product.ID), url.Values{"name": {"Shaker"}, "price_cents": {"1200"}, "cost_cents": {"900"},
+		"low_stock_threshold": {"3"}, "active": {"true"}, "track_stock": {"true"}})
+
+	client.Get("/boutique").AssertOK().AssertProp("summary.month_cents", 2400).AssertProp("summary.month_margin", 1400)
+}
+
+func TestTheMonthSummaryStartsOnTheFirstInTheBoxTimezone(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+	client.TravelTo(time.Date(2027, 4, 15, 12, 0, 0, 0, time.UTC))
+	client.PostJSON("/ventes", cart(product, 1, map[string]any{"customer_name": "Léa"}))
+
+	client.TravelTo(time.Date(2027, 4, 30, 22, 30, 0, 0, time.UTC))
+
+	client.Get("/boutique").AssertOK().AssertProp("summary.month_sales", 0)
+}
+
+func TestACartLineNeedsAReasonableQuantity(t *testing.T) {
+	client, _ := newBox(t)
+	coffee := client.Create(factories.Product.State(func(_ *factory.Faker, p *models.Product) { p.TrackStock = false }))
+
+	client.PostJSON("/ventes", cart(coffee, 5000000000, map[string]any{"customer_name": "Léa"})).AssertInvalid("lines.0.quantity")
+	client.PostJSON("/ventes", cart(coffee, 0, map[string]any{"customer_name": "Léa"})).AssertInvalid("lines.0.quantity")
+
+	client.AssertDatabaseCount("sales", 0)
+}
+
+func TestACoachSellsButLeavesCancellationsAndTheCatalogueToManagers(t *testing.T) {
+	client, _ := newBox(t)
+	product := client.Create(factories.Product)
+	coach := client.Create(factories.Coach)
+	client = client.ActingAs(&coach)
+
+	client.PostJSON("/ventes", cart(product, 1, map[string]any{"customer_name": "Léa"}))
+	sale, _ := model.Query[models.Sale]().First(client.Context())
+
+	client.Post(fmt.Sprintf("/ventes/%d/annulation", sale.ID), nil).AssertForbidden()
+	client.Delete(fmt.Sprintf("/produits/%d", product.ID)).AssertForbidden()
+	client.Post(fmt.Sprintf("/produits/%d/stock", product.ID), url.Values{"delta": {"5"}, "reason": {"purchase"}}).AssertForbidden()
+	client.AssertDatabaseHas("sales", db.Values{"id": sale.ID, "status": "paid"})
+	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 9})
 }

@@ -71,7 +71,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	lowStock, err := model.Query[models.Product]().WhereEq("active", true).
+	lowStock, err := model.Query[models.Product]().WhereEq("active", true).WhereEq("track_stock", true).
 		WhereColumn("stock", "<=", "low_stock_threshold").OrderBy("stock").Limit(6).Get(r)
 	if err != nil {
 		return web.Fail(err)

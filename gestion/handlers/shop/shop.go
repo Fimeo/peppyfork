@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/handlers/support"
 	"app/models"
 )
 
@@ -34,27 +35,22 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 
-	cost := map[int64]int64{}
 	var summary Summary
 	for _, p := range products {
-		cost[p.ID] = p.CostCents
 		if p.TrackStock {
 			summary.StockValue += max(p.Stock, 0) * p.CostCents
 		}
 	}
-	monthStart := date.FirstOfMonth(date.Now(r))
+	monthStart := date.FirstOfMonth(date.Now(r).In(support.Location(r)))
 	monthSales, err := model.Query[models.Sale]().With("items").WhereEq("status", "paid").WhereGe("created_at", monthStart).Get(r)
 	if err != nil {
 		return web.Fail(err)
-	}
-	for _, p := range archived {
-		cost[p.ID] = p.CostCents
 	}
 	for _, s := range monthSales {
 		summary.MonthSales++
 		summary.MonthCents += s.TotalCents
 		for _, item := range s.Items {
-			summary.MonthMargin += item.Quantity * (item.UnitPriceCents - cost[item.ProductID])
+			summary.MonthMargin += item.Quantity * (item.UnitPriceCents - item.UnitCostCents)
 		}
 	}
 	return inertia.Render("Shop/Index", inertia.Props{"products": products, "archived": archived, "sales": sales, "movements": movements, "summary": summary})
