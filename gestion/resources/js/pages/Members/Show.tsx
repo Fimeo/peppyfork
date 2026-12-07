@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import CollectPayment from '@/components/CollectPayment';
 import MemberForm from '@/components/MemberForm';
+import { deletePerformance, PerformanceBoard, PerformanceForm } from '@/components/Performances';
 import AppLayout from '@/layouts/AppLayout';
 import {
     bookingRules,
@@ -19,7 +20,19 @@ import {
     time,
     todayISO,
 } from '@/lib/format';
-import type { AuditLog, Booking, Offer, Payment, Sale, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
+import type {
+    AuditLog,
+    Booking,
+    Exercise,
+    Offer,
+    Payment,
+    Performance,
+    Sale,
+    SentEmail,
+    SharedProps,
+    Subscription,
+    User,
+} from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
 
@@ -32,6 +45,8 @@ interface Props {
     history: AuditLog[];
     offers: Offer[];
     purchases: Sale[];
+    performances: Performance[];
+    exercises: Exercise[];
     stats: {
         visits: number;
         visits_30: number;
@@ -48,6 +63,7 @@ type Dialog =
     | 'iban'
     | 'email'
     | 'subscribe'
+    | 'performance'
     | { pause: Subscription }
     | { cancel: Subscription }
     | { change: Subscription }
@@ -62,12 +78,16 @@ export default function MemberShow({
     history,
     offers,
     purchases,
+    performances,
+    exercises,
     stats,
 }: Props) {
     const { auth, online_payments: online } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [dialog, setDialog] = useState<Dialog>(null);
-    const [tab, setTab] = useState<'payments' | 'purchases' | 'bookings' | 'emails' | 'history'>('bookings');
+    const [tab, setTab] = useState<'payments' | 'purchases' | 'bookings' | 'performances' | 'emails' | 'history'>(
+        'bookings',
+    );
     const close = () => setDialog(null);
     const today = todayISO();
     const certExpired = member.medical_certificate_until && member.medical_certificate_until.slice(0, 10) < today;
@@ -293,6 +313,7 @@ export default function MemberShow({
                                 {(
                                     [
                                         ['bookings', `Réservations (${bookings.length})`],
+                                        ['performances', `Performances (${performances.length})`],
                                         ...(isAdmin ? ([['payments', `Paiements (${payments.length})`]] as const) : []),
                                         ['purchases', `Boutique (${purchases.length})`],
                                         ['emails', `E-mails (${emails.length})`],
@@ -349,6 +370,24 @@ export default function MemberShow({
                                     </li>
                                 ))}
                             </ul>
+                        )}
+                        {tab === 'performances' && (
+                            <div className="space-y-3 p-4">
+                                <div className="flex justify-end">
+                                    <button className="btn btn-sm btn-primary" onClick={() => setDialog('performance')}>
+                                        <Icon name="plus" className="size-4" /> Noter une performance
+                                    </button>
+                                </div>
+                                <PerformanceBoard
+                                    performances={performances}
+                                    entries={(p) =>
+                                        p.entered_by && p.entered_by_id !== p.user_id
+                                            ? `noté par ${p.entered_by.first_name}`
+                                            : "noté par l'adhérent"
+                                    }
+                                    onDelete={(p) => deletePerformance(`/performances/${p.id}`, () => {})}
+                                />
+                            </div>
                         )}
                         {tab === 'purchases' && (
                             <ul className="divide-y divide-line text-sm">
@@ -531,6 +570,19 @@ export default function MemberShow({
             </Modal>
             <Modal open={dialog === 'email'} onClose={close} title={`Écrire à ${member.first_name}`}>
                 {dialog === 'email' && <EmailForm member={member} onDone={close} />}
+            </Modal>
+            <Modal
+                open={dialog === 'performance'}
+                onClose={close}
+                title={`Noter une performance de ${member.first_name}`}
+            >
+                {dialog === 'performance' && (
+                    <PerformanceForm
+                        exercises={exercises}
+                        url={`/adherents/${member.id}/performances`}
+                        onDone={close}
+                    />
+                )}
             </Modal>
             <Modal open={dialog === 'subscribe'} onClose={close} title="Ajouter une formule">
                 {dialog === 'subscribe' && (

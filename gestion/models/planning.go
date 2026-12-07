@@ -114,6 +114,7 @@ type Workout struct {
 	CoachNotes  string                  `json:"coach_notes" db:",default"`
 	Visibility  WorkoutVisibility       `json:"visibility" db:",default"`
 	AuthorID    *int64                  `json:"author_id"`
+	ScoreType   *ScoreType              `json:"score_type"`
 	CreatedAt   time.Time               `json:"created_at"`
 	UpdatedAt   time.Time               `json:"updated_at"`
 

@@ -17,6 +17,7 @@ const nav: NavItem[] = [
     { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
     { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
     { href: '/adherents', label: 'Adhérents', icon: 'users' },
+    { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
     { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },
     { href: '/formules', label: 'Formules', icon: 'tag', admin: true },
     { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
@@ -59,7 +60,9 @@ export default function AppLayout({ title, children }: { title: string; children
     const logo = box?.logo_url ? (
         <img src={box.logo_url} alt="" className="size-9 rounded-lg object-cover" />
     ) : (
-        <span className="h-display flex size-9 items-center justify-center rounded-lg bg-volt text-lg text-volt-ink">{(box?.name ?? 'B').slice(0, 1)}</span>
+        <span className="h-display flex size-9 items-center justify-center rounded-lg bg-volt text-lg text-volt-ink">
+            {(box?.name ?? 'B').slice(0, 1)}
+        </span>
     );
 
     return (
@@ -92,7 +95,11 @@ export default function AppLayout({ title, children }: { title: string; children
                     })}
                 </nav>
                 <div className="border-t border-line p-3">
-                    <Link href="/compte" className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2" title="Mon compte">
+                    <Link
+                        href="/compte"
+                        className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-surface-2"
+                        title="Mon compte"
+                    >
                         <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-xs font-bold">
                             {user.first_name[0]}
                             {user.last_name[0]}
@@ -101,10 +108,18 @@ export default function AppLayout({ title, children }: { title: string; children
                             <span className="block truncate text-sm font-semibold">
                                 {user.first_name} {user.last_name}
                             </span>
-                            <span className="block text-xs text-muted">{{ owner: 'Gérant', admin: 'Admin', coach: 'Coach', member: '' }[user.role]}</span>
+                            <span className="block text-xs text-muted">
+                                {{ owner: 'Gérant', admin: 'Admin', coach: 'Coach', member: '' }[user.role]}
+                            </span>
                         </span>
                     </Link>
-                    <Link href="/deconnexion" method="post" as="button" className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink" title="Déconnexion">
+                    <Link
+                        href="/deconnexion"
+                        method="post"
+                        as="button"
+                        className="mt-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink"
+                        title="Déconnexion"
+                    >
                         <Icon name="logout" className="size-5 shrink-0" />
                         <span className="hidden xl:inline">Déconnexion</span>
                     </Link>
@@ -127,13 +142,20 @@ export default function AppLayout({ title, children }: { title: string; children
                     const item = nav.find((i) => i.href === href)!;
                     const active = isActive(item, page.url);
                     return (
-                        <Link key={href} href={href} className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${active ? 'text-volt' : 'text-muted'}`}>
+                        <Link
+                            key={href}
+                            href={href}
+                            className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${active ? 'text-volt' : 'text-muted'}`}
+                        >
                             <Icon name={item.icon} className="size-5" />
                             {item.label.split(' ')[0]}
                         </Link>
                     );
                 })}
-                <button onClick={() => setMore(true)} className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted">
+                <button
+                    onClick={() => setMore(true)}
+                    className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted"
+                >
                     <Icon name="menu" className="size-5" />
                     Plus
                 </button>
@@ -141,19 +163,31 @@ export default function AppLayout({ title, children }: { title: string; children
 
             {more && (
                 <div className="fixed inset-0 z-50 bg-black/70 md:hidden" onClick={() => setMore(false)}>
-                    <div className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4" onClick={(e) => e.stopPropagation()}>
+                    <div
+                        className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
                         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-3" />
                         <div className="grid grid-cols-3 gap-2">
                             {items
                                 .filter((i) => !mobileMain.includes(i.href))
                                 .concat([{ href: '/compte', label: 'Mon compte', icon: 'user' }])
                                 .map((item) => (
-                                    <Link key={item.href} href={item.href} className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-center text-xs font-semibold">
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-center text-xs font-semibold"
+                                    >
                                         <Icon name={item.icon} className="size-6 text-volt" />
                                         {item.label}
                                     </Link>
                                 ))}
-                            <Link href="/deconnexion" method="post" as="button" className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-xs font-semibold">
+                            <Link
+                                href="/deconnexion"
+                                method="post"
+                                as="button"
+                                className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-xs font-semibold"
+                            >
                                 <Icon name="logout" className="size-6 text-danger" />
                                 Déconnexion
                             </Link>
@@ -164,8 +198,13 @@ export default function AppLayout({ title, children }: { title: string; children
 
             {toast && (
                 <div className="fixed inset-x-4 bottom-24 z-[60] flex justify-center md:bottom-6">
-                    <div className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt'}`}>
-                        <Icon name={toast.error ? 'alert' : 'check'} className={`size-4 ${toast.error ? '' : 'text-volt'}`} />
+                    <div
+                        className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt'}`}
+                    >
+                        <Icon
+                            name={toast.error ? 'alert' : 'check'}
+                            className={`size-4 ${toast.error ? '' : 'text-volt'}`}
+                        />
                         {toast.text}
                     </div>
                 </div>

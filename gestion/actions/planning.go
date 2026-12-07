@@ -164,7 +164,7 @@ func CopyWeekProgramming(ctx context.Context, from, to date.Date, authorID int64
 				continue
 			}
 			copy := models.Workout{Date: day, ClassTypeID: w.ClassTypeID, Title: w.Title, Blocks: w.Blocks,
-				CoachNotes: w.CoachNotes, Visibility: models.WorkoutDraft, AuthorID: &authorID}
+				CoachNotes: w.CoachNotes, Visibility: models.WorkoutDraft, AuthorID: &authorID, ScoreType: w.ScoreType}
 			if err := model.Create(ctx, &copy); err != nil {
 				return err
 			}

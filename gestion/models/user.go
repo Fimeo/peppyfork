@@ -69,6 +69,14 @@ func (u User) Name() string {
 	return strings.TrimSpace(u.FirstName + " " + u.LastName)
 }
 
+// ShortName is how members see each other: a first name and the initial of the last one.
+func (u User) ShortName() string {
+	if u.LastName == "" {
+		return u.FirstName
+	}
+	return u.FirstName + " " + string([]rune(u.LastName)[:1]) + "."
+}
+
 func (u User) MailAddress() mail.Address {
 	return mail.Address{Name: u.Name(), Email: u.Email}
 }

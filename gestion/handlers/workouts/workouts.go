@@ -48,6 +48,7 @@ type Form struct {
 	Blocks      []models.WorkoutBlock    `json:"blocks"`
 	CoachNotes  string                   `json:"coach_notes"`
 	Visibility  models.WorkoutVisibility `json:"visibility"`
+	ScoreType   *models.ScoreType        `json:"score_type"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -58,6 +59,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.Blocks, rule.Max(12)),
 		rule.Field(&f.Visibility, rule.Required, rule.In(models.WorkoutDraft, models.WorkoutCoaches, models.WorkoutMembers)),
 		rule.Field(&f.CoachNotes, rule.Max(5000)),
+		rule.Field(&f.ScoreType, rule.In(models.ScoreTypes...)),
 	)
 }
 
@@ -67,7 +69,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	w := models.Workout{Date: form.Date, ClassTypeID: form.ClassTypeID, Title: form.Title, Blocks: db.NewJSON(form.Blocks),
-		CoachNotes: form.CoachNotes, Visibility: form.Visibility, AuthorID: &models.CurrentUser(r).ID}
+		CoachNotes: form.CoachNotes, Visibility: form.Visibility, AuthorID: &models.CurrentUser(r).ID, ScoreType: form.ScoreType}
 	return support.Outcome(r, model.Create(r, &w), "Séance ajoutée à la programmation")
 }
 
@@ -85,7 +87,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return support.Outcome(r, model.Update(r, &w, db.Values{"date": form.Date, "class_type_id": form.ClassTypeID, "title": form.Title,
-		"blocks": db.NewJSON(form.Blocks), "coach_notes": form.CoachNotes, "visibility": form.Visibility}), "Séance mise à jour")
+		"blocks": db.NewJSON(form.Blocks), "coach_notes": form.CoachNotes, "visibility": form.Visibility, "score_type": form.ScoreType}), "Séance mise à jour")
 }
 
 func Destroy(r *web.Request) *web.Response {

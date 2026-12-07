@@ -17,14 +17,26 @@ interface Props {
     rules: BookingRules;
 }
 
-export default function MemberClass({ session, booking, membership, workouts, attendees, late_cancellation, rules }: Props) {
+export default function MemberClass({
+    session,
+    booking,
+    membership,
+    workouts,
+    attendees,
+    late_cancellation,
+    rules,
+}: Props) {
     const left = session.capacity - (session.bookings_count ?? 0);
     const past = new Date(session.starts_at).getTime() < Date.now();
     const cancelled = !!session.cancelled_at;
 
     const cancel = () => {
-        const warning = late_cancellation && booking?.status === 'booked' ? `\n\nAttention : moins de ${rules.cancellation_hours} h avant le cours, la séance sera décomptée.` : '';
-        if (booking && confirm('Annuler ta réservation ?' + warning)) router.delete(`/espace/reservations/${booking.id}`, { preserveScroll: true });
+        const warning =
+            late_cancellation && booking?.status === 'booked'
+                ? `\n\nAttention : moins de ${rules.cancellation_hours} h avant le cours, la séance sera décomptée.`
+                : '';
+        if (booking && confirm('Annuler ta réservation ?' + warning))
+            router.delete(`/espace/reservations/${booking.id}`, { preserveScroll: true });
     };
 
     return (
@@ -41,24 +53,48 @@ export default function MemberClass({ session, booking, membership, workouts, at
                     </h1>
                     <div className="mt-1 text-sm text-muted">
                         {session.coach && <>Coach : {session.coach.first_name} · </>}
-                        {cancelled ? <span className="text-danger">Cours annulé</span> : left > 0 ? `${left} place(s) sur ${session.capacity}` : 'Complet'}
+                        {cancelled ? (
+                            <span className="text-danger">Cours annulé</span>
+                        ) : left > 0 ? (
+                            `${left} place(s) sur ${session.capacity}`
+                        ) : (
+                            'Complet'
+                        )}
                     </div>
-                    {session.class_type?.description && <p className="mt-2 text-sm text-muted">{session.class_type.description}</p>}
+                    {session.class_type?.description && (
+                        <p className="mt-2 text-sm text-muted">{session.class_type.description}</p>
+                    )}
                     <div className="mt-4 flex flex-wrap items-center gap-2">
                         {booking?.status === 'booked' && <Badge tone="volt">Tu es inscrit(e)</Badge>}
-                        {booking?.status === 'waitlist' && <Badge tone="warn">Liste d'attente n°{booking.waitlist_position}</Badge>}
+                        {booking?.status === 'waitlist' && (
+                            <Badge tone="warn">Liste d'attente n°{booking.waitlist_position}</Badge>
+                        )}
                         {!past && !cancelled && booking && (
                             <button className="btn btn-sm btn-danger" onClick={cancel}>
                                 Annuler ma réservation
                             </button>
                         )}
                         {!past && !cancelled && !booking && (
-                            <button className="btn btn-primary" disabled={left <= 0 && !rules.waitlist_enabled} onClick={() => router.post(`/espace/cours/${session.id}/reservations`, {}, { preserveScroll: true })}>
+                            <button
+                                className="btn btn-primary"
+                                disabled={left <= 0 && !rules.waitlist_enabled}
+                                onClick={() =>
+                                    router.post(
+                                        `/espace/cours/${session.id}/reservations`,
+                                        {},
+                                        { preserveScroll: true },
+                                    )
+                                }
+                            >
                                 {left > 0 ? 'Réserver ma place' : "M'inscrire sur la liste d'attente"}
                             </button>
                         )}
                     </div>
-                    {!past && !cancelled && <p className="mt-3 text-xs text-faint">Annulation gratuite jusqu'à {rules.cancellation_hours} h avant le cours.</p>}
+                    {!past && !cancelled && (
+                        <p className="mt-3 text-xs text-faint">
+                            Annulation gratuite jusqu'à {rules.cancellation_hours} h avant le cours.
+                        </p>
+                    )}
                 </div>
             </div>
 
@@ -66,13 +102,22 @@ export default function MemberClass({ session, booking, membership, workouts, at
                 <div className="md:col-span-3">
                     <Card title="Séance">
                         {!membership.show_workout ? (
-                            <p className="text-sm text-muted">Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !</p>
+                            <p className="text-sm text-muted">
+                                Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !
+                            </p>
                         ) : workouts.length === 0 ? (
                             <p className="text-sm text-muted">Le WOD n'est pas encore dévoilé.</p>
                         ) : (
                             <div className="space-y-6">
                                 {workouts.map((w) => (
-                                    <WorkoutView key={w.id} workout={w} coachNotes={false} />
+                                    <div key={w.id}>
+                                        <WorkoutView workout={w} coachNotes={false} />
+                                        {w.score_type && past && booking?.status === 'booked' && (
+                                            <Link href={`/espace/wods/${w.id}`} className="btn btn-primary mt-3">
+                                                <Icon name="trophy" className="size-4" /> Mon score et le classement
+                                            </Link>
+                                        )}
+                                    </div>
                                 ))}
                             </div>
                         )}
@@ -81,7 +126,9 @@ export default function MemberClass({ session, booking, membership, workouts, at
                 <div className="md:col-span-2">
                     <Card title={`Inscrits (${session.bookings_count ?? 0})`}>
                         {!membership.show_attendees ? (
-                            <p className="text-sm text-muted">La liste des inscrits n'est pas visible avec ta formule.</p>
+                            <p className="text-sm text-muted">
+                                La liste des inscrits n'est pas visible avec ta formule.
+                            </p>
                         ) : attendees.length === 0 ? (
                             <p className="text-sm text-muted">Sois le premier !</p>
                         ) : (

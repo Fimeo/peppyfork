@@ -20,6 +20,9 @@ func essentials(ctx context.Context) error {
 	if err := actions.EnsureTemplates(ctx); err != nil {
 		return err
 	}
+	if err := actions.EnsureExercises(ctx); err != nil {
+		return err
+	}
 	count, err := model.Query[models.ReminderRule]().Count(ctx)
 	if err != nil || count > 0 {
 		return err
@@ -454,10 +457,18 @@ func demo(ctx context.Context) error {
 		day := monday.AddDays(i + i/6) // Monday to Saturday, twice
 		ct := cf.ID
 		workout := models.Workout{Date: day, ClassTypeID: &ct, Title: w.title, Visibility: workoutVisibility(day, today), AuthorID: &coaches[i%3].ID,
-			Blocks: db.NewJSON(w.blocks), CoachNotes: w.notes}
+			Blocks: db.NewJSON(w.blocks), CoachNotes: w.notes, ScoreType: scoreTypeOf(w.blocks)}
 		if err := model.Create(ctx, &workout); err != nil {
 			return err
 		}
+		if workout.ScoreType != nil && day.Before(today) {
+			if err := demoWodScores(ctx, workout, members[:24], rng); err != nil {
+				return err
+			}
+		}
+	}
+	if err := demoPerformances(ctx, members[:24], coaches[0], today, rng); err != nil {
+		return err
 	}
 
 	posts := []models.FeedPost{
