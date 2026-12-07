@@ -17,7 +17,8 @@ export interface User {
     bic: string;
     iban_holder: string;
     sepa_mandate_at: string | null;
-    stripe_customer_id: string;
+    payment_provider: string;
+    payment_customer_ref: string;
     medical_certificate_until: string | null;
     notes: string;
     source: string;
@@ -149,8 +150,9 @@ export interface Subscription {
     sessions_left: number | null;
     price_cents: number;
     payment_method: string;
-    stripe_subscription_id: string;
-    stripe_checkout_url: string;
+    payment_provider: string;
+    provider_subscription_ref: string;
+    checkout_url: string;
     paused_from: string | null;
     paused_until: string | null;
     notes: string;
@@ -343,7 +345,7 @@ export interface BoxSettings {
 export interface SharedProps {
     name: string;
     status: string | null;
-    stripe: boolean;
+    online_payments: { enabled: boolean; label: string };
     auth: { user: { id: number; first_name: string; last_name: string; email: string; role: Role; is_admin: boolean } | null };
     box: { name: string; logo_url: string } | null;
     [key: string]: unknown;

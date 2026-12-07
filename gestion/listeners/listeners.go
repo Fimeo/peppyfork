@@ -13,7 +13,7 @@ import (
 )
 
 var All = slices.Concat(
-	audited[models.User]("member", "password", "remember_token", "last_login_at", "iban", "bic", "iban_holder", "stripe_customer_id"),
+	audited[models.User]("member", "password", "remember_token", "last_login_at", "iban", "bic", "iban_holder", "payment_customer_ref", "payment_mandate_ref"),
 	audited[models.BoxSettings]("box"),
 	audited[models.ClassType]("class_type"),
 	audited[models.ScheduleTemplate]("schedule_template"),
@@ -21,7 +21,7 @@ var All = slices.Concat(
 	audited[models.Booking]("booking"),
 	audited[models.Workout]("workout"),
 	audited[models.Offer]("offer"),
-	audited[models.Subscription]("subscription", "stripe_checkout_url"),
+	audited[models.Subscription]("subscription", "checkout_url"),
 	audited[models.Payment]("payment"),
 	audited[models.Product]("product"),
 	audited[models.Sale]("sale"),

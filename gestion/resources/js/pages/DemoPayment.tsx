@@ -63,7 +63,7 @@ export default function DemoPayment({ subscription, box, fee = 0, done, action }
                                     )}
                                 </Form>
                             )}
-                            <p className="mt-4 text-center text-xs text-gray-400">Configure STRIPE_SECRET_KEY pour utiliser Stripe Checkout.</p>
+                            <p className="mt-4 text-center text-xs text-gray-400">Mode démo : configure un prestataire de paiement (PAYMENT_PROVIDER) pour encaisser réellement.</p>
                         </>
                     )
                 )}

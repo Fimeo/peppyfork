@@ -81,9 +81,9 @@ type sharedBox struct {
 
 func share(r *web.Request) (inertia.Props, error) {
 	props := inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
-		"stripe": services.From(r).Stripe.Enabled(),
+		"name":            config.From(r).App.Name,
+		"status":          r.Session().Get("status"),
+		"online_payments": onlinePayments(r),
 	}
 	if user := models.CurrentUser(r); user != nil {
 		props["auth.user"] = sharedUser{
@@ -97,4 +97,14 @@ func share(r *web.Request) (inertia.Props, error) {
 		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL()}
 	}
 	return props, nil
+}
+
+type onlinePaymentsProp struct {
+	Enabled bool   `json:"enabled"`
+	Label   string `json:"label"`
+}
+
+func onlinePayments(r *web.Request) onlinePaymentsProp {
+	provider := services.From(r).Payments
+	return onlinePaymentsProp{Enabled: provider.Enabled(), Label: provider.Label()}
 }

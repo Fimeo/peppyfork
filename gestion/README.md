@@ -68,7 +68,7 @@ npx tsc --noEmit     # typage du front
 | **Programmation** | Semaine à préparer à l'avance, par jour et par type de cours. Séance écrite en texte libre, en blocs (échauffement, mobilité, skill, force, haltéro, WOD, accessoires, retour au calme). Macros : format (For Time, AMRAP, EMOM, Tabata, Chipper, Intervalles…), time cap, lignes toutes faites (21-15-9, 5 × 5 @ 75 %…), structures de séance et benchmarks. Notes coachs jamais montrées aux adhérents. Visibilité : brouillon, coachs, ou adhérents (à partir de l'heure réglée dans les paramètres). Copie d'une semaine, publication de la semaine en un clic, vue **Tableau** plein écran / imprimable à recopier au tableau ou à projeter |
 | **Espace adhérent** (`/espace`) | Planning publié selon le réglage de la box, réservation, réservation et annulation (annulation tardive signalée), liste d'attente, compteur de séances et de réservations, WOD et liste des inscrits si la formule le permet, mes prochains cours, mes formules, changement de mot de passe. Pensé pour téléphone |
 | **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct, archivage. Statistiques de fréquentation et historique |
-| **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement Stripe |
+| **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, frais d'inscription, prix personnalisé. Pause (qui prolonge la fin), résiliation, lien de paiement en ligne |
 | **Paiements** | Liste filtrable, encaissement manuel (espèces, chèque, virement, CB), marquage payé ou refusé, export CSV pour la comptabilité |
 | **Boutique & stock** | Caisse tactile, vente sur le compte d'un adhérent, annulation qui remet le stock. Produits avec prix d'achat et marge. Entrées, pertes et inventaire. Alerte de stock bas par e-mail |
 | **Communication** | Feed de la box, envoyé par e-mail si on le souhaite. Modèles d'e-mails modifiables avec variables. Campagnes (actifs, inactifs, impayés, par formule, équipe). Relances automatiques : absence prolongée, fréquence en baisse, fin d'abonnement, suivi d'essai, anniversaire. Aperçu des personnes ciblées avant l'envoi |
@@ -97,14 +97,20 @@ npx tsc --noEmit     # typage du front
 | --- | --- |
 | 04:00 | Génère les cours à partir du planning type, au moins 4 semaines à l'avance et assez loin pour couvrir le planning publié |
 | 05:00 | Clôture les abonnements arrivés à échéance, prévient les adhérents à J-7, termine les pauses |
-| 05:30 | Crée les échéances mensuelles des abonnements hors Stripe (SEPA, virement…) |
+| 05:30 | Crée les échéances mensuelles des abonnements hors paiement en ligne (SEPA, virement…) |
 | 09:00 | Envoie les relances automatiques actives |
 
-## Stripe
+## Paiement en ligne
 
-Sans clé Stripe, l'application est en **mode démo**. Le lien de paiement ouvre une page `/paiement-demo/{id}`, signée et valable 7 jours, qui simule un paiement réussi : l'abonnement passe en actif et le paiement est marqué payé.
+L'application ne dépend d'aucun prestataire : elle passe par l'interface `billing.Provider` (`billing/provider.go`), qui couvre les clients, la page de paiement, les mandats SEPA et leurs prélèvements, la vie d'un abonnement mensuel (résiliation à une date, pause, reprise) et la lecture des notifications. Les références du prestataire sont stockées avec son nom (`payment_provider`, `provider_subscription_ref`, `payments.provider` / `provider_ref`). Les paiements en ligne ont le moyen `online`, quel que soit le prestataire.
 
-Pour brancher un vrai compte Stripe :
+`PAYMENT_PROVIDER` choisit le prestataire : `stripe`, ou `none` pour le mode démo. Vide, Stripe est pris dès que `STRIPE_SECRET_KEY` est renseignée. Pour changer de prestataire, ou brancher une solution maison, il suffit d'écrire une autre implémentation de `billing.Provider` et de l'ajouter dans `services/services.go`. Ses notifications arrivent sur `/webhooks/{nom}`. Les abonnements déjà ouverts chez l'ancien prestataire gardent son nom : ils sont à migrer ou à laisser finir.
+
+### Mode démo
+
+Sans prestataire, le lien de paiement ouvre une page `/paiement-demo/{id}`, signée et valable 7 jours, qui simule un paiement réussi : l'abonnement passe en actif et le paiement est marqué payé.
+
+### Stripe
 
 1. Dans `.env`, renseignez `STRIPE_SECRET_KEY` (`sk_test_…` puis `sk_live_…`) et `STRIPE_WEBHOOK_SECRET`. Ne commitez jamais ces valeurs.
 2. Dans le tableau de bord Stripe, créez un webhook vers `https://votre-domaine/webhooks/stripe` avec ces événements :
@@ -112,9 +118,11 @@ Pour brancher un vrai compte Stripe :
    - `invoice.paid`
    - `invoice.payment_failed`
    - `customer.subscription.deleted`
+   - `payment_intent.succeeded`
+   - `payment_intent.payment_failed`
 3. Pour tester en local, lancez `stripe listen --forward-to localhost:8000/webhooks/stripe`.
 
-Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA. Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant.
+Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA. Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant. Une résiliation laisse Stripe prélever jusqu'au dernier jour. Une pause suspend les prélèvements dès son premier jour, et la reprise les relance.
 
 ## Idées pour la suite
 

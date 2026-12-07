@@ -191,7 +191,7 @@ function PaymentForm({ onDone }: { onDone: () => void }) {
             </Field>
             <Field label="Moyen" error={form.errors.method}>
                 <select className="field" value={form.data.method} onChange={(e) => form.setData('method', e.target.value)}>
-                    {['card', 'cash', 'transfer', 'check', 'sepa', 'stripe'].map((m) => (
+                    {['card', 'cash', 'transfer', 'check', 'sepa', 'online'].map((m) => (
                         <option key={m} value={m}>
                             {methodLabel[m]}
                         </option>

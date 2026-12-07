@@ -69,7 +69,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	})
 	route.Post("/deconnexion", sessions.Destroy).Name("logout")
 
-	// The demo stand-in for Stripe Checkout, opened by members from their payment email...
+	// The demo stand-in for the provider's payment page, opened by members from their payment email...
 	route.Get("/paiement-demo/{subscription}", demopayments.Show).Name("demo-payment").Middleware(middleware.ValidateSignature{})
 	route.Post("/paiement-demo/{subscription}", demopayments.Store).Middleware(middleware.ValidateSignature{})
 	route.Get("/paiement-merci", demopayments.Thanks)

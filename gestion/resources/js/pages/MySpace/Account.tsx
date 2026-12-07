@@ -64,8 +64,8 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                                         {s.end_date && ` · jusqu'au ${date(s.end_date)}`} · {euros(s.price_cents)}
                                         {s.offer && bookingRules(s.offer).map((r) => ` · ${r}`)}
                                     </div>
-                                    {s.status === 'pending' && s.stripe_checkout_url && (
-                                        <a href={s.stripe_checkout_url} className="btn btn-sm btn-primary mt-2">
+                                    {s.status === 'pending' && s.checkout_url && (
+                                        <a href={s.checkout_url} className="btn btn-sm btn-primary mt-2">
                                             Régler mon abonnement
                                         </a>
                                     )}

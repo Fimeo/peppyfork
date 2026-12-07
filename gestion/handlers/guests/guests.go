@@ -40,7 +40,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.Email, rule.When(newAccount, rule.Required, rule.Unique("users", "email")), rule.Email, rule.Max(255)),
 		rule.Field(&f.Phone, rule.Required, rule.Regex(`^[+0-9 ().-]{6,30}$`)),
 		rule.Field(&f.PriceCents, rule.Min(0)),
-		rule.Field(&f.Method, rule.In("card", "cash", "transfer", "stripe", "free", "check")),
+		rule.Field(&f.Method, rule.In("card", "cash", "transfer", "online", "free", "check")),
 	)
 }
 

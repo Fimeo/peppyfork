@@ -66,24 +66,25 @@ const (
 )
 
 type Subscription struct {
-	ID                   int64              `json:"id"`
-	UserID               int64              `json:"user_id"`
-	OfferID              int64              `json:"offer_id"`
-	Status               SubscriptionStatus `json:"status" db:",default"`
-	StartDate            date.Date          `json:"start_date"`
-	EndDate              *date.Date         `json:"end_date"`
-	CommitmentUntil      *date.Date         `json:"commitment_until"`
-	SessionsLeft         *int64             `json:"sessions_left"`
-	PriceCents           int64              `json:"price_cents"`
-	PaymentMethod        string             `json:"payment_method" db:",default"`
-	StripeSubscriptionID string             `json:"stripe_subscription_id" db:",default"`
-	StripeCheckoutURL    string             `json:"stripe_checkout_url" db:",default"`
-	PausedFrom           *date.Date         `json:"paused_from"`
-	PausedUntil          *date.Date         `json:"paused_until"`
-	Notes                string             `json:"notes" db:",default"`
-	CancelledAt          *time.Time         `json:"cancelled_at"`
-	CreatedAt            time.Time          `json:"created_at"`
-	UpdatedAt            time.Time          `json:"updated_at"`
+	ID              int64              `json:"id"`
+	UserID          int64              `json:"user_id"`
+	OfferID         int64              `json:"offer_id"`
+	Status          SubscriptionStatus `json:"status" db:",default"`
+	StartDate       date.Date          `json:"start_date"`
+	EndDate         *date.Date         `json:"end_date"`
+	CommitmentUntil *date.Date         `json:"commitment_until"`
+	SessionsLeft    *int64             `json:"sessions_left"`
+	PriceCents      int64              `json:"price_cents"`
+	PaymentMethod   string             `json:"payment_method" db:",default"`
+	PaymentProvider string             `json:"payment_provider" db:",default"`
+	ProviderSubRef  string             `json:"provider_subscription_ref" db:"provider_subscription_ref,default"`
+	CheckoutURL     string             `json:"checkout_url" db:"checkout_url,default"`
+	PausedFrom      *date.Date         `json:"paused_from"`
+	PausedUntil     *date.Date         `json:"paused_until"`
+	Notes           string             `json:"notes" db:",default"`
+	CancelledAt     *time.Time         `json:"cancelled_at"`
+	CreatedAt       time.Time          `json:"created_at"`
+	UpdatedAt       time.Time          `json:"updated_at"`
 
 	User  *User  `json:"user,omitzero" model:"belongs_to"`
 	Offer *Offer `json:"offer,omitzero" model:"belongs_to"`
@@ -114,6 +115,10 @@ func (s Subscription) CoversDay(day date.Date) bool {
 	return s.SessionsLeft == nil || *s.SessionsLeft > 0
 }
 
+// PayOnline is the payment method of the formulas the member pays on the payment provider's page,
+// then billed by the provider every month...
+const PayOnline = "online"
+
 type Payment struct {
 	ID             int64      `json:"id"`
 	UserID         *int64     `json:"user_id"`
@@ -124,7 +129,8 @@ type Payment struct {
 	AmountCents    int64      `json:"amount_cents"`
 	Status         string     `json:"status" db:",default"`
 	Method         string     `json:"method" db:",default"`
-	StripeRef      string     `json:"stripe_ref" db:",default"`
+	Provider       string     `json:"provider" db:",default"`
+	ProviderRef    string     `json:"provider_ref" db:",default"`
 	DueDate        *date.Date `json:"due_date"`
 	PaidAt         *time.Time `json:"paid_at"`
 	FailureReason  string     `json:"failure_reason" db:",default"`

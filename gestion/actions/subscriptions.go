@@ -25,7 +25,7 @@ type NewSubscription struct {
 	Notes         string
 }
 
-// Subscribe gives a member a formula: its dates, sessions and first payment. A Stripe payment
+// Subscribe gives a member a formula: its dates, sessions and first payment. An online payment
 // stays pending until the member pays the checkout link...
 func Subscribe(ctx context.Context, member models.User, in NewSubscription) (models.Subscription, error) {
 	offer := in.Offer
@@ -48,7 +48,7 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 	if offer.CommitmentMonths > 0 {
 		sub.CommitmentUntil = new(in.StartDate.AddMonths(int(offer.CommitmentMonths)).AddDays(-1))
 	}
-	if in.PaymentMethod == "stripe" && !in.PaidNow {
+	if in.PaymentMethod == models.PayOnline && !in.PaidNow {
 		sub.Status = models.Pending
 	}
 
@@ -79,10 +79,10 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 	return sub, err
 }
 
-// CheckoutLink creates (or reuses) the member's Stripe customer and a payment page for the
-// subscription, then emails the link...
+// CheckoutLink creates (or reuses) the member's customer at the payment provider and a payment
+// page for the subscription, then emails the link...
 func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) (string, error) {
-	stripe := services.From(ctx).Stripe
+	provider := services.From(ctx).Payments
 	member, err := model.Find[models.User](ctx, sub.UserID)
 	if err != nil {
 		return "", err
@@ -93,14 +93,14 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 	}
 
 	link := ""
-	if !stripe.Enabled() {
+	if !provider.Enabled() {
 		// The demo page acts on a subscription without logging in: only a signed link opens it...
 		link, err = urls.TemporarySignedRoute(ctx, "demo-payment", 7*24*time.Hour, "subscription", sub.ID)
 		if err != nil {
 			return "", err
 		}
 	} else {
-		customerID, err := EnsureStripeCustomer(ctx, &member)
+		customer, err := EnsureCustomer(ctx, &member)
 		if err != nil {
 			return "", err
 		}
@@ -108,8 +108,8 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 		if sub.Status == models.Pending {
 			fee = offer.RegistrationFeeCents
 		}
-		link, err = stripe.CheckoutURL(ctx, billing.Checkout{
-			CustomerID:     customerID,
+		link, err = provider.CheckoutURL(ctx, billing.Checkout{
+			CustomerRef:    customer,
 			SubscriptionID: sub.ID,
 			Label:          offer.Name,
 			AmountCents:    sub.PriceCents,
@@ -122,7 +122,7 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 			return "", err
 		}
 	}
-	if err := model.Update(ctx, &sub, db.Values{"stripe_checkout_url": link}); err != nil {
+	if err := model.Update(ctx, &sub, db.Values{"checkout_url": link, "payment_provider": provider.Name()}); err != nil {
 		return "", err
 	}
 	if sendEmail {
@@ -133,22 +133,25 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 	return link, err
 }
 
-func EnsureStripeCustomer(ctx context.Context, member *models.User) (string, error) {
-	if member.StripeCustomerID != "" {
-		return member.StripeCustomerID, nil
+// EnsureCustomer returns the member's customer at the current payment provider, creating it the
+// first time or after the box changed provider...
+func EnsureCustomer(ctx context.Context, member *models.User) (string, error) {
+	provider := services.From(ctx).Payments
+	if member.PaymentCustomerRef != "" && member.PaymentProvider == provider.Name() {
+		return member.PaymentCustomerRef, nil
 	}
-	id, err := services.From(ctx).Stripe.CreateCustomer(ctx, billing.Customer{
-		Email: member.Email, Name: member.Name(), Phone: member.Phone,
+	ref, err := provider.CreateCustomer(ctx, billing.Customer{
+		UserID: member.ID, Email: member.Email, Name: member.Name(), Phone: member.Phone,
 		Address: member.Address, Zip: member.Zip, City: member.City,
-	}, member.ID)
+	})
 	if err != nil {
 		return "", err
 	}
-	return id, model.Update(ctx, member, db.Values{"stripe_customer_id": id})
+	return ref, model.Update(ctx, member, db.Values{"payment_customer_ref": ref, "payment_provider": provider.Name(), "payment_mandate_ref": ""})
 }
 
-// SaveIBAN stores the member's IBAN encrypted, and registers it with Stripe as a SEPA mandate
-// when Stripe is configured...
+// SaveIBAN stores the member's IBAN encrypted, and registers it with the payment provider as a
+// SEPA mandate, so the box's debits can go through it...
 func SaveIBAN(ctx context.Context, member models.User, iban, bic, holder, ip, agent string) error {
 	values := db.Values{
 		"iban":            iban,
@@ -157,17 +160,19 @@ func SaveIBAN(ctx context.Context, member models.User, iban, bic, holder, ip, ag
 		"iban_holder":     holder,
 		"sepa_mandate_at": date.Now(ctx),
 	}
-	stripe := services.From(ctx).Stripe
-	if stripe.Enabled() {
-		customerID, err := EnsureStripeCustomer(ctx, &member)
+	provider := services.From(ctx).Payments
+	if provider.Enabled() {
+		customer, err := EnsureCustomer(ctx, &member)
 		if err != nil {
 			return err
 		}
-		if _, err := stripe.AttachSEPA(ctx, billing.Mandate{
-			CustomerID: customerID, IBAN: iban, Holder: holder, Email: member.Email, IP: ip, UserAgent: agent,
-		}); err != nil {
+		mandate, err := provider.SaveMandate(ctx, billing.Mandate{
+			CustomerRef: customer, IBAN: iban, Holder: holder, Email: member.Email, IP: ip, UserAgent: agent,
+		})
+		if err != nil {
 			return err
 		}
+		values["payment_mandate_ref"] = mandate
 	}
 	return model.Update(ctx, &member, values)
 }
@@ -180,25 +185,79 @@ func PauseSubscription(ctx context.Context, sub models.Subscription, from, until
 	if sub.EndDate != nil {
 		values["end_date"] = sub.EndDate.AddDays(from.DaysUntil(until) + 1)
 	}
-	return model.Update(ctx, &sub, values)
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Update(ctx, &sub, values); err != nil {
+			return err
+		}
+		// A pause that starts later reaches the provider on its first day, with the daily task...
+		if from.After(date.Today(ctx)) {
+			return nil
+		}
+		return pauseProviderBilling(ctx, sub)
+	})
+}
+
+// providerOf is the payment provider that bills sub every month, if one does...
+func providerOf(ctx context.Context, sub models.Subscription) (billing.Provider, bool) {
+	provider := services.From(ctx).Payments
+	if sub.ProviderSubRef == "" || !provider.Enabled() || sub.PaymentProvider != provider.Name() {
+		return nil, false
+	}
+	return provider, true
+}
+
+// pauseProviderBilling stops the provider's charges of a paused subscription until the day after
+// its pause...
+func pauseProviderBilling(ctx context.Context, sub models.Subscription) error {
+	provider, ok := providerOf(ctx, sub)
+	if !ok || sub.PausedUntil == nil {
+		return nil
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	return provider.PauseSubscription(ctx, sub.ProviderSubRef, sub.PausedUntil.AddDays(1).In(box.Location()))
 }
 
 func ResumeSubscription(ctx context.Context, sub models.Subscription) error {
-	return model.Update(ctx, &sub, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil})
-}
-
-// CancelSubscription ends a subscription on endDate, and stops the Stripe billing if any...
-func CancelSubscription(ctx context.Context, sub models.Subscription, endDate date.Date) error {
-	if sub.StripeSubscriptionID != "" && services.From(ctx).Stripe.Enabled() {
-		if err := services.From(ctx).Stripe.CancelSubscription(ctx, sub.StripeSubscriptionID); err != nil {
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		if err := model.Update(ctx, &sub, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil}); err != nil {
 			return err
 		}
+		provider, ok := providerOf(ctx, sub)
+		if !ok {
+			return nil
+		}
+		return provider.ResumeSubscription(ctx, sub.ProviderSubRef)
+	})
+}
+
+// CancelSubscription ends a subscription after endDate, its last day. The provider keeps charging until
+// then. Ending before the commitment takes breakCommitment, the manager's decision...
+func CancelSubscription(ctx context.Context, sub models.Subscription, endDate date.Date, breakCommitment bool) error {
+	if sub.CommitmentUntil != nil && endDate.Before(*sub.CommitmentUntil) && !breakCommitment {
+		return refuse("Engagement jusqu'au %s : choisis une date de fin après, ou coche « Mettre fin à l'engagement »",
+			sub.CommitmentUntil.Format("02/01/2006"))
 	}
-	status := models.Ended
-	if endDate.After(date.Today(ctx)) {
-		status = sub.Status
-	}
-	return model.Update(ctx, &sub, db.Values{"status": status, "end_date": endDate, "cancelled_at": date.Now(ctx)})
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		status := models.Ended
+		if endDate.After(date.Today(ctx)) {
+			status = sub.Status
+		}
+		if err := model.Update(ctx, &sub, db.Values{"status": status, "end_date": endDate, "cancelled_at": date.Now(ctx)}); err != nil {
+			return err
+		}
+		provider, ok := providerOf(ctx, sub)
+		if !ok {
+			return nil
+		}
+		box, err := models.Box(ctx)
+		if err != nil {
+			return err
+		}
+		return provider.CancelSubscriptionAt(ctx, sub.ProviderSubRef, endDate.AddDays(1).In(box.Location()), date.Now(ctx))
+	})
 }
 
 // ExpireSubscriptions closes the subscriptions whose end date has passed, and warns the members
@@ -211,6 +270,16 @@ func ExpireSubscriptions(ctx context.Context) error {
 		Update(ctx, db.Values{"status": models.Expired})
 	if err != nil {
 		return err
+	}
+	starting, err := model.Query[models.Subscription]().WhereEq("status", models.Paused).WhereEq("paused_from", today).
+		WhereNe("provider_subscription_ref", "").Get(ctx)
+	if err != nil {
+		return err
+	}
+	for _, sub := range starting {
+		if err := pauseProviderBilling(ctx, sub); err != nil {
+			return err
+		}
 	}
 	resumed, err := model.Query[models.Subscription]().WhereEq("status", models.Paused).WhereLt("paused_until", today).
 		Update(ctx, db.Values{"status": models.Active, "paused_from": nil, "paused_until": nil})
@@ -234,12 +303,12 @@ func ExpireSubscriptions(ctx context.Context) error {
 	return nil
 }
 
-// BillMemberships adds the month's pending payment of each membership paid outside Stripe
+// BillMemberships adds the month's pending payment of each membership not billed by the payment provider
 // (SEPA file, transfer, cash) on its anniversary day...
 func BillMemberships(ctx context.Context) (int, error) {
 	today := date.Today(ctx)
 	subs, err := model.Query[models.Subscription]().With("offer").
-		WhereEq("status", models.Active).WhereNotIn("payment_method", []string{"stripe"}).
+		WhereEq("status", models.Active).WhereNotIn("payment_method", []string{models.PayOnline}).
 		WhereLe("start_date", today).Get(ctx)
 	if err != nil {
 		return 0, err

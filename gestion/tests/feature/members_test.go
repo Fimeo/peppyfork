@@ -39,13 +39,13 @@ func TestAnInvalidIBANIsRefused(t *testing.T) {
 	client.AssertDatabaseHas("users", db.Values{"id": member.ID, "iban_last4": "0189"})
 }
 
-func TestTheDemoCheckoutActivatesAStripeSubscription(t *testing.T) {
+func TestTheDemoCheckoutActivatesAnOnlineSubscription(t *testing.T) {
 	client, _ := newBox(t)
 	member := client.Create(factories.User)
 	offer := client.Create(factories.Offer)
 
 	client.Post(fmt.Sprintf("/adherents/%d/abonnements", member.ID), url.Values{
-		"offer_id": {fmt.Sprint(offer.ID)}, "start_date": {"2026-12-01"}, "payment_method": {"stripe"}, "send_link": {"true"},
+		"offer_id": {fmt.Sprint(offer.ID)}, "start_date": {"2026-12-01"}, "payment_method": {"online"}, "send_link": {"true"},
 	})
 	sub, err := model.Query[models.Subscription]().WhereEq("user_id", member.ID).First(client.Context())
 	if err != nil {
@@ -56,7 +56,7 @@ func TestTheDemoCheckoutActivatesAStripeSubscription(t *testing.T) {
 	}
 
 	client.Post(fmt.Sprintf("/paiement-demo/%d", sub.ID), url.Values{}).AssertForbidden()
-	link, err := url.Parse(sub.StripeCheckoutURL)
+	link, err := url.Parse(sub.CheckoutURL)
 	if err != nil {
 		t.Fatal(err)
 	}

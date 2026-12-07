@@ -99,7 +99,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.UserID, rule.Exists("users", "id")),
 		rule.Field(&f.Label, rule.Required, rule.Max(150)),
 		rule.Field(&f.AmountCents, rule.Required, rule.Min(1)),
-		rule.Field(&f.Method, rule.Required, rule.In("sepa", "stripe", "card", "cash", "transfer", "check")),
+		rule.Field(&f.Method, rule.Required, rule.In("sepa", "online", "card", "cash", "transfer", "check")),
 		rule.Field(&f.Status, rule.Required, rule.In("paid", "pending")),
 	)
 }
@@ -125,7 +125,7 @@ type Change struct {
 func (f *Change) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Status, rule.Required, rule.In("paid", "pending", "cancelled", "refunded")),
-		rule.Field(&f.Method, rule.In("sepa", "stripe", "card", "cash", "transfer", "check")),
+		rule.Field(&f.Method, rule.In("sepa", "online", "card", "cash", "transfer", "check")),
 	)
 }
 

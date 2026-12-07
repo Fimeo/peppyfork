@@ -1,24 +1,23 @@
-// Package demopayments stands in for Stripe Checkout when no Stripe key is configured, so the
-// payment link flow can be tried end to end.
+// Package demopayments stands in for the provider's payment page when no online payment provider
+// is configured, so the payment link flow can be tried end to end.
 package demopayments
 
 import (
-	"encoding/json"
 	"fmt"
 	"net/http"
-	"strconv"
 
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/billing"
 	"app/models"
 	"app/services"
 )
 
 func Show(r *web.Request) *web.Response {
-	if services.From(r).Stripe.Enabled() {
+	if services.From(r).Payments.Enabled() {
 		return web.Abort(http.StatusNotFound)
 	}
 	sub, err := model.Query[models.Subscription]().With("offer", "user").Find(r, routeID(r))
@@ -36,21 +35,19 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	if services.From(r).Stripe.Enabled() {
+	if services.From(r).Payments.Enabled() {
 		return web.Abort(http.StatusNotFound)
 	}
 	sub, err := model.Query[models.Subscription]().With("offer").Find(r, routeID(r))
 	if err != nil {
 		return web.Fail(err)
 	}
-	object, _ := json.Marshal(map[string]any{
-		"id": fmt.Sprintf("cs_demo_%d_%d", sub.ID, sub.UpdatedAt.Unix()), "amount_total": sub.PriceCents + registrationFee(sub),
-		"metadata": map[string]string{"subscription_id": strconv.FormatInt(sub.ID, 10)},
-	})
-	var event actions.StripeEvent
-	event.Type = "checkout.session.completed"
-	event.Data.Object = object
-	if err := actions.HandleStripeEvent(r, event); err != nil {
+	ref := fmt.Sprintf("demo_%d_%d", sub.ID, sub.UpdatedAt.Unix())
+	event := billing.Event{
+		ID: ref, Kind: billing.CheckoutCompleted, Type: "demo.checkout", SubscriptionID: sub.ID,
+		Reference: ref, AmountCents: sub.PriceCents + registrationFee(sub),
+	}
+	if err := actions.HandlePaymentEvent(r, "demo", event); err != nil {
 		return web.Fail(err)
 	}
 	return web.Redirect("/paiement-merci")

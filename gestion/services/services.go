@@ -10,17 +10,31 @@ import (
 )
 
 type Services struct {
-	Stripe billing.Stripe
+	// Payments is the online payment provider, chosen with PAYMENT_PROVIDER (stripe, or none for
+	// the demo mode). Stripe is also chosen when only STRIPE_SECRET_KEY is set...
+	Payments billing.Provider
 }
 
 func New(env *config.Env, app *laravel.App) Services {
-	return Services{
-		Stripe: billing.Stripe{
-			Key:           env.String("STRIPE_SECRET_KEY", ""),
-			WebhookSecret: env.String("STRIPE_WEBHOOK_SECRET", ""),
-			Currency:      env.String("STRIPE_CURRENCY", "eur"),
-		},
+	return Services{Payments: paymentProvider(env)}
+}
+
+func paymentProvider(env *config.Env) billing.Provider {
+	stripe := billing.Stripe{
+		Key:           env.String("STRIPE_SECRET_KEY", ""),
+		WebhookSecret: env.String("STRIPE_WEBHOOK_SECRET", ""),
+		Currency:      env.String("STRIPE_CURRENCY", "eur"),
 	}
+	switch env.String("PAYMENT_PROVIDER", "") {
+	case "stripe":
+		return stripe
+	case "none":
+		return billing.Offline{}
+	}
+	if stripe.Enabled() {
+		return stripe
+	}
+	return billing.Offline{}
 }
 
 func From(ctx context.Context) *Services {

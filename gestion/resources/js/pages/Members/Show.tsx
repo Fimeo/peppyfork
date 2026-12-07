@@ -3,7 +3,20 @@ import { useState } from 'react';
 
 import MemberForm from '@/components/MemberForm';
 import AppLayout from '@/layouts/AppLayout';
-import { date, dateTime, euros, methodLabel, offerKindLabel, paymentStatusLabel, relative, subStatusLabel, time, day, todayISO, bookingRules } from '@/lib/format';
+import {
+    date,
+    dateTime,
+    euros,
+    methodLabel,
+    offerKindLabel,
+    paymentStatusLabel,
+    relative,
+    subStatusLabel,
+    time,
+    day,
+    todayISO,
+    bookingRules,
+} from '@/lib/format';
 import type { AuditLog, Booking, Offer, Payment, SentEmail, SharedProps, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
@@ -16,13 +29,38 @@ interface Props {
     emails: SentEmail[];
     history: AuditLog[];
     offers: Offer[];
-    stats: { visits: number; visits_30: number; no_shows: number; late_cancels: number; last_visit: string | null; spent: number; due: number };
+    stats: {
+        visits: number;
+        visits_30: number;
+        no_shows: number;
+        late_cancels: number;
+        last_visit: string | null;
+        spent: number;
+        due: number;
+    };
 }
 
-type Dialog = 'edit' | 'iban' | 'email' | 'subscribe' | { pause: Subscription } | { cancel: Subscription } | { change: Subscription } | null;
+type Dialog =
+    | 'edit'
+    | 'iban'
+    | 'email'
+    | 'subscribe'
+    | { pause: Subscription }
+    | { cancel: Subscription }
+    | { change: Subscription }
+    | null;
 
-export default function MemberShow({ member, subscriptions, payments, bookings, emails, history, offers, stats }: Props) {
-    const { auth, stripe } = usePage<SharedProps>().props;
+export default function MemberShow({
+    member,
+    subscriptions,
+    payments,
+    bookings,
+    emails,
+    history,
+    offers,
+    stats,
+}: Props) {
+    const { auth, online_payments: online } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [dialog, setDialog] = useState<Dialog>(null);
     const [tab, setTab] = useState<'payments' | 'bookings' | 'emails' | 'history'>('bookings');
@@ -63,15 +101,32 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                         <button className="btn" onClick={() => setDialog('email')}>
                             <Icon name="mail" className="size-4" /> E-mail
                         </button>
-                        <button className="btn" onClick={() => confirm('Envoyer un nouveau mot de passe provisoire ?') && router.post(`/adherents/${member.id}/mot-de-passe`, {}, { preserveScroll: true })}>
+                        <button
+                            className="btn"
+                            onClick={() =>
+                                confirm('Envoyer un nouveau mot de passe provisoire ?') &&
+                                router.post(`/adherents/${member.id}/mot-de-passe`, {}, { preserveScroll: true })
+                            }
+                        >
                             <Icon name="lock" className="size-4" /> Mot de passe
                         </button>
                         {archived ? (
-                            <button className="btn" onClick={() => router.delete(`/adherents/${member.id}/archive`, { preserveScroll: true })}>
+                            <button
+                                className="btn"
+                                onClick={() =>
+                                    router.delete(`/adherents/${member.id}/archive`, { preserveScroll: true })
+                                }
+                            >
                                 Réactiver
                             </button>
                         ) : (
-                            <button className="btn btn-danger" onClick={() => confirm('Archiver ce compte ?') && router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })}>
+                            <button
+                                className="btn btn-danger"
+                                onClick={() =>
+                                    confirm('Archiver ce compte ?') &&
+                                    router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })
+                                }
+                            >
                                 Archiver
                             </button>
                         )}
@@ -80,8 +135,16 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
             </div>
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-                <Stat label="Séances" value={stats.visits} hint={stats.last_visit ? `dernière ${relative(stats.last_visit)}` : 'jamais venu'} />
-                <Stat label="30 derniers jours" value={stats.visits_30} tone={stats.visits_30 === 0 ? 'warn' : 'volt'} />
+                <Stat
+                    label="Séances"
+                    value={stats.visits}
+                    hint={stats.last_visit ? `dernière ${relative(stats.last_visit)}` : 'jamais venu'}
+                />
+                <Stat
+                    label="30 derniers jours"
+                    value={stats.visits_30}
+                    tone={stats.visits_30 === 0 ? 'warn' : 'volt'}
+                />
                 <Stat label="Absences" value={stats.no_shows} tone={stats.no_shows > 2 ? 'danger' : undefined} />
                 <Stat label="Annul. tardives" value={stats.late_cancels} />
                 <Stat label="Total payé" value={euros(stats.spent)} />
@@ -112,46 +175,87 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                                             <div className="flex flex-wrap items-center justify-between gap-2">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="font-semibold">{s.offer?.name}</span>
-                                                    <Badge tone={statusTone[s.status]}>{subStatusLabel[s.status]}</Badge>
+                                                    <Badge tone={statusTone[s.status]}>
+                                                        {subStatusLabel[s.status]}
+                                                    </Badge>
                                                 </div>
                                                 <span className="font-semibold">
                                                     {euros(s.price_cents)}
-                                                    {s.offer?.kind === 'membership' && <span className="text-xs text-muted"> /mois</span>}
+                                                    {s.offer?.kind === 'membership' && (
+                                                        <span className="text-xs text-muted"> /mois</span>
+                                                    )}
                                                 </span>
                                             </div>
                                             <div className="mt-1 text-xs text-muted">
                                                 Du {date(s.start_date)}
                                                 {s.end_date ? ` au ${date(s.end_date)}` : ', sans date de fin'}
                                                 {s.commitment_until && ` · engagé jusqu'au ${date(s.commitment_until)}`}
-                                                {s.sessions_left !== null && ` · ${s.sessions_left} séance(s) restante(s)`} · {methodLabel[s.payment_method] ?? s.payment_method}
-                                                {s.paused_from && s.status === 'paused' && ` · pause du ${date(s.paused_from)} au ${date(s.paused_until)}`}
+                                                {s.sessions_left !== null &&
+                                                    ` · ${s.sessions_left} séance(s) restante(s)`}{' '}
+                                                · {methodLabel[s.payment_method] ?? s.payment_method}
+                                                {s.paused_from &&
+                                                    s.status === 'paused' &&
+                                                    ` · pause du ${date(s.paused_from)} au ${date(s.paused_until)}`}
                                             </div>
                                             {s.notes && <div className="mt-1 text-xs text-faint">{s.notes}</div>}
                                             {isAdmin && live && (
                                                 <div className="mt-2 flex flex-wrap gap-2">
-                                                    <button className="btn btn-sm" onClick={() => setDialog({ change: s })}>
+                                                    <button
+                                                        className="btn btn-sm"
+                                                        onClick={() => setDialog({ change: s })}
+                                                    >
                                                         Modifier
                                                     </button>
                                                     {s.status === 'paused' ? (
-                                                        <button className="btn btn-sm" onClick={() => router.delete(`/abonnements/${s.id}/pause`, { preserveScroll: true })}>
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() =>
+                                                                router.delete(`/abonnements/${s.id}/pause`, {
+                                                                    preserveScroll: true,
+                                                                })
+                                                            }
+                                                        >
                                                             <Icon name="play" className="size-3.5" /> Reprendre
                                                         </button>
                                                     ) : (
-                                                        <button className="btn btn-sm" onClick={() => setDialog({ pause: s })}>
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() => setDialog({ pause: s })}
+                                                        >
                                                             <Icon name="pause" className="size-3.5" /> Pause
                                                         </button>
                                                     )}
-                                                    {(s.status === 'pending' || s.status === 'past_due' || s.payment_method === 'stripe') && (
-                                                        <button className="btn btn-sm" onClick={() => router.post(`/abonnements/${s.id}/lien-paiement`, {}, { preserveScroll: true })}>
-                                                            <Icon name="send" className="size-3.5" /> Lien de paiement {stripe ? '' : '(démo)'}
+                                                    {(s.status === 'pending' ||
+                                                        s.status === 'past_due' ||
+                                                        s.payment_method === 'online') && (
+                                                        <button
+                                                            className="btn btn-sm"
+                                                            onClick={() =>
+                                                                router.post(
+                                                                    `/abonnements/${s.id}/lien-paiement`,
+                                                                    {},
+                                                                    { preserveScroll: true },
+                                                                )
+                                                            }
+                                                        >
+                                                            <Icon name="send" className="size-3.5" /> Lien de paiement{' '}
+                                                            {online.enabled ? '' : '(démo)'}
                                                         </button>
                                                     )}
-                                                    {s.stripe_checkout_url && (
-                                                        <a className="btn btn-sm" href={s.stripe_checkout_url} target="_blank" rel="noreferrer">
+                                                    {s.checkout_url && (
+                                                        <a
+                                                            className="btn btn-sm"
+                                                            href={s.checkout_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                        >
                                                             Ouvrir le lien
                                                         </a>
                                                     )}
-                                                    <button className="btn btn-sm btn-danger" onClick={() => setDialog({ cancel: s })}>
+                                                    <button
+                                                        className="btn btn-sm btn-danger"
+                                                        onClick={() => setDialog({ cancel: s })}
+                                                    >
                                                         Résilier
                                                     </button>
                                                 </div>
@@ -189,16 +293,33 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                                 {bookings.length === 0 && <Empty>Aucune réservation.</Empty>}
                                 {bookings.map((b) => (
                                     <li key={b.id}>
-                                        <Link href={`/cours/${b.class_id}`} className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-surface-2">
+                                        <Link
+                                            href={`/cours/${b.class_id}`}
+                                            className="flex items-center justify-between gap-2 px-4 py-2.5 hover:bg-surface-2"
+                                        >
                                             <span>
-                                                <span className="capitalize">{b.class ? day(b.class.starts_at) : ''}</span> · {b.class ? time(b.class.starts_at) : ''} · {b.class?.class_type?.name}
+                                                <span className="capitalize">
+                                                    {b.class ? day(b.class.starts_at) : ''}
+                                                </span>{' '}
+                                                · {b.class ? time(b.class.starts_at) : ''} · {b.class?.class_type?.name}
                                             </span>
                                             <span className="flex gap-1">
                                                 {b.forced && <Badge tone="warn">Forcé</Badge>}
                                                 {b.status !== 'booked' ? (
-                                                    <Badge tone={statusTone[b.status]}>{{ waitlist: 'Attente', cancelled: 'Annulé', late_cancel: 'Annul. tardive', booked: '' }[b.status]}</Badge>
+                                                    <Badge tone={statusTone[b.status]}>
+                                                        {
+                                                            {
+                                                                waitlist: 'Attente',
+                                                                cancelled: 'Annulé',
+                                                                late_cancel: 'Annul. tardive',
+                                                                booked: '',
+                                                            }[b.status]
+                                                        }
+                                                    </Badge>
                                                 ) : b.attendance ? (
-                                                    <Badge tone={statusTone[b.attendance]}>{b.attendance === 'present' ? 'Présent' : 'Absent'}</Badge>
+                                                    <Badge tone={statusTone[b.attendance]}>
+                                                        {b.attendance === 'present' ? 'Présent' : 'Absent'}
+                                                    </Badge>
                                                 ) : (
                                                     <Badge tone="info">Inscrit</Badge>
                                                 )}
@@ -212,19 +333,38 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                             <ul className="divide-y divide-line text-sm">
                                 {payments.length === 0 && <Empty>Aucun paiement.</Empty>}
                                 {payments.map((p) => (
-                                    <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
+                                    <li
+                                        key={p.id}
+                                        className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5"
+                                    >
                                         <span className="min-w-0">
                                             <span className="block truncate">{p.label}</span>
                                             <span className="text-xs text-muted">
-                                                {p.paid_at ? `payé le ${date(p.paid_at)}` : p.due_date ? `échéance ${date(p.due_date)}` : date(p.created_at)} · {methodLabel[p.method] ?? p.method}
-                                                {p.failure_reason && <span className="text-danger"> · {p.failure_reason}</span>}
+                                                {p.paid_at
+                                                    ? `payé le ${date(p.paid_at)}`
+                                                    : p.due_date
+                                                      ? `échéance ${date(p.due_date)}`
+                                                      : date(p.created_at)}{' '}
+                                                · {methodLabel[p.method] ?? p.method}
+                                                {p.failure_reason && (
+                                                    <span className="text-danger"> · {p.failure_reason}</span>
+                                                )}
                                             </span>
                                         </span>
                                         <span className="flex items-center gap-2">
                                             <span className="font-semibold">{euros(p.amount_cents)}</span>
                                             <Badge tone={statusTone[p.status]}>{paymentStatusLabel[p.status]}</Badge>
                                             {isAdmin && (p.status === 'pending' || p.status === 'failed') && (
-                                                <button className="btn btn-sm" onClick={() => router.patch(`/paiements/${p.id}`, { status: 'paid' }, { preserveScroll: true })}>
+                                                <button
+                                                    className="btn btn-sm"
+                                                    onClick={() =>
+                                                        router.patch(
+                                                            `/paiements/${p.id}`,
+                                                            { status: 'paid' },
+                                                            { preserveScroll: true },
+                                                        )
+                                                    }
+                                                >
                                                     Encaisser
                                                 </button>
                                             )}
@@ -242,10 +382,19 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                                             <summary className="flex cursor-pointer items-center justify-between gap-2">
                                                 <span className="truncate">{e.subject}</span>
                                                 <span className="flex shrink-0 items-center gap-2 text-xs text-muted">
-                                                    {dateTime(e.created_at)} <Badge tone={statusTone[e.status]}>{e.status === 'sent' ? 'Envoyé' : e.status === 'failed' ? 'Échec' : 'En file'}</Badge>
+                                                    {dateTime(e.created_at)}{' '}
+                                                    <Badge tone={statusTone[e.status]}>
+                                                        {e.status === 'sent'
+                                                            ? 'Envoyé'
+                                                            : e.status === 'failed'
+                                                              ? 'Échec'
+                                                              : 'En file'}
+                                                    </Badge>
                                                 </span>
                                             </summary>
-                                            <p className="mt-2 rounded-lg bg-surface-2 p-3 text-xs whitespace-pre-line text-muted">{e.body}</p>
+                                            <p className="mt-2 rounded-lg bg-surface-2 p-3 text-xs whitespace-pre-line text-muted">
+                                                {e.body}
+                                            </p>
                                         </details>
                                     </li>
                                 ))}
@@ -258,23 +407,67 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                 <div className="space-y-5">
                     <Card title="Coordonnées">
                         <dl className="space-y-2 text-sm">
-                            <Row label="Adresse" value={[member.address, [member.zip, member.city].filter(Boolean).join(' ')].filter(Boolean).join(', ')} />
+                            <Row
+                                label="Adresse"
+                                value={[member.address, [member.zip, member.city].filter(Boolean).join(' ')]
+                                    .filter(Boolean)
+                                    .join(', ')}
+                            />
                             <Row label="Naissance" value={member.birthdate ? date(member.birthdate) : ''} />
                             <Row label="Urgence" value={member.emergency_contact} />
-                            <Row label="Certificat médical" value={member.medical_certificate_until ? <span className={certExpired ? 'text-danger' : ''}>{date(member.medical_certificate_until)}{certExpired && ' (expiré)'}</span> : <span className="text-warn">Non fourni</span>} />
+                            <Row
+                                label="Certificat médical"
+                                value={
+                                    member.medical_certificate_until ? (
+                                        <span className={certExpired ? 'text-danger' : ''}>
+                                            {date(member.medical_certificate_until)}
+                                            {certExpired && ' (expiré)'}
+                                        </span>
+                                    ) : (
+                                        <span className="text-warn">Non fourni</span>
+                                    )
+                                }
+                            />
                             <Row label="Source" value={member.source} />
-                            <Row label="Dernière connexion" value={member.last_login_at ? relative(member.last_login_at) : 'Jamais'} />
+                            <Row
+                                label="Dernière connexion"
+                                value={member.last_login_at ? relative(member.last_login_at) : 'Jamais'}
+                            />
                         </dl>
-                        {member.notes && <p className="mt-3 rounded-lg bg-surface-2 p-3 text-sm whitespace-pre-line">{member.notes}</p>}
+                        {member.notes && (
+                            <p className="mt-3 rounded-lg bg-surface-2 p-3 text-sm whitespace-pre-line">
+                                {member.notes}
+                            </p>
+                        )}
                     </Card>
-                    <Card title="Prélèvement SEPA" actions={isAdmin && <button className="btn btn-sm" onClick={() => setDialog('iban')}>{member.iban_last4 ? 'Modifier' : 'Saisir'}</button>}>
+                    <Card
+                        title="Prélèvement SEPA"
+                        actions={
+                            isAdmin && (
+                                <button className="btn btn-sm" onClick={() => setDialog('iban')}>
+                                    {member.iban_last4 ? 'Modifier' : 'Saisir'}
+                                </button>
+                            )
+                        }
+                    >
                         {member.iban_last4 ? (
                             <dl className="space-y-2 text-sm">
-                                <Row label="IBAN" value={<span className="font-mono">•••• •••• {member.iban_last4}</span>} />
+                                <Row
+                                    label="IBAN"
+                                    value={<span className="font-mono">•••• •••• {member.iban_last4}</span>}
+                                />
                                 <Row label="Titulaire" value={member.iban_holder} />
                                 <Row label="BIC" value={member.bic} />
-                                <Row label="Mandat signé" value={member.sepa_mandate_at ? dateTime(member.sepa_mandate_at) : ''} />
-                                {member.stripe_customer_id && <Row label="Client Stripe" value={<span className="font-mono text-xs">{member.stripe_customer_id}</span>} />}
+                                <Row
+                                    label="Mandat signé"
+                                    value={member.sepa_mandate_at ? dateTime(member.sepa_mandate_at) : ''}
+                                />
+                                {member.payment_customer_ref && (
+                                    <Row
+                                        label={`Client ${member.payment_provider}`}
+                                        value={<span className="font-mono text-xs">{member.payment_customer_ref}</span>}
+                                    />
+                                )}
                             </dl>
                         ) : (
                             <p className="text-sm text-muted">Aucun IBAN enregistré.</p>
@@ -293,16 +486,32 @@ export default function MemberShow({ member, subscriptions, payments, bookings, 
                 {dialog === 'email' && <EmailForm member={member} onDone={close} />}
             </Modal>
             <Modal open={dialog === 'subscribe'} onClose={close} title="Ajouter une formule">
-                {dialog === 'subscribe' && <SubscribeForm member={member} offers={offers} stripe={stripe} onDone={close} />}
+                {dialog === 'subscribe' && (
+                    <SubscribeForm member={member} offers={offers} online={online} onDone={close} />
+                )}
             </Modal>
-            <Modal open={!!dialog && typeof dialog === 'object' && 'pause' in dialog} onClose={close} title="Mettre en pause">
-                {dialog && typeof dialog === 'object' && 'pause' in dialog && <PauseForm sub={dialog.pause} onDone={close} />}
+            <Modal
+                open={!!dialog && typeof dialog === 'object' && 'pause' in dialog}
+                onClose={close}
+                title="Mettre en pause"
+            >
+                {dialog && typeof dialog === 'object' && 'pause' in dialog && (
+                    <PauseForm sub={dialog.pause} onDone={close} />
+                )}
             </Modal>
             <Modal open={!!dialog && typeof dialog === 'object' && 'cancel' in dialog} onClose={close} title="Résilier">
-                {dialog && typeof dialog === 'object' && 'cancel' in dialog && <CancelForm sub={dialog.cancel} onDone={close} />}
+                {dialog && typeof dialog === 'object' && 'cancel' in dialog && (
+                    <CancelForm sub={dialog.cancel} onDone={close} />
+                )}
             </Modal>
-            <Modal open={!!dialog && typeof dialog === 'object' && 'change' in dialog} onClose={close} title="Modifier la formule">
-                {dialog && typeof dialog === 'object' && 'change' in dialog && <ChangeForm sub={dialog.change} onDone={close} />}
+            <Modal
+                open={!!dialog && typeof dialog === 'object' && 'change' in dialog}
+                onClose={close}
+                title="Modifier la formule"
+            >
+                {dialog && typeof dialog === 'object' && 'change' in dialog && (
+                    <ChangeForm sub={dialog.change} onDone={close} />
+                )}
             </Modal>
         </AppLayout>
     );
@@ -318,7 +527,11 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 }
 
 function IbanForm({ member, onDone }: { member: User; onDone: () => void }) {
-    const form = useForm({ iban: '', bic: member.bic, holder: member.iban_holder || `${member.first_name} ${member.last_name}` });
+    const form = useForm({
+        iban: '',
+        bic: member.bic,
+        holder: member.iban_holder || `${member.first_name} ${member.last_name}`,
+    });
     return (
         <form
             onSubmit={(e) => {
@@ -327,16 +540,38 @@ function IbanForm({ member, onDone }: { member: User; onDone: () => void }) {
             }}
             className="space-y-3"
         >
-            <Field label="IBAN" error={form.errors.iban} hint="Vérifié (clé de contrôle) puis stocké chiffré. Seuls les 4 derniers chiffres restent visibles.">
-                <input className="field font-mono" value={form.data.iban} onChange={(e) => form.setData('iban', e.target.value)} placeholder="FR76 3000 6000 0112 3456 7890 189" required autoFocus />
+            <Field
+                label="IBAN"
+                error={form.errors.iban}
+                hint="Vérifié (clé de contrôle) puis stocké chiffré. Seuls les 4 derniers chiffres restent visibles."
+            >
+                <input
+                    className="field font-mono"
+                    value={form.data.iban}
+                    onChange={(e) => form.setData('iban', e.target.value)}
+                    placeholder="FR76 3000 6000 0112 3456 7890 189"
+                    required
+                    autoFocus
+                />
             </Field>
             <Field label="BIC (optionnel)" error={form.errors.bic}>
-                <input className="field font-mono" value={form.data.bic} onChange={(e) => form.setData('bic', e.target.value)} />
+                <input
+                    className="field font-mono"
+                    value={form.data.bic}
+                    onChange={(e) => form.setData('bic', e.target.value)}
+                />
             </Field>
             <Field label="Titulaire du compte" error={form.errors.holder}>
-                <input className="field" value={form.data.holder} onChange={(e) => form.setData('holder', e.target.value)} required />
+                <input
+                    className="field"
+                    value={form.data.holder}
+                    onChange={(e) => form.setData('holder', e.target.value)}
+                    required
+                />
             </Field>
-            <p className="text-xs text-muted">En enregistrant, tu confirmes que l'adhérent a signé le mandat de prélèvement SEPA.</p>
+            <p className="text-xs text-muted">
+                En enregistrant, tu confirmes que l'adhérent a signé le mandat de prélèvement SEPA.
+            </p>
             <div className="flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>
                     Enregistrer le mandat
@@ -357,10 +592,26 @@ function EmailForm({ member, onDone }: { member: User; onDone: () => void }) {
             className="space-y-3"
         >
             <Field label="Objet" error={form.errors.subject}>
-                <input className="field" value={form.data.subject} onChange={(e) => form.setData('subject', e.target.value)} required autoFocus />
+                <input
+                    className="field"
+                    value={form.data.subject}
+                    onChange={(e) => form.setData('subject', e.target.value)}
+                    required
+                    autoFocus
+                />
             </Field>
-            <Field label="Message" error={form.errors.message} hint={`Commence par « Bonjour ${member.first_name}, » automatiquement.`}>
-                <textarea className="field" rows={6} value={form.data.message} onChange={(e) => form.setData('message', e.target.value)} required />
+            <Field
+                label="Message"
+                error={form.errors.message}
+                hint={`Commence par « Bonjour ${member.first_name}, » automatiquement.`}
+            >
+                <textarea
+                    className="field"
+                    rows={6}
+                    value={form.data.message}
+                    onChange={(e) => form.setData('message', e.target.value)}
+                    required
+                />
             </Field>
             <div className="flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>
@@ -371,7 +622,17 @@ function EmailForm({ member, onDone }: { member: User; onDone: () => void }) {
     );
 }
 
-function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offers: Offer[]; stripe: boolean; onDone: () => void }) {
+function SubscribeForm({
+    member,
+    offers,
+    online,
+    onDone,
+}: {
+    member: User;
+    offers: Offer[];
+    online: SharedProps['online_payments'];
+    onDone: () => void;
+}) {
     const form = useForm({
         offer_id: offers[0]?.id ?? 0,
         start_date: todayISO(),
@@ -396,7 +657,12 @@ function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offer
                     value={form.data.offer_id}
                     onChange={(e) => {
                         const o = offers.find((x) => x.id === Number(e.target.value));
-                        form.setData((d) => ({ ...d, offer_id: Number(e.target.value), price_cents: o?.price_cents ?? 0, payment_method: o?.price_cents === 0 ? 'free' : d.payment_method }));
+                        form.setData((d) => ({
+                            ...d,
+                            offer_id: Number(e.target.value),
+                            price_cents: o?.price_cents ?? 0,
+                            payment_method: o?.price_cents === 0 ? 'free' : d.payment_method,
+                        }));
                     }}
                 >
                     {offers.map((o) => (
@@ -409,7 +675,8 @@ function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offer
             {offer && (
                 <p className="col-span-2 rounded-lg bg-surface-2 p-3 text-xs text-muted">
                     {offer.description || offerKindLabel[offer.kind]}
-                    {offer.registration_fee_cents > 0 && ` · frais d'inscription ${euros(offer.registration_fee_cents)}`}
+                    {offer.registration_fee_cents > 0 &&
+                        ` · frais d'inscription ${euros(offer.registration_fee_cents)}`}
                     {offer.commitment_months > 0 && ` · engagement ${offer.commitment_months} mois`}
                     {bookingRules(offer).map((r) => ` · ${r}`)}
                     {offer.sessions_count && ` · ${offer.sessions_count} séance(s)`}
@@ -417,14 +684,30 @@ function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offer
                 </p>
             )}
             <Field label="Début" error={form.errors.start_date}>
-                <input type="date" className="field" value={form.data.start_date} onChange={(e) => form.setData('start_date', e.target.value)} />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.start_date}
+                    onChange={(e) => form.setData('start_date', e.target.value)}
+                />
             </Field>
             <Field label="Prix (€)" error={form.errors.price_cents} hint="Modifiable pour un tarif négocié">
-                <input type="number" step="0.01" min="0" className="field" value={form.data.price_cents / 100} onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))} />
+                <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    className="field"
+                    value={form.data.price_cents / 100}
+                    onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))}
+                />
             </Field>
             <Field label="Paiement" error={form.errors.payment_method} className="col-span-2">
-                <select className="field" value={form.data.payment_method} onChange={(e) => form.setData('payment_method', e.target.value)}>
-                    {['sepa', 'stripe', 'card', 'cash', 'transfer', 'check', 'free'].map((m) => (
+                <select
+                    className="field"
+                    value={form.data.payment_method}
+                    onChange={(e) => form.setData('payment_method', e.target.value)}
+                >
+                    {['sepa', 'online', 'card', 'cash', 'transfer', 'check', 'free'].map((m) => (
                         <option key={m} value={m}>
                             {methodLabel[m]}
                             {m === 'sepa' && !member.iban_last4 ? ' (IBAN à saisir)' : ''}
@@ -432,19 +715,35 @@ function SubscribeForm({ member, offers, stripe, onDone }: { member: User; offer
                     ))}
                 </select>
             </Field>
-            {form.data.payment_method === 'stripe' ? (
+            {form.data.payment_method === 'online' ? (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.send_link} onChange={(e) => form.setData('send_link', e.target.checked)} className="accent-[#d8ff3e]" />
-                    Envoyer le lien de paiement {stripe ? 'Stripe' : '(mode démo, Stripe non configuré)'} par e-mail
+                    <input
+                        type="checkbox"
+                        checked={form.data.send_link}
+                        onChange={(e) => form.setData('send_link', e.target.checked)}
+                        className="accent-[#d8ff3e]"
+                    />
+                    Envoyer le lien de paiement{' '}
+                    {online.enabled ? online.label : '(mode démo, aucun prestataire configuré)'} par e-mail
                 </label>
             ) : (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.paid_now} onChange={(e) => form.setData('paid_now', e.target.checked)} className="accent-[#d8ff3e]" />
+                    <input
+                        type="checkbox"
+                        checked={form.data.paid_now}
+                        onChange={(e) => form.setData('paid_now', e.target.checked)}
+                        className="accent-[#d8ff3e]"
+                    />
                     Premier paiement déjà encaissé
                 </label>
             )}
             <Field label="Note" className="col-span-2">
-                <input className="field" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} placeholder="ex. tarif étudiant" />
+                <input
+                    className="field"
+                    value={form.data.notes}
+                    onChange={(e) => form.setData('notes', e.target.value)}
+                    placeholder="ex. tarif étudiant"
+                />
             </Field>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>
@@ -467,10 +766,21 @@ function PauseForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) {
         >
             <p className="col-span-2 text-sm text-muted">Blessure, vacances… La date de fin est repoussée d'autant.</p>
             <Field label="Du" error={form.errors.from}>
-                <input type="date" className="field" value={form.data.from} onChange={(e) => form.setData('from', e.target.value)} />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.from}
+                    onChange={(e) => form.setData('from', e.target.value)}
+                />
             </Field>
             <Field label="Au" error={form.errors.until}>
-                <input type="date" className="field" value={form.data.until} onChange={(e) => form.setData('until', e.target.value)} required />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.until}
+                    onChange={(e) => form.setData('until', e.target.value)}
+                    required
+                />
             </Field>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>
@@ -482,7 +792,12 @@ function PauseForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) {
 }
 
 function CancelForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) {
-    const form = useForm({ end_date: sub.commitment_until && sub.commitment_until > todayISO() ? sub.commitment_until.slice(0, 10) : todayISO() });
+    const committed =
+        sub.commitment_until && sub.commitment_until.slice(0, 10) > todayISO()
+            ? sub.commitment_until.slice(0, 10)
+            : null;
+    const form = useForm({ end_date: committed ?? todayISO(), break_commitment: false });
+    const early = !!committed && form.data.end_date < committed;
     return (
         <form
             onSubmit={(e) => {
@@ -491,10 +806,33 @@ function CancelForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
             }}
             className="space-y-3"
         >
-            {sub.commitment_until && sub.commitment_until > todayISO() && <p className="rounded-lg bg-warn/10 p-3 text-sm text-warn">Engagement jusqu'au {date(sub.commitment_until)}.</p>}
+            {committed && (
+                <p className="rounded-lg bg-warn/10 p-3 text-sm text-warn">Engagement jusqu'au {date(committed)}.</p>
+            )}
             <Field label="Dernier jour" error={form.errors.end_date}>
-                <input type="date" className="field" value={form.data.end_date} onChange={(e) => form.setData('end_date', e.target.value)} />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.end_date}
+                    onChange={(e) => form.setData('end_date', e.target.value)}
+                />
             </Field>
+            {early && (
+                <label className="flex items-center gap-2 text-sm">
+                    <input
+                        type="checkbox"
+                        checked={form.data.break_commitment}
+                        onChange={(e) => form.setData('break_commitment', e.target.checked)}
+                        className="accent-[#d8ff3e]"
+                    />
+                    Mettre fin à l'engagement avant son terme
+                </label>
+            )}
+            {sub.provider_subscription_ref && (
+                <p className="text-xs text-muted">
+                    Le prestataire de paiement continue de prélever jusqu'à ce dernier jour, puis arrête l'abonnement.
+                </p>
+            )}
             <div className="flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>
                     Résilier
@@ -517,26 +855,58 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
         <form
             onSubmit={(e) => {
                 e.preventDefault();
-                form.transform((d) => ({ ...d, end_date: d.end_date || null, commitment_until: d.commitment_until || null }));
+                form.transform((d) => ({
+                    ...d,
+                    end_date: d.end_date || null,
+                    commitment_until: d.commitment_until || null,
+                }));
                 form.put(`/abonnements/${sub.id}`, { preserveScroll: true, onSuccess: onDone });
             }}
             className="grid grid-cols-2 gap-3"
         >
             <Field label="Prix (€)" error={form.errors.price_cents}>
-                <input type="number" step="0.01" className="field" value={form.data.price_cents / 100} onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))} />
+                <input
+                    type="number"
+                    step="0.01"
+                    className="field"
+                    value={form.data.price_cents / 100}
+                    onChange={(e) => form.setData('price_cents', Math.round(Number(e.target.value) * 100))}
+                />
             </Field>
             <Field label="Séances restantes" error={form.errors.sessions_left}>
-                <input type="number" className="field" value={form.data.sessions_left ?? ''} onChange={(e) => form.setData('sessions_left', e.target.value === '' ? null : Number(e.target.value))} placeholder="illimité" />
+                <input
+                    type="number"
+                    className="field"
+                    value={form.data.sessions_left ?? ''}
+                    onChange={(e) =>
+                        form.setData('sessions_left', e.target.value === '' ? null : Number(e.target.value))
+                    }
+                    placeholder="illimité"
+                />
             </Field>
             <Field label="Fin" error={form.errors.end_date}>
-                <input type="date" className="field" value={form.data.end_date} onChange={(e) => form.setData('end_date', e.target.value)} />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.end_date}
+                    onChange={(e) => form.setData('end_date', e.target.value)}
+                />
             </Field>
             <Field label="Engagement jusqu'au" error={form.errors.commitment_until}>
-                <input type="date" className="field" value={form.data.commitment_until} onChange={(e) => form.setData('commitment_until', e.target.value)} />
+                <input
+                    type="date"
+                    className="field"
+                    value={form.data.commitment_until}
+                    onChange={(e) => form.setData('commitment_until', e.target.value)}
+                />
             </Field>
             <Field label="Paiement" className="col-span-2">
-                <select className="field" value={form.data.payment_method} onChange={(e) => form.setData('payment_method', e.target.value)}>
-                    {['sepa', 'stripe', 'card', 'cash', 'transfer', 'check', 'free'].map((m) => (
+                <select
+                    className="field"
+                    value={form.data.payment_method}
+                    onChange={(e) => form.setData('payment_method', e.target.value)}
+                >
+                    {['sepa', 'online', 'card', 'cash', 'transfer', 'check', 'free'].map((m) => (
                         <option key={m} value={m}>
                             {methodLabel[m]}
                         </option>
@@ -544,7 +914,11 @@ function ChangeForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
                 </select>
             </Field>
             <Field label="Note" className="col-span-2">
-                <input className="field" value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
+                <input
+                    className="field"
+                    value={form.data.notes}
+                    onChange={(e) => form.setData('notes', e.target.value)}
+                />
             </Field>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>

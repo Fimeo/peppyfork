@@ -46,7 +46,7 @@ export const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ })
 export const roleLabel: Record<string, string> = { owner: 'Gérant', admin: 'Admin', coach: 'Coach', member: 'Adhérent' };
 export const methodLabel: Record<string, string> = {
     sepa: 'Prélèvement SEPA',
-    stripe: 'Carte (Stripe)',
+    online: 'Paiement en ligne',
     card: 'CB sur place',
     cash: 'Espèces',
     transfer: 'Virement',

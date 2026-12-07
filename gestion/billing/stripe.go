@@ -1,4 +1,3 @@
-// Package billing talks to Stripe: customers, checkout links, SEPA mandates and webhooks.
 package billing
 
 import (
@@ -9,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -17,28 +17,21 @@ import (
 	"go.laravel.com/httpclient"
 )
 
-var ErrDisabled = errors.New("Stripe n'est pas configuré (STRIPE_SECRET_KEY) : l'app fonctionne en mode démo")
-
+// Stripe is the Provider for Stripe: Checkout pages, SEPA mandates and PaymentIntents, and
+// subscriptions billed every month...
 type Stripe struct {
 	Key           string
 	WebhookSecret string
 	Currency      string
 }
 
+var _ Provider = Stripe{}
+
+func (s Stripe) Name() string  { return "stripe" }
+func (s Stripe) Label() string { return "Stripe" }
 func (s Stripe) Enabled() bool { return s.Key != "" }
 
-func (s Stripe) IsTestMode() bool { return strings.HasPrefix(s.Key, "sk_test_") }
-
-type Customer struct {
-	Email   string
-	Name    string
-	Phone   string
-	Address string
-	Zip     string
-	City    string
-}
-
-func (s Stripe) CreateCustomer(ctx context.Context, c Customer, userID int64) (string, error) {
+func (s Stripe) CreateCustomer(ctx context.Context, c Customer) (string, error) {
 	form := url.Values{
 		"email":                {c.Email},
 		"name":                 {c.Name},
@@ -47,31 +40,19 @@ func (s Stripe) CreateCustomer(ctx context.Context, c Customer, userID int64) (s
 		"address[postal_code]": {c.Zip},
 		"address[city]":        {c.City},
 		"address[country]":     {"FR"},
-		"metadata[user_id]":    {strconv.FormatInt(userID, 10)},
+		"metadata[user_id]":    {strconv.FormatInt(c.UserID, 10)},
 		"preferred_locales[]":  {"fr"},
 	}
 	var out struct {
 		ID string `json:"id"`
 	}
-	return out.ID, s.post(ctx, "/v1/customers", form, &out)
+	return out.ID, s.post(ctx, "/v1/customers", form, &out, "")
 }
 
-type Checkout struct {
-	CustomerID     string
-	SubscriptionID int64
-	Label          string
-	AmountCents    int64
-	Recurring      bool
-	SetupFeeCents  int64
-	SuccessURL     string
-	CancelURL      string
-}
-
-// CheckoutURL opens a Stripe Checkout page where the member pays by card or SEPA debit...
 func (s Stripe) CheckoutURL(ctx context.Context, c Checkout) (string, error) {
 	ref := strconv.FormatInt(c.SubscriptionID, 10)
 	form := url.Values{
-		"customer":                                      {c.CustomerID},
+		"customer":                                      {c.CustomerRef},
 		"success_url":                                   {c.SuccessURL},
 		"cancel_url":                                    {c.CancelURL},
 		"payment_method_types[]":                        {"card", "sepa_debit"},
@@ -86,6 +67,10 @@ func (s Stripe) CheckoutURL(ctx context.Context, c Checkout) (string, error) {
 		form.Set("mode", "subscription")
 		form.Set("line_items[0][price_data][recurring][interval]", "month")
 		form.Set("subscription_data[metadata][subscription_id]", ref)
+		if c.BillingAnchor != nil {
+			form.Set("subscription_data[billing_cycle_anchor]", strconv.FormatInt(c.BillingAnchor.Unix(), 10))
+			form.Set("subscription_data[proration_behavior]", "create_prorations")
+		}
 	} else {
 		form.Set("mode", "payment")
 		form.Set("payment_intent_data[metadata][subscription_id]", ref)
@@ -99,23 +84,14 @@ func (s Stripe) CheckoutURL(ctx context.Context, c Checkout) (string, error) {
 	var out struct {
 		URL string `json:"url"`
 	}
-	return out.URL, s.post(ctx, "/v1/checkout/sessions", form, &out)
+	return out.URL, s.post(ctx, "/v1/checkout/sessions", form, &out, "")
 }
 
-type Mandate struct {
-	CustomerID string
-	IBAN       string
-	Holder     string
-	Email      string
-	IP         string
-	UserAgent  string
-}
-
-// AttachSEPA registers an IBAN typed in at the front desk as the member's default payment
-// method, with a mandate the member signed on paper...
-func (s Stripe) AttachSEPA(ctx context.Context, m Mandate) (string, error) {
+// SaveMandate registers an IBAN typed in at the front desk as the member's default payment
+// method, with the mandate the member signed on paper...
+func (s Stripe) SaveMandate(ctx context.Context, m Mandate) (string, error) {
 	form := url.Values{
-		"customer":                              {m.CustomerID},
+		"customer":                              {m.CustomerRef},
 		"confirm":                               {"true"},
 		"usage":                                 {"off_session"},
 		"payment_method_types[]":                {"sepa_debit"},
@@ -128,41 +104,144 @@ func (s Stripe) AttachSEPA(ctx context.Context, m Mandate) (string, error) {
 	var out struct {
 		PaymentMethod string `json:"payment_method"`
 	}
-	if err := s.post(ctx, "/v1/setup_intents", form, &out); err != nil {
+	if err := s.post(ctx, "/v1/setup_intents", form, &out, ""); err != nil {
 		return "", err
 	}
-	err := s.post(ctx, "/v1/customers/"+m.CustomerID, url.Values{"invoice_settings[default_payment_method]": {out.PaymentMethod}}, nil)
+	err := s.post(ctx, "/v1/customers/"+m.CustomerRef, url.Values{"invoice_settings[default_payment_method]": {out.PaymentMethod}}, nil, "")
 	return out.PaymentMethod, err
 }
 
-// StartSubscription bills a membership every month on the member's saved payment method...
-func (s Stripe) StartSubscription(ctx context.Context, customerID, label string, amountCents int64, subscriptionID int64) (string, error) {
-	var product struct {
-		ID string `json:"id"`
-	}
-	if err := s.post(ctx, "/v1/products", url.Values{"name": {label}}, &product); err != nil {
-		return "", err
-	}
+// Charge debits the saved SEPA mandate; the same payment is never debited twice, even when the
+// call is retried...
+func (s Stripe) Charge(ctx context.Context, c Charge) (string, error) {
+	ref := strconv.FormatInt(c.PaymentID, 10)
 	form := url.Values{
-		"customer":                                  {customerID},
-		"items[0][price_data][currency]":            {s.currency()},
-		"items[0][price_data][product]":             {product.ID},
-		"items[0][price_data][unit_amount]":         {strconv.FormatInt(amountCents, 10)},
-		"items[0][price_data][recurring][interval]": {"month"},
-		"metadata[subscription_id]":                 {strconv.FormatInt(subscriptionID, 10)},
+		"amount":                 {strconv.FormatInt(c.AmountCents, 10)},
+		"currency":               {s.currency()},
+		"customer":               {c.CustomerRef},
+		"payment_method":         {c.MandateRef},
+		"payment_method_types[]": {"sepa_debit"},
+		"confirm":                {"true"},
+		"off_session":            {"true"},
+		"description":            {c.Label},
+		"metadata[payment_id]":   {ref},
 	}
 	var out struct {
 		ID string `json:"id"`
 	}
-	return out.ID, s.post(ctx, "/v1/subscriptions", form, &out)
+	return out.ID, s.post(ctx, "/v1/payment_intents", form, &out, "payment-"+ref)
 }
 
-func (s Stripe) CancelSubscription(ctx context.Context, id string) error {
-	return s.call(ctx, "DELETE", "/v1/subscriptions/"+id, nil, nil)
+// CancelSubscriptionAt stops a subscription at at, the end of the member's last day, so the months
+// due until then are still collected; a moment already past stops it at once...
+func (s Stripe) CancelSubscriptionAt(ctx context.Context, id string, at, now time.Time) error {
+	if !at.After(now) {
+		return s.call(ctx, "DELETE", "/v1/subscriptions/"+id, nil, nil, "")
+	}
+	return s.post(ctx, "/v1/subscriptions/"+id, url.Values{
+		"cancel_at":          {strconv.FormatInt(at.Unix(), 10)},
+		"proration_behavior": {"none"},
+	}, nil, "")
 }
 
-// VerifyWebhook checks the Stripe-Signature header against the endpoint's secret...
-func (s Stripe) VerifyWebhook(payload []byte, header string, now time.Time) error {
+// PauseSubscription voids the invoices until resumesAt, when Stripe charges again on its own...
+func (s Stripe) PauseSubscription(ctx context.Context, id string, resumesAt time.Time) error {
+	return s.post(ctx, "/v1/subscriptions/"+id, url.Values{
+		"pause_collection[behavior]":   {"void"},
+		"pause_collection[resumes_at]": {strconv.FormatInt(resumesAt.Unix(), 10)},
+	}, nil, "")
+}
+
+func (s Stripe) ResumeSubscription(ctx context.Context, id string) error {
+	return s.post(ctx, "/v1/subscriptions/"+id, url.Values{"pause_collection": {""}}, nil, "")
+}
+
+type stripeEvent struct {
+	ID   string `json:"id"`
+	Type string `json:"type"`
+	Data struct {
+		Object stripeObject `json:"object"`
+	} `json:"data"`
+}
+
+type stripeObject struct {
+	ID                  string            `json:"id"`
+	Subscription        string            `json:"subscription"`
+	AmountPaid          int64             `json:"amount_paid"`
+	AmountDue           int64             `json:"amount_due"`
+	AmountTotal         int64             `json:"amount_total"`
+	Amount              int64             `json:"amount"`
+	Metadata            map[string]string `json:"metadata"`
+	SubscriptionDetails struct {
+		Metadata map[string]string `json:"metadata"`
+	} `json:"subscription_details"`
+	Parent struct {
+		SubscriptionDetails struct {
+			Metadata map[string]string `json:"metadata"`
+		} `json:"subscription_details"`
+	} `json:"parent"`
+	LastFinalizationError *struct {
+		Message string `json:"message"`
+	} `json:"last_finalization_error"`
+	LastPaymentError *struct {
+		Message string `json:"message"`
+	} `json:"last_payment_error"`
+}
+
+func (o stripeObject) metadata(key string) int64 {
+	for _, m := range []map[string]string{o.Metadata, o.SubscriptionDetails.Metadata, o.Parent.SubscriptionDetails.Metadata} {
+		if id, err := strconv.ParseInt(m[key], 10, 64); err == nil {
+			return id
+		}
+	}
+	return 0
+}
+
+func (s Stripe) ParseWebhook(payload []byte, header http.Header, now time.Time) (Event, error) {
+	if err := s.verify(payload, header.Get("Stripe-Signature"), now); err != nil {
+		return Event{}, err
+	}
+	var raw stripeEvent
+	if err := json.Unmarshal(payload, &raw); err != nil {
+		return Event{}, fmt.Errorf("notification Stripe illisible : %w", err)
+	}
+	obj := raw.Data.Object
+	event := Event{ID: raw.ID, Type: raw.Type, Kind: Ignored, Reference: obj.ID,
+		SubscriptionID: obj.metadata("subscription_id"), PaymentID: obj.metadata("payment_id")}
+
+	switch raw.Type {
+	case "checkout.session.completed":
+		event.Kind, event.SubscriptionRef, event.AmountCents = CheckoutCompleted, obj.Subscription, obj.AmountTotal
+		// A checkout that started a subscription is paid through its first invoice...
+		if obj.Subscription != "" {
+			event.Reference, event.AmountCents = "", 0
+		}
+	case "invoice.paid":
+		event.Kind, event.AmountCents = InvoicePaid, obj.AmountPaid
+	case "invoice.payment_failed":
+		event.Kind, event.AmountCents, event.FailureReason = InvoiceFailed, obj.AmountDue, "Paiement refusé"
+		if obj.LastFinalizationError != nil {
+			event.FailureReason = obj.LastFinalizationError.Message
+		}
+	case "customer.subscription.deleted":
+		event.Kind = SubscriptionEnded
+	// Only the debits asked with Charge carry a payment_id: those of Checkout are followed above...
+	case "payment_intent.succeeded":
+		if event.PaymentID != 0 {
+			event.Kind, event.AmountCents = ChargeSucceeded, obj.Amount
+		}
+	case "payment_intent.payment_failed":
+		if event.PaymentID != 0 {
+			event.Kind, event.AmountCents, event.FailureReason = ChargeFailed, obj.Amount, "Prélèvement refusé"
+			if obj.LastPaymentError != nil {
+				event.FailureReason = obj.LastPaymentError.Message
+			}
+		}
+	}
+	return event, nil
+}
+
+func (s Stripe) verify(payload []byte, header string, now time.Time) error {
 	if s.WebhookSecret == "" {
 		return errors.New("STRIPE_WEBHOOK_SECRET manquant")
 	}
@@ -202,15 +281,18 @@ func (s Stripe) currency() string {
 	return strings.ToLower(s.Currency)
 }
 
-func (s Stripe) post(ctx context.Context, path string, form url.Values, out any) error {
-	return s.call(ctx, "POST", path, form, out)
+func (s Stripe) post(ctx context.Context, path string, form url.Values, out any, idempotencyKey string) error {
+	return s.call(ctx, "POST", path, form, out, idempotencyKey)
 }
 
-func (s Stripe) call(ctx context.Context, method, path string, form url.Values, out any) error {
+func (s Stripe) call(ctx context.Context, method, path string, form url.Values, out any, idempotencyKey string) error {
 	if !s.Enabled() {
 		return ErrDisabled
 	}
 	req := httpclient.Token(s.Key).AcceptJSON().Timeout(20 * time.Second)
+	if idempotencyKey != "" {
+		req = req.Header("Idempotency-Key", idempotencyKey)
+	}
 	if form != nil {
 		req = req.Form(form)
 	}
@@ -233,7 +315,7 @@ func (s Stripe) call(ctx context.Context, method, path string, form url.Values, 
 			} `json:"error"`
 		}
 		_ = json.Unmarshal([]byte(res.Text()), &failure)
-		return fmt.Errorf("stripe (%d) : %s", res.Status, cmpOr(failure.Error.Message, res.Text()))
+		return fmt.Errorf("stripe (%d) : %s", res.Status, cmp(failure.Error.Message, res.Text()))
 	}
 	if out == nil {
 		return nil
@@ -241,7 +323,7 @@ func (s Stripe) call(ctx context.Context, method, path string, form url.Values, 
 	return json.Unmarshal([]byte(res.Text()), out)
 }
 
-func cmpOr(a, b string) string {
+func cmp(a, b string) string {
 	if a != "" {
 		return a
 	}

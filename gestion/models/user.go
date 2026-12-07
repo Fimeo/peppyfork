@@ -42,7 +42,9 @@ type User struct {
 	BIC                     string                   `json:"bic" db:"bic,default"`
 	IBANHolder              string                   `json:"iban_holder" db:"iban_holder,default"`
 	SepaMandateAt           *time.Time               `json:"sepa_mandate_at"`
-	StripeCustomerID        string                   `json:"stripe_customer_id" db:",default"`
+	PaymentProvider         string                   `json:"payment_provider" db:",default"`
+	PaymentCustomerRef      string                   `json:"payment_customer_ref" db:",default"`
+	PaymentMandateRef       string                   `json:"-" db:",default"`
 	MedicalCertificateUntil *date.Date               `json:"medical_certificate_until"`
 	Notes                   string                   `json:"notes" db:",default"`
 	Source                  string                   `json:"source" db:",default"`
@@ -55,7 +57,7 @@ type User struct {
 	Subscriptions []Subscription `json:"subscriptions,omitzero" model:"has_many"`
 }
 
-// CurrentUser is nil outside a signed-in request: in jobs, scheduled tasks and the Stripe webhook...
+// CurrentUser is nil outside a signed-in request: in jobs, scheduled tasks and the payment webhooks...
 func CurrentUser(ctx context.Context) *User {
 	if auth.ID(ctx) == "" {
 		return nil

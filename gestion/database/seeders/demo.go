@@ -224,7 +224,7 @@ func demo(ctx context.Context) error {
 		}
 		startDay := date.Of(m.CreatedAt)
 		sub := models.Subscription{UserID: m.ID, OfferID: offer.ID, Status: models.Active, StartDate: startDay, PriceCents: offer.PriceCents,
-			PaymentMethod: []string{"sepa", "sepa", "sepa", "stripe", "card", "transfer"}[rng.IntN(6)], SessionsLeft: offer.SessionsCount}
+			PaymentMethod: []string{"sepa", "sepa", "sepa", "online", "card", "transfer"}[rng.IntN(6)], SessionsLeft: offer.SessionsCount}
 		if offer.CommitmentMonths > 0 {
 			sub.CommitmentUntil = new(startDay.AddMonths(int(offer.CommitmentMonths)).AddDays(-1))
 		}

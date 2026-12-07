@@ -27,7 +27,7 @@ func (f *NewForm) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.OfferID, rule.Required, rule.Exists("offers", "id")),
 		rule.Field(&f.StartDate, rule.Required),
-		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "stripe", "card", "cash", "transfer", "check", "free")),
+		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "online", "card", "cash", "transfer", "check", "free")),
 		rule.Field(&f.PriceCents, rule.Min(0)),
 		rule.Field(&f.Notes, rule.Max(2000)),
 	)
@@ -48,7 +48,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	sub, err := actions.Subscribe(r, member, actions.NewSubscription{Offer: offer, StartDate: form.StartDate,
 		PaymentMethod: form.PaymentMethod, PriceCents: form.PriceCents, PaidNow: form.PaidNow, Notes: form.Notes})
-	if err == nil && form.PaymentMethod == "stripe" && form.SendLink {
+	if err == nil && form.PaymentMethod == models.PayOnline && form.SendLink {
 		_, err = actions.CheckoutLink(r, sub, true)
 		return support.Outcome(r, err, "Formule ajoutée, lien de paiement envoyé")
 	}
@@ -68,7 +68,7 @@ func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.PriceCents, rule.Required, rule.Min(0)),
 		rule.Field(&f.SessionsLeft, rule.Min(0)),
-		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "stripe", "card", "cash", "transfer", "check", "free")),
+		rule.Field(&f.PaymentMethod, rule.Required, rule.In("sepa", "online", "card", "cash", "transfer", "check", "free")),
 		rule.Field(&f.Notes, rule.Max(2000)),
 	)
 }
