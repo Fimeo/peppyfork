@@ -45,6 +45,9 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	for i := range classes {
+		classes[i].Coach = classes[i].Coach.Card()
+	}
 	mine, err := model.Query[models.Booking]().WhereEq("user_id", me.ID).
 		WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).
 		WhereIn("class_id", classIDs(classes)).Get(r)
@@ -76,6 +79,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	class.Coach = class.Coach.Card()
 	box, err := models.Box(r)
 	if err != nil {
 		return web.Fail(err)

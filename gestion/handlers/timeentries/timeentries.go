@@ -22,7 +22,7 @@ type Form struct {
 
 func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
-		rule.Field(&f.CoachID, rule.Required, rule.Exists("users", "id")),
+		rule.Field(&f.CoachID, rule.Required, model.Exists[models.User]().WhereGroup(models.ActiveStaff).Message("Choisis un membre de l'équipe.")),
 		rule.Field(&f.Date, rule.Required),
 		rule.Field(&f.Minutes, rule.Required, rule.Between(5, 960)),
 		rule.Field(&f.Kind, rule.Required, rule.In("admin", "cleaning", "event", "training", "personal", "other")),

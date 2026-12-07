@@ -11,6 +11,14 @@ import (
 	"app/models"
 )
 
+// Profile is what members see of their own account: what they gave the desk, not the team's notes.
+type Profile struct {
+	FirstName string `json:"first_name"`
+	LastName  string `json:"last_name"`
+	Email     string `json:"email"`
+	Phone     string `json:"phone"`
+}
+
 func Show(r *web.Request) *web.Response {
 	me := models.CurrentUser(r)
 	subscriptions, err := model.Query[models.Subscription]().With("offer").WhereEq("user_id", me.ID).
@@ -18,6 +26,9 @@ func Show(r *web.Request) *web.Response {
 		OrderByRaw("start_date desc").Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+	for i := range subscriptions {
+		subscriptions[i].Notes = ""
 	}
 	upcoming, err := model.Query[models.Booking]().With("class.class_type").WhereEq("user_id", me.ID).
 		WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).
@@ -31,6 +42,6 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("MySpace/Account", inertia.Props{
-		"me": me, "subscriptions": subscriptions, "upcoming": upcoming, "membership": membership,
+		"me": Profile{FirstName: me.FirstName, LastName: me.LastName, Email: me.Email, Phone: me.Phone}, "subscriptions": subscriptions, "upcoming": upcoming, "membership": membership,
 	})
 }

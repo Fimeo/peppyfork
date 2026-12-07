@@ -7,7 +7,7 @@ import type { Booking, Membership, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, statusTone } from '@/lib/ui';
 
 interface Props {
-    me: User;
+    me: Pick<User, 'first_name' | 'last_name' | 'email' | 'phone'>;
     subscriptions: Subscription[];
     upcoming: Booking[];
     membership: Membership;

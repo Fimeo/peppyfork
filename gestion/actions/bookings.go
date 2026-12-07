@@ -454,6 +454,10 @@ func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership
 	if err != nil {
 		return Membership{}, err
 	}
+	// The member sees this subscription: the desk's notes on it stay with the team.
+	if sub != nil {
+		sub.Notes = ""
+	}
 	// Drop-ins and trials have no subscription: they see the session, not who comes...
 	m := Membership{Subscription: sub, ShowWorkout: true}
 	upcoming, err := model.Query[models.Booking]().

@@ -22,6 +22,8 @@ var User = factory.New(func(fake *factory.Faker) models.User {
 
 var Manager = User.State(func(_ *factory.Faker, u *models.User) { u.Role = models.Owner })
 
+var Admin = User.State(func(_ *factory.Faker, u *models.User) { u.Role = models.Admin })
+
 var Coach = User.State(func(_ *factory.Faker, u *models.User) {
 	u.Role = models.Coach
 	u.HourlyRateCents = 2500
