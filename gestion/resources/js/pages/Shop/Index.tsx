@@ -378,7 +378,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
     });
     const money = (key: 'price_cents' | 'cost_cents', label: string) => (
         <Field label={label} error={form.errors[key]}>
-            <input type="number" step="0.01" min={0} className="field" value={form.data[key] / 100} onChange={(e) => form.setData(key, Math.round(Number(e.target.value) * 100))} />
+            <input type="number" step="0.01" min={0} max={10000} className="field" value={form.data[key] / 100} onChange={(e) => form.setData(key, Math.round(Number(e.target.value) * 100))} />
         </Field>
     );
     return (

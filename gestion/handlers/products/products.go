@@ -15,6 +15,9 @@ import (
 	"app/models"
 )
 
+// maxPriceCents caps a product at 10 000 €: past it, the amount is a typo, not a price...
+const maxPriceCents = 1_000_000
+
 type Form struct {
 	Name              string `json:"name"`
 	Category          string `json:"category"`
@@ -32,9 +35,9 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.Name, rule.Required, rule.Max(120)),
 		rule.Field(&f.Category, rule.Max(60)),
 		rule.Field(&f.SKU, rule.Max(40)),
-		rule.Field(&f.PriceCents, rule.Required, rule.Min(0)),
-		rule.Field(&f.CostCents, rule.Min(0)),
-		rule.Field(&f.Stock, rule.Min(0)),
+		rule.Field(&f.PriceCents, rule.Required, rule.Between(0, maxPriceCents)),
+		rule.Field(&f.CostCents, rule.Between(0, maxPriceCents)),
+		rule.Field(&f.Stock, rule.Between(0, 100000)),
 		rule.Field(&f.LowStockThreshold, rule.Min(0)),
 	)
 }

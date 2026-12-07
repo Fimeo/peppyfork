@@ -239,3 +239,17 @@ func TestACoachSellsButLeavesCancellationsAndTheCatalogueToManagers(t *testing.T
 	client.AssertDatabaseHas("sales", db.Values{"id": sale.ID, "status": "paid"})
 	client.AssertDatabaseHas("products", db.Values{"id": product.ID, "stock": 9})
 }
+
+func TestAProductPriceIsCappedAtTenThousandEuros(t *testing.T) {
+	client, _ := newBox(t)
+	product := func(price, cost int64) map[string]any {
+		return map[string]any{"name": "Kettlebell", "price_cents": price, "cost_cents": cost, "track_stock": false}
+	}
+
+	client.PostJSON("/produits", product(1_000_001, 0)).AssertInvalid("price_cents")
+	client.PostJSON("/produits", product(4500, 1_000_001)).AssertInvalid("cost_cents")
+	client.AssertDatabaseCount("products", 0)
+
+	client.PostJSON("/produits", product(1_000_000, 4000))
+	client.AssertDatabaseHas("products", db.Values{"name": "Kettlebell", "price_cents": 1_000_000})
+}
