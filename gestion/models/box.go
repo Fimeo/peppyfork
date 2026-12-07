@@ -15,6 +15,7 @@ type Notifications struct {
 	BookingCancelled    bool `json:"booking_cancelled"`
 	WaitlistPromoted    bool `json:"waitlist_promoted"`
 	ClassCancelled      bool `json:"class_cancelled"`
+	ClassMoved          bool `json:"class_moved"`
 	SubscriptionExpiry  bool `json:"subscription_expiry"`
 	PaymentFailed       bool `json:"payment_failed"`
 	NewFeedPost         bool `json:"new_feed_post"`

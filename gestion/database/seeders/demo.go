@@ -60,7 +60,7 @@ func demo(ctx context.Context) error {
 		"phone": "04 78 00 00 00", "email": "contact@lesdocks-crossfit.example", "website": "https://lesdocks-crossfit.example",
 		"instagram": "@lesdocks.crossfit", "planning_visible_days": 14,
 		"notifications": db.NewJSON(models.Notifications{BookingConfirmation: true, BookingCancelled: true, WaitlistPromoted: true,
-			ClassCancelled: true, SubscriptionExpiry: true, PaymentFailed: true, NewFeedPost: true, Welcome: true, LowStockAlert: true}),
+			ClassCancelled: true, ClassMoved: true, SubscriptionExpiry: true, PaymentFailed: true, NewFeedPost: true, Welcome: true, LowStockAlert: true}),
 	}); err != nil {
 		return err
 	}

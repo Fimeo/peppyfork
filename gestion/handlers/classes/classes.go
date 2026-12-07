@@ -2,6 +2,7 @@ package classes
 
 import (
 	"context"
+	"fmt"
 	"strconv"
 	"time"
 
@@ -28,6 +29,8 @@ type Form struct {
 	AssistantID *int64    `json:"assistant_id"`
 	Title       string    `json:"title"`
 	Notes       string    `json:"notes"`
+	// NotifyMembers emails the people booked when the class moves; left out, they are told...
+	NotifyMembers *bool `json:"notify_members"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -126,6 +129,7 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	grew := form.Capacity > class.Capacity
+	movedFrom, told := class.StartsAt, 0
 	// A class of the weekly template changed on what the slot sets no longer follows the slot...
 	customized := class.Customized || class.TemplateID != nil && (form.ClassTypeID != class.ClassTypeID ||
 		!sameID(form.CoachID, class.CoachID) || !start.Equal(class.StartsAt) || !end.Equal(class.EndsAt) ||
@@ -139,11 +143,21 @@ func Update(r *web.Request) *web.Response {
 			return err
 		}
 		if grew {
-			return actions.PromoteWaitlist(ctx, class)
+			if err := actions.PromoteWaitlist(ctx, class); err != nil {
+				return err
+			}
 		}
-		return nil
+		if form.NotifyMembers != nil && !*form.NotifyMembers {
+			return nil
+		}
+		told, err = actions.NotifyClassMoved(ctx, class.ID, movedFrom)
+		return err
 	})
-	return support.Outcome(r, err, "Cours mis à jour")
+	message := "Cours mis à jour"
+	if told > 0 {
+		message += fmt.Sprintf(" : %d personne(s) prévenue(s) du nouvel horaire", told)
+	}
+	return support.Outcome(r, err, message)
 }
 
 func mustID(r *web.Request) int64 {

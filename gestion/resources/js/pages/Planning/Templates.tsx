@@ -125,7 +125,9 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
         coach_id: template?.coach_id ?? null,
         active: template?.active ?? true,
         apply_to_upcoming: true,
+        notify_members: true,
     });
+    const moves = !!template && (form.data.weekday !== template.weekday || form.data.start_time !== template.start_time);
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         const opts = { preserveScroll: true, onSuccess: onDone };
@@ -185,6 +187,12 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
                     </span>
                 </span>
             </label>
+            {moves && form.data.apply_to_upcoming && form.data.active && (
+                <label className="col-span-2 flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-[#d8ff3e]" />
+                    Prévenir par e-mail les inscrits des séances déplacées
+                </label>
+            )}
             <div className="col-span-2 flex justify-between gap-2">
                 {template ? (
                     <button type="button" className="btn btn-danger" onClick={() =>

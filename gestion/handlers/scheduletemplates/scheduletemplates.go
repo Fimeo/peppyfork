@@ -49,6 +49,8 @@ type Form struct {
 	// ApplyToUpcoming also changes the classes already generated from the slot, except those
 	// changed by hand...
 	ApplyToUpcoming bool `json:"apply_to_upcoming"`
+	// NotifyMembers emails the people booked on the classes that move; left out, they are told...
+	NotifyMembers *bool `json:"notify_members"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -103,7 +105,7 @@ func Update(r *web.Request) *web.Response {
 	if !form.ApplyToUpcoming {
 		return support.Done(r, "Créneau modifié : il s'appliquera aux prochaines séances générées")
 	}
-	changes, err := actions.ApplySlotToUpcomingClasses(r, t)
+	changes, err := actions.ApplySlotToUpcomingClasses(r, t, form.NotifyMembers == nil || *form.NotifyMembers)
 	return support.Outcome(r, err, "Créneau modifié : "+changes.String())
 }
 
@@ -124,7 +126,7 @@ func Destroy(r *web.Request) *web.Response {
 	err = db.Transaction(r, func(ctx context.Context) error {
 		if removal.ApplyToUpcoming {
 			t.Active = false
-			changes, err := actions.ApplySlotToUpcomingClasses(ctx, t)
+			changes, err := actions.ApplySlotToUpcomingClasses(ctx, t, false)
 			if err != nil {
 				return err
 			}

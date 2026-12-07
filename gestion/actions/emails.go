@@ -51,6 +51,10 @@ var DefaultTemplates = []DefaultTemplate{
 		Subject:     "Cours annulé : {{cours}} {{date}}",
 		Body:        "Bonjour {{prenom}},\n\nLe cours {{cours}} du {{date}} à {{heure}} est annulé. {{raison}}\n\nTa séance t'a été recréditée. Désolé pour ce changement !",
 		Placeholder: []string{"prenom", "cours", "date", "heure", "raison", "box"}},
+	{Key: "class_moved", Label: "Cours déplacé par la box", Setting: "class_moved",
+		Subject:     "Cours déplacé : {{cours}} {{date}} à {{heure}}",
+		Body:        "Bonjour {{prenom}},\n\nLe cours {{cours}} prévu le {{ancienne_date}} à {{ancienne_heure}} est déplacé au {{date}} à {{heure}}.\n\nTa place est conservée. Si ce nouvel horaire ne te convient pas, tu peux annuler depuis ton espace.",
+		Placeholder: []string{"prenom", "cours", "ancienne_date", "ancienne_heure", "date", "heure", "box"}},
 	{Key: "subscription_expiring", Label: "Abonnement bientôt terminé", Setting: "subscription_expiry",
 		Subject:     "Ton abonnement {{formule}} se termine bientôt",
 		Body:        "Bonjour {{prenom}},\n\nTon abonnement {{formule}} se termine le {{fin}}. Passe nous voir à l'accueil ou réponds à cet e-mail pour le renouveler.",
@@ -211,6 +215,8 @@ func notificationOn(box models.BoxSettings, key string) bool {
 		return n.WaitlistPromoted
 	case "class_cancelled":
 		return n.ClassCancelled
+	case "class_moved":
+		return n.ClassMoved
 	case "subscription_expiry":
 		return n.SubscriptionExpiry
 	case "payment_failed":

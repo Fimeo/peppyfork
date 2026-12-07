@@ -10,6 +10,7 @@ const notificationLabels: [string, string][] = [
     ['booking_cancelled', 'Annulation de réservation'],
     ['waitlist_promoted', "Place libérée (liste d'attente)"],
     ['class_cancelled', 'Cours annulé par la box'],
+    ['class_moved', 'Cours déplacé par la box'],
     ['subscription_expiry', "Fin d'abonnement proche"],
     ['payment_failed', 'Paiement refusé'],
     ['new_feed_post', 'Nouvelle publication du feed (si demandé)'],

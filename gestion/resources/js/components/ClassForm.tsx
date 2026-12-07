@@ -25,7 +25,9 @@ export default function ClassForm({ session, types, coaches, day, onDone }: { se
         assistant_id: session?.assistant_id ?? null,
         title: session?.title ?? '',
         notes: session?.notes ?? '',
+        notify_members: true,
     });
+    const moved = !!start && (form.data.date !== start.date || form.data.start_time !== start.time);
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
         if (session) form.put(`/cours/${session.id}`, { preserveScroll: true, onSuccess: onDone });
@@ -84,6 +86,12 @@ export default function ClassForm({ session, types, coaches, day, onDone }: { se
             <Field label="Notes internes" error={form.errors.notes} className="col-span-2">
                 <textarea className="field" rows={2} value={form.data.notes} onChange={(e) => form.setData('notes', e.target.value)} />
             </Field>
+            {moved && (
+                <label className="col-span-2 flex items-center gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
+                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-[#d8ff3e]" />
+                    Prévenir les inscrits et la liste d'attente du nouvel horaire par e-mail
+                </label>
+            )}
             <div className="col-span-2 flex justify-end gap-2">
                 <button type="button" className="btn" onClick={onDone}>
                     Annuler

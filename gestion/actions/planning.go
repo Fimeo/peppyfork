@@ -180,6 +180,7 @@ type SlotChanges struct {
 	Removed    int
 	Customized int
 	Kept       int
+	Notified   int
 }
 
 func (c SlotChanges) String() string {
@@ -196,6 +197,9 @@ func (c SlotChanges) String() string {
 	if c.Customized > 0 {
 		parts = append(parts, fmt.Sprintf("%d séance(s) modifiée(s) à la main laissée(s) telle(s) quelle(s)", c.Customized))
 	}
+	if c.Notified > 0 {
+		parts = append(parts, fmt.Sprintf("%d personne(s) prévenue(s) du nouvel horaire", c.Notified))
+	}
 	if len(parts) == 0 {
 		return "aucune séance à venir"
 	}
@@ -204,8 +208,9 @@ func (c SlotChanges) String() string {
 
 // ApplySlotToUpcomingClasses brings the upcoming classes generated from a weekly slot in line with
 // it: same weekday, time, type, coach and capacity. Classes changed by hand are left alone. When the
-// slot is switched off, its upcoming classes without anyone booked are removed...
-func ApplySlotToUpcomingClasses(ctx context.Context, slot models.ScheduleTemplate) (SlotChanges, error) {
+// slot is switched off, its upcoming classes without anyone booked are removed. With notify, the
+// people booked on a class that moves are told...
+func ApplySlotToUpcomingClasses(ctx context.Context, slot models.ScheduleTemplate, notify bool) (SlotChanges, error) {
 	var changes SlotChanges
 	box, err := models.Box(ctx)
 	if err != nil {
@@ -253,7 +258,7 @@ func ApplySlotToUpcomingClasses(ctx context.Context, slot models.ScheduleTemplat
 				changes.Kept++
 				continue
 			}
-			grew := slot.Capacity > class.Capacity
+			grew, from := slot.Capacity > class.Capacity, class.StartsAt
 			if err := model.Update(ctx, &class, db.Values{
 				"class_type_id": slot.ClassTypeID, "coach_id": slot.CoachID, "template_day": day,
 				"starts_at": startsAt, "ends_at": startsAt.Add(time.Duration(slot.DurationMin) * time.Minute),
@@ -265,6 +270,13 @@ func ApplySlotToUpcomingClasses(ctx context.Context, slot models.ScheduleTemplat
 				if err := PromoteWaitlist(ctx, class); err != nil {
 					return err
 				}
+			}
+			if notify {
+				told, err := NotifyClassMoved(ctx, class.ID, from)
+				if err != nil {
+					return err
+				}
+				changes.Notified += told
 			}
 			changes.Updated++
 		}
@@ -289,4 +301,45 @@ func isoWeekday(d date.Date) int {
 		return w
 	}
 	return 7
+}
+
+// NotifyClassMoved tells everyone booked or waiting for a class that it now starts at another time,
+// and returns how many people were told...
+func NotifyClassMoved(ctx context.Context, classID int64, from time.Time) (int, error) {
+	class, err := model.Query[models.Class]().With("class_type").Find(ctx, classID)
+	if err != nil {
+		return 0, err
+	}
+	if class.StartsAt.Equal(from) || class.IsCancelled() || !class.StartsAt.After(date.Now(ctx)) {
+		return 0, nil
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return 0, err
+	}
+	bookings, err := model.Query[models.Booking]().With("user").WhereEq("class_id", class.ID).
+		WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).Get(ctx)
+	if err != nil {
+		return 0, err
+	}
+	vars := classVars(ctx, class, box)
+	previous := from.In(box.Location())
+	vars["ancienne_date"] = FrenchDate(previous)
+	vars["ancienne_heure"] = previous.Format("15h04")
+	told := 0
+	for _, b := range bookings {
+		switch {
+		case b.User != nil:
+			err = Notify(ctx, "class_moved", *b.User, vars)
+		case b.GuestEmail != "":
+			err = NotifyAddress(ctx, "class_moved", nil, b.GuestEmail, firstWord(b.GuestName), vars)
+		default:
+			continue
+		}
+		if err != nil {
+			return told, err
+		}
+		told++
+	}
+	return told, nil
 }
