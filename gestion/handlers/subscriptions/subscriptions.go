@@ -82,7 +82,19 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	// The provider charges the price it was given until told to stop: changing it here would only change the page...
+	billed := sub.ProviderSubRef != "" && sub.Status != models.Ended && sub.Status != models.Expired
+	if billed && (form.PriceCents != sub.PriceCents || form.PaymentMethod != sub.PaymentMethod || !sameDay(form.EndDate, sub.EndDate)) {
+		return support.Refuse(r, "Cet abonnement est prélevé chaque mois par le prestataire de paiement : son prix, son paiement et sa fin ne changent pas ici. Résilie-le, puis ajoute la formule voulue.")
+	}
 	return support.Outcome(r, model.Update(r, &sub, db.Values{"price_cents": form.PriceCents, "end_date": form.EndDate,
 		"commitment_until": form.CommitmentUntil, "sessions_left": form.SessionsLeft, "payment_method": form.PaymentMethod,
 		"notes": form.Notes}), "Abonnement modifié")
+}
+
+func sameDay(a, b *date.Date) bool {
+	if a == nil || b == nil {
+		return a == b
+	}
+	return *a == *b
 }

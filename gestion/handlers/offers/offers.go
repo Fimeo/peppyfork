@@ -88,6 +88,16 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	// The kind decides who bills the month and how the accounts read past payments...
+	if form.Kind != o.Kind {
+		held, err := model.Query[models.Subscription]().WhereEq("offer_id", o.ID).Exists(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		if held {
+			return support.Refuse(r, "Des adhérents ont eu cette formule : son type ne peut plus changer. Crée une nouvelle formule.")
+		}
+	}
 	return support.Outcome(r, model.Update(r, &o, form.Values()), "Formule corrigée pour tous : ses abonnés gardent leur tarif mais suivent ses nouvelles règles")
 }
 
