@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0c">
+  <title>Espace adhérent</title>
+  <link rel="icon" href="data:,">
+  <script>
+    // Thème et nom de la box mis en cache par app.js : appliqués avant le premier affichage (pas de flash).
+    try {
+      var vars = JSON.parse(localStorage.getItem('box.themeVars') || 'null');
+      for (var k in vars || {}) document.documentElement.style.setProperty(k, vars[k]);
+      var brand = JSON.parse(localStorage.getItem('box.brand') || 'null');
+      if (brand && brand.name) document.title = brand.name;
+      if (brand && brand.icon) document.querySelector('link[rel=icon]').href = brand.icon;
+    } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="app"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="sheet"></dialog>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
