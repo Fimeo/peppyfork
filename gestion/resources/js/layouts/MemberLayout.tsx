@@ -10,6 +10,7 @@ const nav = [
     { href: '/espace/performances', label: 'Perfs', icon: 'trophy', match: ['/espace/performances', '/espace/wods'] },
     { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
     { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'] },
+    { href: '/espace/formules', label: 'Formules', icon: 'tag', match: ['/espace/formules'] },
     { href: '/espace/compte', label: 'Compte', icon: 'user', match: ['/espace/compte'] },
 ];
 

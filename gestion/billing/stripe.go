@@ -50,36 +50,56 @@ func (s Stripe) CreateCustomer(ctx context.Context, c Customer) (string, error) 
 }
 
 func (s Stripe) CheckoutURL(ctx context.Context, c Checkout) (string, error) {
-	ref := strconv.FormatInt(c.SubscriptionID, 10)
 	form := url.Values{
-		"customer":                                      {c.CustomerRef},
-		"success_url":                                   {c.SuccessURL},
-		"cancel_url":                                    {c.CancelURL},
-		"payment_method_types[]":                        {"card", "sepa_debit"},
-		"locale":                                        {"fr"},
-		"metadata[subscription_id]":                     {ref},
-		"line_items[0][quantity]":                       {"1"},
-		"line_items[0][price_data][currency]":           {s.currency()},
-		"line_items[0][price_data][unit_amount]":        {strconv.FormatInt(c.AmountCents, 10)},
+		"customer":                               {c.CustomerRef},
+		"success_url":                            {c.SuccessURL},
+		"cancel_url":                             {c.CancelURL},
+		"payment_method_types[]":                 {"card", "sepa_debit"},
+		"locale":                                 {"fr"},
+		"line_items[0][quantity]":                {"1"},
+		"line_items[0][price_data][currency]":    {s.currency()},
+		"line_items[0][price_data][unit_amount]": {strconv.FormatInt(c.AmountCents, 10)},
 		"line_items[0][price_data][product_data][name]": {c.Label},
 	}
-	if c.Recurring {
-		form.Set("mode", "subscription")
-		form.Set("line_items[0][price_data][recurring][interval]", "month")
-		form.Set("subscription_data[metadata][subscription_id]", ref)
-		if c.BillingAnchor != nil {
-			form.Set("subscription_data[billing_cycle_anchor]", strconv.FormatInt(c.BillingAnchor.Unix(), 10))
-			form.Set("subscription_data[proration_behavior]", "create_prorations")
-		}
-	} else {
+	if c.PaymentID != 0 {
+		// A class bought online is booked once paid: a SEPA debit would only settle days later...
+		form.Set("payment_method_types[]", "card")
 		form.Set("mode", "payment")
-		form.Set("payment_intent_data[metadata][subscription_id]", ref)
+		form.Set("payment_intent_data[metadata][payment_id]", strconv.FormatInt(c.PaymentID, 10))
+	} else {
+		ref := strconv.FormatInt(c.SubscriptionID, 10)
+		form.Set("metadata[subscription_id]", ref)
+		if c.Recurring {
+			form.Set("mode", "subscription")
+			form.Set("line_items[0][price_data][recurring][interval]", "month")
+			form.Set("subscription_data[metadata][subscription_id]", ref)
+			if c.BillingAnchor != nil {
+				form.Set("subscription_data[billing_cycle_anchor]", strconv.FormatInt(c.BillingAnchor.Unix(), 10))
+				form.Set("subscription_data[proration_behavior]", "create_prorations")
+			}
+		} else {
+			form.Set("mode", "payment")
+			form.Set("payment_intent_data[metadata][subscription_id]", ref)
+		}
 	}
 	if c.SetupFeeCents > 0 {
 		form.Set("line_items[1][quantity]", "1")
 		form.Set("line_items[1][price_data][currency]", s.currency())
 		form.Set("line_items[1][price_data][unit_amount]", strconv.FormatInt(c.SetupFeeCents, 10))
 		form.Set("line_items[1][price_data][product_data][name]", "Frais d'inscription")
+	}
+	if c.DiscountCents > 0 {
+		// Stripe takes a discount as a coupon, used once: on the first payment or the first month...
+		var coupon struct {
+			ID string `json:"id"`
+		}
+		if err := s.post(ctx, "/v1/coupons", url.Values{
+			"amount_off": {strconv.FormatInt(c.DiscountCents, 10)}, "currency": {s.currency()},
+			"duration": {"once"}, "max_redemptions": {"1"}, "name": {"Code promo"},
+		}, &coupon, ""); err != nil {
+			return "", err
+		}
+		form.Set("discounts[0][coupon]", coupon.ID)
 	}
 	var out struct {
 		URL string `json:"url"`

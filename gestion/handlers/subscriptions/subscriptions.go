@@ -23,6 +23,7 @@ type NewForm struct {
 	PaidNow              bool   `json:"paid_now"`
 	SendLink             bool   `json:"send_link"`
 	Notes                string `json:"notes"`
+	PromoCode            string `json:"promo_code"`
 }
 
 func (f *NewForm) Rules() validation.Rules {
@@ -33,6 +34,7 @@ func (f *NewForm) Rules() validation.Rules {
 		rule.Field(&f.PriceCents, rule.Min(0)),
 		rule.Field(&f.RegistrationFeeCents, rule.Min(0)),
 		rule.Field(&f.Notes, rule.Max(2000)),
+		rule.Field(&f.PromoCode, rule.Max(40)),
 	)
 }
 
@@ -49,8 +51,17 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	var promo *models.PromoCode
+	if form.PromoCode != "" {
+		found, err := actions.PromoFor(r, form.PromoCode, member, offer)
+		if err != nil {
+			return support.Outcome(r, err, "")
+		}
+		promo = &found
+	}
 	sub, err := actions.Subscribe(r, member, actions.NewSubscription{Offer: offer, StartDate: form.StartDate,
-		PaymentMethod: form.PaymentMethod, PriceCents: form.PriceCents, RegistrationFeeCents: form.RegistrationFeeCents, PaidNow: form.PaidNow, Notes: form.Notes})
+		PaymentMethod: form.PaymentMethod, PriceCents: form.PriceCents, RegistrationFeeCents: form.RegistrationFeeCents,
+		PaidNow: form.PaidNow, Notes: form.Notes, Promo: promo})
 	if err == nil && form.PaymentMethod == models.PayOnline && form.SendLink {
 		_, err = actions.CheckoutLink(r, sub, true)
 		return support.Outcome(r, err, "Formule ajoutée, lien de paiement envoyé")

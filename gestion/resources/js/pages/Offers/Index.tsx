@@ -1,4 +1,4 @@
-import { useForm } from '@inertiajs/react';
+import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
@@ -37,9 +37,14 @@ export default function OffersIndex({
                 title="Formules"
                 subtitle={`Abonnements, cartes et offres d'essai. Prix par défaut hors formule : drop-in ${euros(prices.dropin)}, essai ${euros(prices.trial)} (dans Paramètres).`}
                 actions={
-                    <button className="btn btn-primary" onClick={() => setEditing('new')}>
-                        <Icon name="plus" className="size-4" /> Formule
-                    </button>
+                    <>
+                        <Link href="/formules/codes-promo" className="btn">
+                            <Icon name="euro" className="size-4" /> Codes promo
+                        </Link>
+                        <button className="btn btn-primary" onClick={() => setEditing('new')}>
+                            <Icon name="plus" className="size-4" /> Formule
+                        </button>
+                    </>
                 }
             />
             {sections
@@ -70,7 +75,11 @@ export default function OffersIndex({
                                             </Badge>
                                             <h2 className="h-display mt-2 text-2xl">{o.name}</h2>
                                         </div>
-                                        {!o.active && <Badge>Plus proposée</Badge>}
+                                        {!o.active ? (
+                                            <Badge>Plus proposée</Badge>
+                                        ) : (
+                                            o.sold_online && <Badge tone="info">En ligne</Badge>
+                                        )}
                                     </div>
                                     <div className="h-display mt-3 text-4xl text-volt">
                                         {euros(o.price_cents)}
@@ -132,6 +141,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
         validity_days: offer?.validity_days ?? null,
         commitment_months: offer?.commitment_months ?? 0,
         active: offer?.active ?? true,
+        sold_online: offer?.sold_online ?? false,
         position: offer?.position ?? 10,
     });
     const num = (
@@ -278,6 +288,15 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                     className="accent-volt"
                 />{' '}
                 En vente
+            </label>
+            <label className="col-span-2 flex items-center gap-2 text-sm">
+                <input
+                    type="checkbox"
+                    checked={form.data.sold_online}
+                    onChange={(e) => form.setData('sold_online', e.target.checked)}
+                    className="accent-volt"
+                />{' '}
+                Vendable en ligne : les adhérents l'achètent et la paient depuis leur espace
             </label>
             {offer && holders > 0 && !offer.replaced_by_id && (
                 <fieldset className="col-span-2 space-y-2 rounded-xl border border-line p-3 text-sm">

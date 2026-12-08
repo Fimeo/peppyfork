@@ -156,6 +156,34 @@ func AddGuest(ctx context.Context, class models.Class, member models.User, guest
 	var booking models.Booking
 
 	err := db.Transaction(ctx, func(ctx context.Context) error {
+		var err error
+		booking, err = bookGuest(ctx, class, member, guest, force)
+		if err != nil || guest.PriceCents == 0 {
+			return err
+		}
+		label := "Drop-in"
+		if guest.Kind == "trial" {
+			label = "Séance d'essai"
+		}
+		payment := models.Payment{
+			UserID: &member.ID, BookingID: &booking.ID, Label: label + " · " + member.Name(), AmountCents: guest.PriceCents,
+			Status: "pending", Method: guest.Method,
+		}
+		if guest.Paid {
+			payment.Status = "paid"
+			payment.PaidAt = new(date.Now(ctx))
+		}
+		return model.Create(ctx, &payment)
+	})
+
+	return booking, err
+}
+
+// bookGuest books a drop-in or a trial session, its payment being the caller's business...
+func bookGuest(ctx context.Context, class models.Class, member models.User, guest Guest, force bool) (models.Booking, error) {
+	var booking models.Booking
+
+	err := db.Transaction(ctx, func(ctx context.Context) error {
 		locked, err := lockClass(ctx, class.ID)
 		if err != nil {
 			return err
@@ -189,25 +217,7 @@ func AddGuest(ctx context.Context, class models.Class, member models.User, guest
 			booking.CreatedBy = &creator.ID
 		}
 		booking.User = &member
-		if err := model.Create(ctx, &booking); err != nil {
-			return err
-		}
-		if guest.PriceCents > 0 {
-			label := "Drop-in"
-			if guest.Kind == "trial" {
-				label = "Séance d'essai"
-			}
-			payment := models.Payment{
-				UserID: &member.ID, BookingID: &booking.ID, Label: label + " · " + member.Name(), AmountCents: guest.PriceCents,
-				Status: "pending", Method: guest.Method,
-			}
-			if guest.Paid {
-				payment.Status = "paid"
-				payment.PaidAt = new(date.Now(ctx))
-			}
-			return model.Create(ctx, &payment)
-		}
-		return nil
+		return model.Create(ctx, &booking)
 	})
 
 	return booking, err

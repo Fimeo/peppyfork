@@ -156,18 +156,30 @@ func demo(ctx context.Context) error {
 	offers := []models.Offer{
 		{Name: "Illimité", Kind: models.Membership, PriceCents: 9900, RegistrationFeeCents: 4900, CommitmentMonths: 12, Active: true, Position: 1,
 			Description: "Accès à tous les cours, engagement 12 mois.", ShowWorkout: true, ShowAttendees: true},
-		{Name: "Illimité sans engagement", Kind: models.Membership, PriceCents: 12000, RegistrationFeeCents: 4900, Active: true, Position: 2,
+		{Name: "Illimité sans engagement", Kind: models.Membership, PriceCents: 12000, RegistrationFeeCents: 4900, Active: true, SoldOnline: true, Position: 2,
 			ShowWorkout: true, ShowAttendees: true},
 		{Name: "3 séances / semaine", Kind: models.Membership, PriceCents: 8500, RegistrationFeeCents: 4900, CommitmentMonths: 6, MaxSessions: new(int64(3)), MaxFutureBookings: new(int64(3)), Active: true, Position: 3,
 			ShowWorkout: true, ShowAttendees: true},
-		{Name: "2 séances / semaine", Kind: models.Membership, PriceCents: 6900, RegistrationFeeCents: 4900, CommitmentMonths: 6, MaxSessions: new(int64(2)), MaxFutureBookings: new(int64(2)), Active: true, Position: 4,
+		{Name: "2 séances / semaine", Kind: models.Membership, PriceCents: 6900, RegistrationFeeCents: 4900, CommitmentMonths: 6, MaxSessions: new(int64(2)), MaxFutureBookings: new(int64(2)), Active: true, SoldOnline: true, Position: 4,
 			ShowWorkout: true, ShowAttendees: true},
-		{Name: "Carte 10 séances", Kind: models.Pack, PriceCents: 19000, SessionsCount: new(int64(10)), ValidityDays: new(int64(180)), Active: true, Position: 5,
+		{Name: "Carte 10 séances", Kind: models.Pack, PriceCents: 19000, SessionsCount: new(int64(10)), ValidityDays: new(int64(180)), Active: true, SoldOnline: true, Position: 5,
 			MaxSessions: new(int64(8)), QuotaPeriod: "month", MaxFutureBookings: new(int64(2)), ShowWorkout: true},
 		{Name: "Séance d'essai", Kind: models.Trial, PriceCents: 0, SessionsCount: new(int64(1)), ValidityDays: new(int64(14)), Active: true, Position: 6},
 		{Name: "Drop-in", Kind: models.Dropin, PriceCents: 2000, SessionsCount: new(int64(1)), ValidityDays: new(int64(1)), Active: true, Position: 7},
 	}
 	if err := model.CreateMany(ctx, offers); err != nil {
+		return err
+	}
+	// Promo codes: one for newcomers, one for the 10-session card, one used up and one expired...
+	if err := model.CreateMany(ctx, []models.PromoCode{
+		{Code: "BIENVENUE", Description: "Premier mois à -50 % pour les nouveaux", DiscountKind: models.DiscountPercent, DiscountValue: 50,
+			OncePerMember: true, FirstSubscriptionOnly: true, OfferIDs: db.NewJSON([]int64{}), Active: true},
+		{Code: "CARTE20", Description: "20 € de remise sur la carte 10 séances", DiscountKind: models.DiscountAmount, DiscountValue: 2000,
+			OncePerMember: true, EndsOn: new(today.AddDays(60)), OfferIDs: db.NewJSON([]int64{offers[4].ID}), Active: true},
+		{Code: "PORTESOUVERTES", Description: "Journée portes ouvertes", DiscountKind: models.DiscountPercent, DiscountValue: 30,
+			MaxUses: new(int64(20)), OncePerMember: true, StartsOn: new(today.AddDays(-45)), EndsOn: new(today.AddDays(-30)),
+			OfferIDs: db.NewJSON([]int64{}), Active: true},
+	}); err != nil {
 		return err
 	}
 
