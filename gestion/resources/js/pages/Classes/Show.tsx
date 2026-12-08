@@ -2,11 +2,22 @@ import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import ClassForm from '@/components/ClassForm';
+import { MediaGrid } from '@/components/Media';
+import MediaManager from '@/components/MediaManager';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
 import WorkoutView from '@/components/WorkoutView';
 import AppLayout from '@/layouts/AppLayout';
 import { euros, fullName, longDay, methodLabel, time } from '@/lib/format';
-import type { Booking, ClassSession, ClassType, SharedProps, User, Workout } from '@/lib/types';
+import type {
+    Booking,
+    ClassSession,
+    ClassType,
+    MediaItem,
+    SharedProps,
+    TaggablePerson,
+    User,
+    Workout,
+} from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal } from '@/lib/ui';
 
 interface Props {
@@ -17,6 +28,9 @@ interface Props {
     coaches: User[];
     prices: { dropin: number; trial: number };
     lateCancel: boolean;
+    media: MediaItem[];
+    workoutMedia: MediaItem[];
+    taggable: TaggablePerson[];
 }
 
 const TZ = 'Europe/Paris';
@@ -59,7 +73,18 @@ function personName(b: Booking) {
     return b.user ? fullName(b.user) : b.guest_name;
 }
 
-export default function ClassShow({ session, bookings, workouts, types, coaches, prices, lateCancel }: Props) {
+export default function ClassShow({
+    session,
+    bookings,
+    workouts,
+    types,
+    coaches,
+    prices,
+    lateCancel,
+    media,
+    workoutMedia,
+    taggable,
+}: Props) {
     const { auth } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [editing, setEditing] = useState(false);
@@ -371,10 +396,19 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                     {workouts.length === 0 ? (
                         <p className="text-sm text-muted">Pas de séance programmée pour ce jour.</p>
                     ) : (
-                        workouts.map((w) => <WorkoutView key={w.id} workout={w} />)
+                        workouts.map((w) => (
+                            <div key={w.id} className="space-y-3">
+                                <WorkoutView workout={w} />
+                                <MediaGrid media={workoutMedia.filter((m) => m.workout_id === w.id)} staff />
+                            </div>
+                        ))
                     )}
                 </Card>
             </div>
+
+            <Card title={`Photos du cours (${media.length})`} className="mt-5">
+                <MediaManager owner={{ class_id: session.id }} media={media} people={taggable} />
+            </Card>
 
             <Modal open={editing} onClose={() => setEditing(false)} title="Modifier le cours">
                 <ClassForm session={session} types={types} coaches={coaches} onDone={() => setEditing(false)} />

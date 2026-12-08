@@ -6,6 +6,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/support"
 	"app/models"
 )
@@ -30,5 +31,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Programming/Board", inertia.Props{"day": day, "workouts": workouts})
+	// The board is shown in the box, to the members too: only what they may see...
+	media, err := actions.ListMedia(r, model.Query[models.Media]().WhereEq("media.date", day).
+		WhereEq("media.visibility", models.MediaMembers).
+		WhereRaw("(media.workout_id in (select id from workouts where visibility <> 'draft') or media.class_id in (select id from classes where cancelled_at is null))"),
+		models.CurrentUser(r))
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Programming/Board", inertia.Props{"day": day, "workouts": workouts, "media": media})
 }

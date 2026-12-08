@@ -16,6 +16,7 @@ const notificationLabels: [string, string][] = [
     ['payment_failed', 'Paiement refusé'],
     ['new_feed_post', 'Nouvelle publication du feed (si demandé)'],
     ['low_stock_alert', "Stock bas (à l'équipe)"],
+    ['media_tagged', 'Identification sur une photo'],
 ];
 
 export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; logoUrl: string }) {

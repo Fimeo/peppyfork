@@ -15,9 +15,9 @@ import (
 )
 
 // newBox starts an application with a configured box and signs in its manager.
-func newBox(t *testing.T) (*laraveltest.Client, models.User) {
+func newBox(t *testing.T, with ...laraveltest.Option) (*laraveltest.Client, models.User) {
 	t.Helper()
-	client := tests.New(t)
+	client := tests.New(t, with...)
 	box := models.BoxSettings{Name: "CrossFit Test", City: "Lyon", WaitlistEnabled: true}
 	if err := model.Create(client.Context(), &box); err != nil {
 		t.Fatal(err)

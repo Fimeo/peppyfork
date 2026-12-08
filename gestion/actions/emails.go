@@ -56,6 +56,10 @@ var DefaultTemplates = []DefaultTemplate{
 		Subject:     "Cours déplacé : {{cours}} {{date}} à {{heure}}",
 		Body:        "Bonjour {{prenom}},\n\nLe cours {{cours}} prévu le {{ancienne_date}} à {{ancienne_heure}} est déplacé au {{date}} à {{heure}}.\n\nTa place est conservée. Si ce nouvel horaire ne te convient pas, tu peux annuler depuis ton espace.",
 		Placeholder: []string{"prenom", "cours", "ancienne_date", "ancienne_heure", "date", "heure", "box"}},
+	{Key: "media_tagged", Label: "Identification sur une photo", Setting: "media_tagged",
+		Subject:     "Tu as été identifié(e) sur une photo",
+		Body:        "Bonjour {{prenom}},\n\nTu as été identifié(e) sur une photo du cours {{cours}} du {{date}}. Retrouve-la dans ton espace : {{lien}}\n\nTu préfères ne pas apparaître ? Retire ton nom depuis la photo, ou choisis « Ne pas m'identifier sur les photos » dans ton compte.",
+		Placeholder: []string{"prenom", "cours", "date", "heure", "lien", "box"}},
 	{Key: "subscription_expiring", Label: "Abonnement bientôt terminé", Setting: "subscription_expiry",
 		Subject:     "Ton abonnement {{formule}} se termine bientôt",
 		Body:        "Bonjour {{prenom}},\n\nTon abonnement {{formule}} se termine le {{fin}}. Passe nous voir à l'accueil ou réponds à cet e-mail pour le renouveler.",
@@ -284,6 +288,8 @@ func notificationOn(box models.BoxSettings, key string) bool {
 		return n.NewFeedPost
 	case "low_stock_alert":
 		return n.LowStockAlert
+	case "media_tagged":
+		return n.MediaTagged
 	}
 	return true
 }

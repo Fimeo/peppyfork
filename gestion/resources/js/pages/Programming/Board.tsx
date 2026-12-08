@@ -1,12 +1,14 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
+import { MediaGrid } from '@/components/Media';
 import WorkoutView from '@/components/WorkoutView';
-import type { SharedProps, Workout } from '@/lib/types';
+import type { MediaItem, SharedProps, Workout } from '@/lib/types';
 import { Icon } from '@/lib/ui';
 
 interface Props {
     day: string;
     workouts: Workout[];
+    media: MediaItem[];
 }
 
 function addDays(iso: string, n: number) {
@@ -17,9 +19,19 @@ function addDays(iso: string, n: number) {
 
 // The whiteboard view: a day's sessions in large print, to copy on the board, print, or leave on
 // a screen in the box...
-export default function Board({ day, workouts }: Props) {
+export default function Board({ day, workouts, media }: Props) {
+    // A WOD shows its own photos, then those of its day's classes of its type (or of every class)...
+    const photosOf = (w: Workout) => [
+        ...media.filter((m) => m.workout_id === w.id),
+        ...media.filter((m) => m.class_id && (w.class_type_id === null || m.class_type_id === w.class_type_id)),
+    ];
     const { box } = usePage<SharedProps>().props;
-    const label = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day.slice(0, 10) + 'T12:00:00Z'));
+    const label = new Intl.DateTimeFormat('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(day.slice(0, 10) + 'T12:00:00Z'));
     const go = (jour: string) => router.get('/programmation/tableau', { jour }, { preserveState: true });
 
     return (
@@ -57,8 +69,17 @@ export default function Board({ day, workouts }: Props) {
                 <div className={`grid gap-12 ${workouts.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                     {workouts.map((w) => (
                         <section key={w.id}>
-                            {w.class_type && <div className="mb-2 text-xl font-semibold text-volt uppercase">{w.class_type.name}</div>}
+                            {w.class_type && (
+                                <div className="mb-2 text-xl font-semibold text-volt uppercase">
+                                    {w.class_type.name}
+                                </div>
+                            )}
                             <WorkoutView workout={w} large coachNotes={false} />
+                            {photosOf(w).length > 0 && (
+                                <div className="mt-8 print:hidden">
+                                    <MediaGrid media={photosOf(w)} />
+                                </div>
+                            )}
                         </section>
                     ))}
                 </div>

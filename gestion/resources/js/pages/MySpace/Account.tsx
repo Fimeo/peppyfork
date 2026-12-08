@@ -4,10 +4,10 @@ import MembershipCard from '@/components/MembershipCard';
 import MemberLayout from '@/layouts/MemberLayout';
 import { bookingRules, date, day, euros, subStatusLabel, time } from '@/lib/format';
 import type { Booking, Membership, Subscription, User } from '@/lib/types';
-import { Badge, Card, Empty, Field, statusTone } from '@/lib/ui';
+import { Badge, Card, Empty, Field, statusTone, Toggle } from '@/lib/ui';
 
 interface Props {
-    me: Pick<User, 'first_name' | 'last_name' | 'email' | 'phone'>;
+    me: Pick<User, 'first_name' | 'last_name' | 'email' | 'phone'> & { photo_tags_refused: boolean };
     subscriptions: Subscription[];
     upcoming: Booking[];
     membership: Membership;
@@ -23,7 +23,10 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                 <Card title={`Mes prochains cours (${upcoming.length})`} padded={false}>
                     {upcoming.length === 0 ? (
                         <Empty>
-                            Rien de prévu. <Link href="/espace" className="text-volt">Réserver →</Link>
+                            Rien de prévu.{' '}
+                            <Link href="/espace" className="text-volt">
+                                Réserver →
+                            </Link>
                         </Empty>
                     ) : (
                         <ul className="divide-y divide-line">
@@ -35,10 +38,17 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                                         </span>
                                         <span className="block text-xs text-muted">{b.class?.class_type?.name}</span>
                                     </Link>
-                                    {b.status === 'waitlist' ? <Badge tone="warn">Attente n°{b.waitlist_position}</Badge> : <Badge tone="volt">Réservé</Badge>}
+                                    {b.status === 'waitlist' ? (
+                                        <Badge tone="warn">Attente n°{b.waitlist_position}</Badge>
+                                    ) : (
+                                        <Badge tone="volt">Réservé</Badge>
+                                    )}
                                     <button
                                         className="btn btn-sm"
-                                        onClick={() => confirm('Annuler cette réservation ?') && router.delete(`/espace/reservations/${b.id}`, { preserveScroll: true })}
+                                        onClick={() =>
+                                            confirm('Annuler cette réservation ?') &&
+                                            router.delete(`/espace/reservations/${b.id}`, { preserveScroll: true })
+                                        }
                                     >
                                         Annuler
                                     </button>
@@ -57,7 +67,9 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                                 <li key={s.id} className="px-4 py-3">
                                     <div className="flex items-center justify-between gap-2">
                                         <span className="font-semibold">{s.offer?.name}</span>
-                                        <Badge tone={statusTone[s.status]}>{subStatusLabel[s.status] ?? s.status}</Badge>
+                                        <Badge tone={statusTone[s.status]}>
+                                            {subStatusLabel[s.status] ?? s.status}
+                                        </Badge>
                                     </div>
                                     <div className="text-xs text-muted">
                                         Depuis le {date(s.start_date)}
@@ -92,7 +104,30 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                             <dd>{me.phone || '—'}</dd>
                         </div>
                     </dl>
-                    <p className="mt-3 text-xs text-faint">Pour changer tes informations ou ta formule, passe à l'accueil.</p>
+                    <p className="mt-3 text-xs text-faint">
+                        Pour changer tes informations ou ta formule, passe à l'accueil.
+                    </p>
+                </Card>
+
+                <Card title="Photos">
+                    <Toggle
+                        label="Ne pas m'identifier sur les photos"
+                        checked={me.photo_tags_refused}
+                        onChange={(refused) =>
+                            (!refused ||
+                                confirm(
+                                    'Ton nom sera retiré de toutes les photos où tu es identifié(e). Continuer ?',
+                                )) &&
+                            router.put('/espace/compte', { photo_tags_refused: refused }, { preserveScroll: true })
+                        }
+                    />
+                    <p className="mt-1 text-xs text-faint">
+                        Activé, personne ne peut t'identifier sur les photos de la box et ton nom est retiré de celles
+                        où tu apparais.{' '}
+                        <Link href="/espace/galerie?mes=1" className="text-volt">
+                            Mes photos →
+                        </Link>
+                    </p>
                 </Card>
 
                 <PasswordForm />
@@ -113,13 +148,31 @@ function PasswordForm() {
                 className="grid gap-3 sm:grid-cols-3"
             >
                 <Field label="Actuel" error={form.errors.current_password}>
-                    <input type="password" className="field" value={form.data.current_password} onChange={(e) => form.setData('current_password', e.target.value)} autoComplete="current-password" />
+                    <input
+                        type="password"
+                        className="field"
+                        value={form.data.current_password}
+                        onChange={(e) => form.setData('current_password', e.target.value)}
+                        autoComplete="current-password"
+                    />
                 </Field>
                 <Field label="Nouveau" error={form.errors.password}>
-                    <input type="password" className="field" value={form.data.password} onChange={(e) => form.setData('password', e.target.value)} autoComplete="new-password" />
+                    <input
+                        type="password"
+                        className="field"
+                        value={form.data.password}
+                        onChange={(e) => form.setData('password', e.target.value)}
+                        autoComplete="new-password"
+                    />
                 </Field>
                 <Field label="Confirmation" error={form.errors.password_confirmation}>
-                    <input type="password" className="field" value={form.data.password_confirmation} onChange={(e) => form.setData('password_confirmation', e.target.value)} autoComplete="new-password" />
+                    <input
+                        type="password"
+                        className="field"
+                        value={form.data.password_confirmation}
+                        onChange={(e) => form.setData('password_confirmation', e.target.value)}
+                        autoComplete="new-password"
+                    />
                 </Field>
                 <div className="sm:col-span-3">
                     <button className="btn btn-primary" disabled={form.processing}>

@@ -453,3 +453,42 @@ export interface LeaderboardEntry {
     rx: boolean;
     mine: boolean;
 }
+
+export type MediaVisibility = 'members' | 'staff';
+
+export interface MediaTag {
+    id: number;
+    user_id: number;
+    name: string;
+}
+
+export interface MediaItem {
+    id: number;
+    kind: 'photo';
+    mime: string;
+    url: string;
+    thumb_url: string;
+    width: number | null;
+    height: number | null;
+    caption: string;
+    date: string;
+    class_id: number | null;
+    workout_id: number | null;
+    class_type_id: number | null;
+    class_type: ClassType | null;
+    starts_at: string | null;
+    class_title: string;
+    visibility: MediaVisibility;
+    position: number;
+    tags: MediaTag[];
+    uploaded_by_id: number | null;
+    uploaded_by: User | null;
+    can_delete: boolean;
+    created_at: string;
+}
+
+export interface TaggablePerson {
+    id: number;
+    name: string;
+    booked: boolean;
+}
