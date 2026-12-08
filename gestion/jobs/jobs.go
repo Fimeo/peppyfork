@@ -23,6 +23,8 @@ var All = []any{
 	DebitDuePayments{},
 	RunReminders{},
 	BroadcastFeedPost{},
+	MarkMissedClasses{},
+	CreateFollowUpTasks{},
 }
 
 // GenerateClasses keeps the planning filled from the weekly template a few weeks ahead...
@@ -113,5 +115,29 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 		}
 	}
 	slog.InfoContext(ctx, "Feed post broadcast.", "post_id", post.ID, "members", sent)
+	return nil
+}
+
+// MarkMissedClasses marks absent the members who never checked in to a class that ended...
+type MarkMissedClasses struct{}
+
+func (MarkMissedClasses) Handle(ctx context.Context) error {
+	marked, err := actions.MarkMissedClasses(ctx)
+	if err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "Members who did not check in marked absent.", "marked", marked)
+	return nil
+}
+
+// CreateFollowUpTasks adds the team's follow-ups: members who stopped coming, formulas ending...
+type CreateFollowUpTasks struct{}
+
+func (CreateFollowUpTasks) Handle(ctx context.Context) error {
+	created, err := actions.CreateFollowUpTasks(ctx)
+	if err != nil {
+		return err
+	}
+	slog.InfoContext(ctx, "Follow-up tasks created.", "created", created)
 	return nil
 }

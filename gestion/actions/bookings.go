@@ -100,6 +100,9 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 			if err := checkBookingRules(ctx, *sub, member.ID, locked.StartsAt, box, 0); err != nil {
 				return err
 			}
+			if err := checkBan(ctx, member, box, opts.SelfService); err != nil {
+				return err
+			}
 		}
 
 		booked, err := bookedCount(ctx, class.ID)
@@ -302,6 +305,9 @@ func PromoteWaitlist(ctx context.Context, class models.Class) error {
 				continue
 			}
 			err = checkBookingRules(ctx, *sub, *next.UserID, class.StartsAt, box, next.ID)
+			if err == nil && next.User != nil {
+				err = checkBan(ctx, *next.User, box, true)
+			}
 			var refusal Refusal
 			if errors.As(err, &refusal) {
 				skipped = append(skipped, next.ID)
@@ -390,7 +396,7 @@ func checkBookingRules(ctx context.Context, sub models.Subscription, userID int6
 		n, err := model.Query[models.Booking]().
 			Join("classes", "classes.id", "=", "bookings.class_id").
 			WhereEq("bookings.user_id", userID).
-			WhereIn("bookings.status", append(quotaStatuses(box), models.Waitlisted)).
+			WhereIn("bookings.status", append(quotaStatuses(box), models.Waitlisted)).WhereRaw(sessionKept).
 			WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).
 			WhereNe("bookings.id", except).
 			Count(ctx)
@@ -484,6 +490,12 @@ type Membership struct {
 	Upcoming      int64                `json:"upcoming"`
 	ShowWorkout   bool                 `json:"show_workout"`
 	ShowAttendees bool                 `json:"show_attendees"`
+	// NoShows are the member's absences that count over the box's window, and BannedUntil the end
+	// of the suspension they brought, if any...
+	NoShows          int64      `json:"no_shows"`
+	NoShowWindowDays int64      `json:"no_show_window_days"`
+	NoShowBanAfter   int64      `json:"no_show_ban_after"`
+	BannedUntil      *time.Time `json:"banned_until"`
 }
 
 func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership, error) {
@@ -500,7 +512,13 @@ func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership
 		sub.Notes = ""
 	}
 	// Drop-ins and trials have no subscription: they see the session, not who comes...
-	m := Membership{Subscription: sub, ShowWorkout: true}
+	m := Membership{Subscription: sub, ShowWorkout: true, NoShowWindowDays: box.NoShowBanWindowDays, NoShowBanAfter: box.NoShowBanAfter}
+	if m.NoShows, err = RecentNoShows(ctx, memberID); err != nil {
+		return m, err
+	}
+	if m.BannedUntil, err = BannedUntil(ctx, memberID); err != nil {
+		return m, err
+	}
 	upcoming, err := model.Query[models.Booking]().
 		Join("classes", "classes.id", "=", "bookings.class_id").
 		WhereEq("bookings.user_id", memberID).
@@ -517,7 +535,7 @@ func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership
 	from, until := sub.Offer.QuotaWindow(at.In(box.Location()))
 	used, err := model.Query[models.Booking]().
 		Join("classes", "classes.id", "=", "bookings.class_id").
-		WhereEq("bookings.user_id", memberID).WhereIn("bookings.status", quotaStatuses(box)).
+		WhereEq("bookings.user_id", memberID).WhereIn("bookings.status", quotaStatuses(box)).WhereRaw(sessionKept).
 		WhereGe("classes.starts_at", from).WhereLt("classes.starts_at", until).Count(ctx)
 	m.Used = int64(used)
 	return m, err

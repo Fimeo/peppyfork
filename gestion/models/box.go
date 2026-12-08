@@ -50,6 +50,11 @@ type BoxSettings struct {
 	BillingAnchor          string                 `json:"billing_anchor" db:",default"`
 	WaitlistEnabled        bool                   `json:"waitlist_enabled" db:",default"`
 	LateCancelUsesSession  bool                   `json:"late_cancel_uses_session" db:",default"`
+	NoShowUsesSession      bool                   `json:"no_show_uses_session" db:",default"`
+	NoShowFeeCents         int64                  `json:"no_show_fee_cents" db:",default"`
+	NoShowBanAfter         int64                  `json:"no_show_ban_after" db:",default"`
+	NoShowBanWindowDays    int64                  `json:"no_show_ban_window_days" db:",default"`
+	NoShowBanDays          int64                  `json:"no_show_ban_days" db:",default"`
 	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
 	TrialPriceCents        int64                  `json:"trial_price_cents" db:",default"`
 	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`

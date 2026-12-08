@@ -42,6 +42,11 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         billing_anchor: box.billing_anchor || 'anniversary',
         waitlist_enabled: box.waitlist_enabled,
         late_cancel_uses_session: box.late_cancel_uses_session,
+        no_show_uses_session: box.no_show_uses_session,
+        no_show_fee_cents: box.no_show_fee_cents ?? 0,
+        no_show_ban_after: box.no_show_ban_after ?? 0,
+        no_show_ban_window_days: box.no_show_ban_window_days || 30,
+        no_show_ban_days: box.no_show_ban_days || 7,
         dropin_price_cents: box.dropin_price_cents,
         trial_price_cents: box.trial_price_cents,
         notifications: box.notifications ?? {},
@@ -74,7 +79,13 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
         </Field>
     );
     const num = (
-        key: 'booking_window_days' | 'cancellation_hours' | 'booking_closes_minutes',
+        key:
+            | 'booking_window_days'
+            | 'cancellation_hours'
+            | 'booking_closes_minutes'
+            | 'no_show_ban_after'
+            | 'no_show_ban_window_days'
+            | 'no_show_ban_days',
         label: string,
         hint?: string,
     ) => (
@@ -478,6 +489,41 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                     onChange={(v) => form.setData('late_cancel_uses_session', v)}
                                     label="Une annulation tardive de l’adhérent décompte la séance (carte et quota)"
                                 />
+                            </div>
+                        </Card>
+                        <Card title="Absences">
+                            <p className="mb-3 text-sm text-muted">
+                                Un adhérent inscrit qui ne vient pas : marqué absent sur le cours, ou pas pointé à la fin
+                                du cours si le pointage est activé. Il reçoit un e-mail (modèle « Absence à un cours
+                                réservé », désactivable), et l'équipe peut lever la pénalité depuis sa fiche.
+                            </p>
+                            <div className="divide-y divide-line">
+                                <Toggle
+                                    checked={form.data.no_show_uses_session}
+                                    onChange={(v) => form.setData('no_show_uses_session', v)}
+                                    label="Une absence décompte la séance (carte et quota)"
+                                />
+                            </div>
+                            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                <Field
+                                    label="Frais d'absence (€)"
+                                    error={form.errors.no_show_fee_cents}
+                                    hint="0 : pas de frais"
+                                >
+                                    <input
+                                        type="number"
+                                        step="0.5"
+                                        min={0}
+                                        className="field"
+                                        value={form.data.no_show_fee_cents / 100}
+                                        onChange={(e) =>
+                                            form.setData('no_show_fee_cents', Math.round(Number(e.target.value) * 100))
+                                        }
+                                    />
+                                </Field>
+                                {num('no_show_ban_after', 'Suspendre après (absences)', '0 : jamais')}
+                                {num('no_show_ban_window_days', 'Sur (jours)')}
+                                {num('no_show_ban_days', 'Suspension (jours)')}
                             </div>
                         </Card>
                         <Card title="Pointage des adhérents">

@@ -359,6 +359,11 @@ export interface BoxSettings {
     billing_anchor: 'anniversary' | 'first_of_month';
     waitlist_enabled: boolean;
     late_cancel_uses_session: boolean;
+    no_show_uses_session: boolean;
+    no_show_fee_cents: number;
+    no_show_ban_after: number;
+    no_show_ban_window_days: number;
+    no_show_ban_days: number;
     dropin_price_cents: number;
     trial_price_cents: number;
     notifications: Record<string, boolean>;
@@ -394,6 +399,7 @@ export interface SharedProps {
     };
     box: { name: string; logo_url: string; checkin: boolean } | null;
     theme?: BoxTheme;
+    tasks_due?: number;
     [key: string]: unknown;
 }
 
@@ -403,6 +409,10 @@ export interface Membership {
     upcoming: number;
     show_workout: boolean;
     show_attendees: boolean;
+    no_shows: number;
+    no_show_window_days: number;
+    no_show_ban_after: number;
+    banned_until: string | null;
 }
 
 export interface BookingRules {
@@ -493,4 +503,53 @@ export interface TaggablePerson {
     id: number;
     name: string;
     booked: boolean;
+}
+
+export interface NoShow {
+    id: number;
+    booking_id: number;
+    user_id: number;
+    class_id: number;
+    occurred_at: string;
+    source: 'staff' | 'checkin';
+    session_used: boolean;
+    payment_id: number | null;
+    banned_until: string | null;
+    waived_at: string | null;
+    waived_by_id: number | null;
+    waive_reason: string;
+    class?: ClassSession;
+    payment?: Payment;
+    waived_by?: User;
+}
+
+export interface MemberNote {
+    id: number;
+    member_id: number;
+    author_id: number | null;
+    body: string;
+    pinned: boolean;
+    visibility: 'team' | 'managers';
+    created_at: string;
+    updated_at: string;
+    author?: User;
+}
+
+export interface StaffTask {
+    id: number;
+    title: string;
+    description: string;
+    due_on: string | null;
+    assignee_id: number | null;
+    member_id: number | null;
+    status: 'todo' | 'done';
+    done_at: string | null;
+    done_by_id: number | null;
+    created_by_id: number | null;
+    auto_key: string | null;
+    created_at: string;
+    assignee?: User;
+    member?: User;
+    created_by?: User;
+    done_by?: User;
 }

@@ -174,8 +174,10 @@ func loadProfile(ctx context.Context, member models.User, manager bool) (inertia
 		history, err = model.Query[models.AuditLog]().With("actor").WhereRaw(
 			`(entity_type = 'user' and entity_id = ?) or (entity_type = 'subscription' and entity_id in (select id from subscriptions where user_id = ?))
 			or (entity_type = 'booking' and entity_id in (select id from bookings where user_id = ?))
-			or (entity_type = 'payment' and entity_id in (select id from payments where user_id = ?))`,
-			member.ID, member.ID, member.ID, member.ID).Latest("id").Limit(40).Get(ctx)
+			or (entity_type = 'payment' and entity_id in (select id from payments where user_id = ?))
+			or (entity_type = 'no_show' and entity_id in (select id from no_shows where user_id = ?))
+			or (entity_type = 'member_note' and entity_id in (select id from member_notes where member_id = ?))`,
+			member.ID, member.ID, member.ID, member.ID, member.ID, member.ID).Latest("id").Limit(40).Get(ctx)
 		if err != nil {
 			return nil, err
 		}

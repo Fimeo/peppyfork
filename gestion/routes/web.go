@@ -38,6 +38,7 @@ import (
 	"app/handlers/memberarchives"
 	"app/handlers/memberemails"
 	"app/handlers/memberibans"
+	"app/handlers/membernotes"
 	"app/handlers/memberpasswords"
 	"app/handlers/memberperformances"
 	"app/handlers/members"
@@ -51,6 +52,7 @@ import (
 	"app/handlers/myphototags"
 	"app/handlers/mywods"
 	"app/handlers/mywodscores"
+	"app/handlers/noshowwaivers"
 	"app/handlers/offers"
 	"app/handlers/offerversions"
 	"app/handlers/passwords"
@@ -74,6 +76,8 @@ import (
 	"app/handlers/subscriptionpauses"
 	"app/handlers/subscriptions"
 	"app/handlers/support"
+	"app/handlers/taskcompletions"
+	"app/handlers/tasks"
 	"app/handlers/testemails"
 	"app/handlers/timeentries"
 	"app/handlers/whiteboards"
@@ -166,6 +170,17 @@ func staffRoutes(route *routing.Router) {
 	route.Get("/adherents/{member}", members.Show)
 	route.Post("/adherents/{member}/performances", memberperformances.Store)
 	route.Delete("/performances/{performance}", memberperformances.Destroy)
+	route.Post("/adherents/{member}/notes", membernotes.Store)
+	route.Put("/notes/{note}", membernotes.Update)
+	route.Delete("/notes/{note}", membernotes.Destroy)
+	route.Post("/absences/{absence}/levee", noshowwaivers.Store)
+
+	route.Get("/taches", tasks.Index)
+	route.Post("/taches", tasks.Store)
+	route.Put("/taches/{task}", tasks.Update)
+	route.Delete("/taches/{task}", tasks.Destroy)
+	route.Post("/taches/{task}/fait", taskcompletions.Store)
+	route.Delete("/taches/{task}/fait", taskcompletions.Destroy)
 
 	route.Get("/mouvements", exercises.Index)
 	route.Post("/mouvements", exercises.Store)

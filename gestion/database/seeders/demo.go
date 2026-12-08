@@ -517,6 +517,9 @@ func demo(ctx context.Context) error {
 	if err := model.CreateMany(ctx, entries); err != nil {
 		return err
 	}
+	if err := followup(ctx); err != nil {
+		return err
+	}
 	return media(ctx)
 }
 

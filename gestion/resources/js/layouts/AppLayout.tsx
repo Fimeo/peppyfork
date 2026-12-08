@@ -17,6 +17,7 @@ const nav: NavItem[] = [
     { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
     { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
     { href: '/adherents', label: 'Adhérents', icon: 'users' },
+    { href: '/taches', label: 'Tâches', icon: 'check' },
     { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
     { href: '/galerie', label: 'Galerie', icon: 'image' },
     { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },
@@ -41,7 +42,8 @@ function isActive(item: NavItem, url: string) {
 export default function AppLayout({ title, children }: { title: string; children: ReactNode }) {
     const page = usePage<SharedProps>();
     useBoxTheme();
-    const { auth, box, status } = page.props;
+    const { auth, box, status, tasks_due: tasksDue = 0 } = page.props;
+    const counter = (item: NavItem) => (item.href === '/taches' && tasksDue > 0 ? tasksDue : 0);
     const flash = page.flash as { toast?: string; error?: string } | undefined;
     const user = auth.user!;
     const items = nav.filter((i) => !i.admin || user.is_admin);
@@ -88,10 +90,18 @@ export default function AppLayout({ title, children }: { title: string; children
                                 key={item.href}
                                 href={item.href}
                                 title={item.label}
-                                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-volt text-volt-ink' : 'text-muted hover:bg-surface-2 hover:text-ink'}`}
+                                className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-volt text-volt-ink' : 'text-muted hover:bg-surface-2 hover:text-ink'}`}
                             >
                                 <Icon name={item.icon} className="size-5 shrink-0" />
                                 <span className="hidden truncate xl:inline">{item.label}</span>
+                                {counter(item) > 0 && (
+                                    <span
+                                        className="absolute top-1 left-7 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white xl:static xl:ml-auto"
+                                        aria-label={`${counter(item)} tâche(s) à faire`}
+                                    >
+                                        {counter(item)}
+                                    </span>
+                                )}
                             </Link>
                         );
                     })}
@@ -156,8 +166,9 @@ export default function AppLayout({ title, children }: { title: string; children
                 })}
                 <button
                     onClick={() => setMore(true)}
-                    className="flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted"
+                    className="relative flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold text-muted"
                 >
+                    {tasksDue > 0 && <span className="absolute top-2 right-1/3 size-2 rounded-full bg-danger" />}
                     <Icon name="menu" className="size-5" />
                     Plus
                 </button>
@@ -182,6 +193,7 @@ export default function AppLayout({ title, children }: { title: string; children
                                     >
                                         <Icon name={item.icon} className="size-6 text-volt" />
                                         {item.label}
+                                        {counter(item) > 0 && ` (${counter(item)})`}
                                     </Link>
                                 ))}
                             <Link

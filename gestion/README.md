@@ -50,7 +50,8 @@ La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 - la programmation de deux semaines : celle-ci publiée aux adhérents, la suivante préparée pour les coachs ;
 - des perfs et scores de WOD pour les adhérents, et des photos de séances (`go run . db:seed performances` et `go run . db:seed media` pour les ajouter à une base déjà remplie) ;
 - le temps de travail des coachs ;
-- un cours complet demain à 18 h, avec une liste d'attente.
+- un cours complet demain à 18 h, avec une liste d'attente ;
+- des notes de suivi (dont une blessure épinglée), des tâches pour l'équipe et les absences du dernier mois (`go run . db:seed followup` pour les ajouter à une base déjà remplie).
 
 ### Tests
 
@@ -70,8 +71,11 @@ npx tsc --noEmit     # typage du front
 | **Photos** | Photos sur une séance (démos de mouvements, tableau) ou sur un cours, envoyées par l'équipe ou par les adhérents, compressées dans le navigateur avant l'envoi. On peut identifier les personnes présentes. Elles remontent sur le WOD du jour. Galerie par jour et par type de cours (`/galerie`, `/espace/galerie`), avec l'onglet « Mes photos » pour l'adhérent. Pas de vidéo pour l'instant |
 | **Espace adhérent** (`/espace`) | Planning publié selon le réglage de la box, réservation, réservation et annulation (annulation tardive signalée), liste d'attente, compteur de séances et de réservations, WOD et liste des inscrits si la formule le permet, mes prochains cours, mes formules, changement de mot de passe (qui déconnecte les autres appareils), actus de la box, perfs et records, pointage. |
 | **Performances** | Catalogue de mouvements et benchmarks (`/mouvements`) : charge, temps, répétitions, distance, rounds, calories. L'adhérent note ses perfs (RX ou adapté), ses records sont calculés automatiquement, avec une courbe d'évolution par mouvement. Score du WOD du jour quand le coach lui donne un type de score, avec un classement visible si la formule montre les inscrits. Onglet « Performances » sur la fiche adhérent, où un coach peut noter une perf pour un athlète |
+| **Absences** | Un adhérent inscrit qui ne vient pas est marqué absent par l'équipe, ou automatiquement s'il n'a pas pointé à la fin du cours (pointage activé). Pénalités réglables dans Paramètres : séance décomptée (carte et quota, comme avant) ou rendue, frais d'absence (un paiement à encaisser), suspension des réservations pendant N jours après X absences en Y jours (une réservation forcée par l'accueil passe quand même). E-mail « Absence à un cours réservé », désactivable. L'adhérent voit ses absences récentes et sa suspension dans son espace. L'équipe lève une pénalité depuis la fiche (séance rendue, frais impayés annulés, suspension levée si le seuil n'est plus atteint). Repasser l'adhérent « présent » annule l'absence |
 | **Pointage** | Réglable dans Paramètres. QR code affiché à l'entrée (`/checkin/affiche`), renouvelé toutes les 5 minutes, ou bouton « Je suis là » par géolocalisation (rayon autour de la box, HTTPS requis en production). L'adhérent pointe pour un cours dont la fenêtre est ouverte, y compris le suivant pendant que le cours en cours n'est pas fini, peut réserver et pointer sur place, et réserver un cours plus tard dans la journée. La page du cours montre qui a pointé, quand et comment Pensé pour téléphone |
 | **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct. Archivage, qui annule les réservations à venir (la liste d'attente en profite) et met fin aux formules le jour même, y compris chez le prestataire et pendant un engagement. Statistiques de fréquentation et historique |
+| **Notes de suivi** | Notes de l'équipe sur la fiche adhérent (blessure, objectif, échange à l'accueil), avec auteur et date, visibles par toute l'équipe ou par les gérants seulement (et leur auteur). Une note épinglée s'affiche en alerte sur les cours de l'adhérent. Modifiables et supprimables par leur auteur ou un gérant, tracées dans l'historique |
+| **Tâches** (`/taches`) | Liste de l'équipe : titre, détails, échéance, personne responsable, adhérent concerné, à faire / fait. Vues « Mes tâches » (les miennes, plus celles sans responsable pour un gérant), « Toutes », « En retard », « Faites », avec un compteur dans le menu. Création depuis la fiche adhérent. Chaque matin, une tâche est créée (une seule fois) pour un abonné qui n'est pas venu depuis 14 jours et pour une formule qui se termine dans les 7 jours sans renouvellement |
 | **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, prix personnalisé. Frais d'inscription à la discrétion de l'accueil : proposés pour un premier abonnement, modifiables ou offerts. Une formule qui a des abonnés évolue par nouvelle version : la nouvelle est proposée aux nouveaux adhérents, les abonnés actuels gardent l'ancienne (tarif et règles), qui reste attribuable à la main comme tarif spécial. On peut aussi corriger une formule pour tout le monde, sans toucher au tarif de chacun. Pause (qui prolonge la fin), résiliation, lien de paiement pour les formules réglées en ligne. Échéance au choix de la box : date anniversaire, ou le 1er du mois avec un premier mois au prorata |
 | **Paiements** | Liste filtrable, encaissement à l'accueil d'un impayé (CB, espèces, chèque, virement), sans changer le mode de paiement de la formule (le prélèvement SEPA reste la règle), marquage payé ou refusé. Export CSV pour la comptabilité : une ligne par article vendu ou par formule, avec le client (adhérent ou client de passage), la nature (boutique, abonnement, formule, séance), les dates d'échéance et d'encaissement, le moyen, le prestataire et sa référence pour le rapprochement bancaire |
 | **Boutique & stock** | Caisse tactile. Chaque vente est rattachée à un adhérent, ou à un client de passage nommé, et à son paiement. Le client peut être corrigé après coup, et les achats apparaissent sur la fiche de l'adhérent. Vente sur le compte d'un adhérent, annulation qui remet le stock. Produits ajoutés, modifiés et retirés : un produit déjà vendu est archivé, et peut être remis en vente ; sinon il est supprimé. Suivi du stock désactivable par produit (café, location…). Prix d'achat et marge (prix plafonnés à 10 000 €). Entrées, pertes et inventaire. Alerte de stock bas par e-mail |
@@ -79,7 +83,7 @@ npx tsc --noEmit     # typage du front
 | **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
 | **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
 | **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
-| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Couleurs principale et secondaire de la box, appliquées au back-office, à l'espace adhérent et à la page de connexion, avec aperçu en direct. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
+| **Paramètres** | Nom, logo, description, adresse et contacts de la box. Couleurs principale et secondaire de la box, appliquées au back-office, à l'espace adhérent et à la page de connexion, avec aperçu en direct. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Pénalités d'absence. Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
 
 ### Qui peut faire quoi
 
@@ -89,6 +93,11 @@ npx tsc --noEmit     # typage du front
 | Planning, cours, inscriptions, présences, feed, boutique (vente) | ✓ | ✓ | ✓ | |
 | Programmation : écrire, voir les séances prêtes, tableau | ✓ | ✓ | ✓ (ses brouillons) | |
 | Fiches adhérents (lecture) | ✓ | ✓ | ✓ | |
+| Notes de suivi : écrire, lire celles de l'équipe, modifier les siennes | ✓ | ✓ | ✓ | |
+| Lire et modifier toutes les notes, dont celles réservées aux gérants | ✓ | ✓ | | |
+| Tâches : créer, cocher ; modifier celles qu'on a créées ou qui nous sont confiées | ✓ | ✓ | ✓ | |
+| Modifier toutes les tâches | ✓ | ✓ | | |
+| Marquer présent / absent, lever une pénalité d'absence | ✓ | ✓ | ✓ | |
 | Ses propres heures | ✓ | ✓ | ✓ | |
 | Créer ou annuler des cours, planning type, publier la semaine | ✓ | ✓ | | |
 | Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | | |
@@ -101,9 +110,11 @@ npx tsc --noEmit     # typage du front
 | --- | --- |
 | 04:00 | Génère les cours à partir du planning type, au moins 4 semaines à l'avance et assez loin pour couvrir le planning publié |
 | 05:00 | Clôture les abonnements arrivés à échéance, prévient les adhérents à J-7, termine les pauses |
+| 05:15 | Crée les tâches de suivi : abonnés absents depuis 14 jours, formules qui se terminent dans 7 jours sans renouvellement (une fois chacune) |
 | 05:30 | Crée les échéances mensuelles des abonnements hors paiement en ligne (SEPA, virement…) |
 | 06:00 | Demande au prestataire de paiement de prélever les échéances SEPA dues des adhérents dont l'IBAN y est enregistré |
 | 09:00 | Envoie les relances automatiques actives |
+| Toutes les heures (h10) | Si le pointage est activé : marque absents, avec les pénalités de la box, les inscrits qui n'ont pas pointé à un cours terminé depuis moins de 24 h |
 
 ## Paiement en ligne
 
