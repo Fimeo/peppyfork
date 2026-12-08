@@ -39,7 +39,7 @@ func TestCoachesDoNotSeeTheDraftsOfOthers(t *testing.T) {
 	monday := date.Of(date.StartOfWeek(time.Now()))
 	for _, w := range []models.Workout{
 		{Date: monday, Title: "Brouillon", Visibility: models.WorkoutDraft, AuthorID: &manager.ID},
-		{Date: monday, Title: "Prêt", Visibility: models.WorkoutCoaches, AuthorID: &manager.ID},
+		{Date: monday.AddDays(1), Title: "Prêt", Visibility: models.WorkoutCoaches, AuthorID: &manager.ID},
 	} {
 		if err := model.Create(client.Context(), &w); err != nil {
 			t.Fatal(err)
@@ -83,16 +83,17 @@ func TestAWeekIsCopiedAsDraftsAndThenPublished(t *testing.T) {
 
 func TestTheWhiteboardShowsTheDaysSessionsButNotTheDrafts(t *testing.T) {
 	client, _ := newBox(t)
-	today := date.Of(time.Now())
-	for _, w := range []models.Workout{
-		{Date: today, Title: "Fran", Visibility: models.WorkoutCoaches},
-		{Date: today, Title: "Pas prêt", Visibility: models.WorkoutDraft},
-	} {
-		if err := model.Create(client.Context(), &w); err != nil {
-			t.Fatal(err)
-		}
-	}
+	crossfit := client.Create(factories.ClassType)
+	day := dateOf(time.Now()).AddDays(1)
+	morning, evening := typedClass(t, client, crossfit.ID, day, 7), typedClass(t, client, crossfit.ID, day, 18)
+	fran := newWorkout(t, client, models.Workout{Date: day, ClassTypeID: &crossfit.ID, Title: "Fran", Visibility: models.WorkoutCoaches})
+	newWorkout(t, client, models.Workout{Date: day, Title: "Pas prêt", Visibility: models.WorkoutDraft})
+	own := newWorkout(t, client, models.Workout{Date: day, ClassTypeID: &crossfit.ID, ClassID: &evening.ID, Title: "Prépa Open", Visibility: models.WorkoutCoaches})
 
-	client.Get("/programmation/tableau?jour=" + today.Format("2006-01-02")).AssertOK().
-		AssertInertia("Programming/Board").AssertInertiaMatches(func(props *webtest.JSON) { props.Count("workouts", 1) })
+	client.Get("/programmation/tableau?jour=" + day.Format("2006-01-02")).AssertOK().
+		AssertInertia("Programming/Board").AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Count("workouts", 2).Count("classes", 2).
+			Equals("classes.0.class_id", float64(morning.ID)).Equals("classes.0.workout_id", float64(fran.ID)).
+			Equals("classes.1.workout_id", float64(own.ID)).Etc()
+	})
 }

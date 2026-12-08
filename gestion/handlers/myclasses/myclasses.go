@@ -103,15 +103,13 @@ func Show(r *web.Request) *web.Response {
 	day := date.Of(class.StartsAt.In(box.Location()))
 	workouts := []models.Workout{}
 	if membership.ShowWorkout && box.RevealsWorkout(day, date.Now(r)) {
-		workouts, err = model.Query[models.Workout]().WhereEq("date", day).WhereEq("visibility", models.WorkoutMembers).
-			WhereGroup(func(q *model.Builder[models.Workout]) *model.Builder[models.Workout] {
-				return q.WhereEq("class_type_id", class.ClassTypeID).OrWhereRaw("class_type_id is null")
-			}).Get(r)
+		followed, err := actions.WorkoutOf(r, class)
 		if err != nil {
 			return web.Fail(err)
 		}
-		for i := range workouts {
-			workouts[i].CoachNotes = ""
+		if followed != nil && followed.Visibility == models.WorkoutMembers {
+			followed.CoachNotes = ""
+			workouts = append(workouts, *followed)
 		}
 	}
 	attendees := []string{}

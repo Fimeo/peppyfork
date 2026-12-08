@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/handlers/support"
 	"app/models"
 )
@@ -19,18 +20,24 @@ type Filters struct {
 	Week string `json:"semaine"`
 }
 
+// Index is the week at a glance: each day's classes, and the session of each class type or class.
 func Index(r *web.Request) *web.Response {
 	filters, err := r.Query[Filters]()
 	if err != nil {
 		return web.Fail(err)
 	}
 	monday := support.WeekStart(r, filters.Week)
-	query := model.Query[models.Workout]().With("class_type", "author").
-		WhereGe("date", monday).WhereLt("date", monday.AddDays(7))
-	if user := models.CurrentUser(r); !user.IsAdmin() {
-		query = query.WhereRaw("(visibility <> 'draft' or author_id = ?)", user.ID)
+	workouts, err := model.Query[models.Workout]().With("class_type", "author").Scope(models.WorkoutsVisibleTo(models.CurrentUser(r))).
+		WhereGe("date", monday).WhereLt("date", monday.AddDays(7)).OrderBy("date").OrderBy("id").Get(r)
+	if err != nil {
+		return web.Fail(err)
 	}
-	workouts, err := query.OrderBy("date").OrderBy("id").Get(r)
+	for i := range workouts {
+		workouts[i].Author = workouts[i].Author.Card()
+	}
+	loc := support.Location(r)
+	classes, err := model.Query[models.Class]().With("class_type").WhereNull("cancelled_at").
+		WhereGe("starts_at", monday.In(loc)).WhereLt("starts_at", monday.AddDays(7).In(loc)).OrderBy("starts_at").Get(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -38,12 +45,15 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return inertia.Render("Programming/Index", inertia.Props{"week": monday, "workouts": workouts, "types": options.Types})
+	return inertia.Render("Programming/Index", inertia.Props{"week": monday, "workouts": workouts, "classes": classes, "types": options.Types})
 }
 
+// Form is a session for a day and class type (or every class when there is none), or for one
+// class, whose day and type then come from the class.
 type Form struct {
 	Date        date.Date                `json:"date"`
 	ClassTypeID *int64                   `json:"class_type_id"`
+	ClassID     *int64                   `json:"class_id"`
 	Title       string                   `json:"title"`
 	Blocks      []models.WorkoutBlock    `json:"blocks"`
 	CoachNotes  string                   `json:"coach_notes"`
@@ -55,6 +65,7 @@ func (f *Form) Rules() validation.Rules {
 	return validation.For(f,
 		rule.Field(&f.Date, rule.Required),
 		rule.Field(&f.ClassTypeID, rule.Exists("class_types", "id")),
+		rule.Field(&f.ClassID, rule.Exists("classes", "id")),
 		rule.Field(&f.Title, rule.Required, rule.Max(120)),
 		rule.Field(&f.Blocks, rule.Max(12)),
 		rule.Field(&f.Visibility, rule.Required, rule.In(models.WorkoutDraft, models.WorkoutCoaches, models.WorkoutMembers)),
@@ -63,14 +74,23 @@ func (f *Form) Rules() validation.Rules {
 	)
 }
 
+func (f *Form) workout() models.Workout {
+	blocks := f.Blocks
+	if blocks == nil {
+		blocks = []models.WorkoutBlock{}
+	}
+	return models.Workout{Date: f.Date, ClassTypeID: f.ClassTypeID, ClassID: f.ClassID, Title: f.Title, Blocks: db.NewJSON(blocks),
+		CoachNotes: f.CoachNotes, Visibility: f.Visibility, ScoreType: f.ScoreType}
+}
+
 func Store(r *web.Request) *web.Response {
 	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	w := models.Workout{Date: form.Date, ClassTypeID: form.ClassTypeID, Title: form.Title, Blocks: db.NewJSON(form.Blocks),
-		CoachNotes: form.CoachNotes, Visibility: form.Visibility, AuthorID: &models.CurrentUser(r).ID, ScoreType: form.ScoreType}
-	return support.Outcome(r, model.Create(r, &w), "Séance ajoutée à la programmation")
+	w := form.workout()
+	w.AuthorID = &models.CurrentUser(r).ID
+	return support.Outcome(r, actions.CreateWorkout(r, &w), "Séance ajoutée à la programmation")
 }
 
 func Update(r *web.Request) *web.Response {
@@ -79,15 +99,14 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	// A coach doesn't see the drafts of others, so may not change them either...
-	if me := models.CurrentUser(r); !me.IsAdmin() && w.Visibility == models.WorkoutDraft && (w.AuthorID == nil || *w.AuthorID != me.ID) {
+	if !w.VisibleTo(models.CurrentUser(r)) {
 		return web.Abort(http.StatusNotFound)
 	}
 	form, err := r.Validate[Form]()
 	if err != nil {
 		return web.Fail(err)
 	}
-	return support.Outcome(r, model.Update(r, &w, db.Values{"date": form.Date, "class_type_id": form.ClassTypeID, "title": form.Title,
-		"blocks": db.NewJSON(form.Blocks), "coach_notes": form.CoachNotes, "visibility": form.Visibility, "score_type": form.ScoreType}), "Séance mise à jour")
+	return support.Outcome(r, actions.UpdateWorkout(r, &w, form.workout()), "Séance enregistrée")
 }
 
 func Destroy(r *web.Request) *web.Response {

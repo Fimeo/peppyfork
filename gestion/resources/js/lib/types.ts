@@ -112,6 +112,7 @@ export interface Workout {
     id: number;
     date: string;
     class_type_id: number | null;
+    class_id: number | null;
     title: string;
     blocks: WorkoutBlock[] | null;
     coach_notes: string;
@@ -120,6 +121,7 @@ export interface Workout {
     score_type: ScoreType | null;
     author?: User;
     class_type?: ClassType;
+    class?: ClassSession;
 }
 
 export interface Offer {

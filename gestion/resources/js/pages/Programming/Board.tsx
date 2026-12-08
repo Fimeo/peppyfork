@@ -3,23 +3,33 @@ import { Head, Link, router, usePage } from '@inertiajs/react';
 import WorkoutView from '@/components/WorkoutView';
 import type { SharedProps, Workout } from '@/lib/types';
 import { Icon } from '@/lib/ui';
+import { addDays } from '@/lib/workout';
+
+interface Slot {
+    class_id: number;
+    starts_at: string;
+    workout_id: number | null;
+}
 
 interface Props {
     day: string;
     workouts: Workout[];
-}
-
-function addDays(iso: string, n: number) {
-    const d = new Date(iso.slice(0, 10) + 'T12:00:00Z');
-    d.setUTCDate(d.getUTCDate() + n);
-    return d.toISOString().slice(0, 10);
+    classes: Slot[];
 }
 
 // The whiteboard view: a day's sessions in large print, to copy on the board, print, or leave on
 // a screen in the box...
-export default function Board({ day, workouts }: Props) {
+export default function Board({ day, workouts: all, classes }: Props) {
+    // A session no class follows any more (its classes all have their own) stays off the board...
+    const workouts = classes.length ? all.filter((w) => classes.some((c) => c.workout_id === w.id)) : all;
+    const timesOf = (w: Workout) => classes.filter((c) => c.workout_id === w.id).map((c) => c.starts_at);
     const { box } = usePage<SharedProps>().props;
-    const label = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(day.slice(0, 10) + 'T12:00:00Z'));
+    const label = new Intl.DateTimeFormat('fr-FR', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'long',
+        timeZone: 'UTC',
+    }).format(new Date(day.slice(0, 10) + 'T12:00:00Z'));
     const go = (jour: string) => router.get('/programmation/tableau', { jour }, { preserveState: true });
 
     return (
@@ -57,7 +67,15 @@ export default function Board({ day, workouts }: Props) {
                 <div className={`grid gap-12 ${workouts.length > 1 ? 'lg:grid-cols-2' : ''}`}>
                     {workouts.map((w) => (
                         <section key={w.id}>
-                            {w.class_type && <div className="mb-2 text-xl font-semibold text-volt uppercase">{w.class_type.name}</div>}
+                            <div className="mb-2 flex flex-wrap items-baseline gap-x-3 text-xl font-semibold uppercase">
+                                {w.class_type && <span className="text-volt">{w.class_type.name}</span>}
+                                {timesOf(w).length > 0 && (
+                                    <span className="text-muted normal-case">
+                                        {w.class_id ? 'Cours de ' : ''}
+                                        {timesOf(w).join(' · ')}
+                                    </span>
+                                )}
+                            </div>
                             <WorkoutView workout={w} large coachNotes={false} />
                         </section>
                     ))}

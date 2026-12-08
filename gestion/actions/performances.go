@@ -2,7 +2,6 @@ package actions
 
 import (
 	"context"
-	"time"
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
@@ -153,19 +152,20 @@ func ScoreableWorkouts(ctx context.Context, memberID int64, from, to date.Date) 
 	if err != nil || len(workouts) == 0 {
 		return []models.Workout{}, err
 	}
-	type attended struct {
-		StartsAt    time.Time `db:"starts_at"`
-		ClassTypeID int64     `db:"class_type_id"`
+	attended, err := model.Query[models.Class]().
+		WhereRaw(`id in (select class_id from bookings where user_id = ? and status = 'booked' and attendance is distinct from 'absent')`, memberID).
+		WhereNull("cancelled_at").WhereGe("starts_at", from.In(loc)).WhereLt("starts_at", to.AddDays(1).In(loc)).
+		WhereLe("starts_at", now).Get(ctx)
+	if err != nil {
+		return nil, err
 	}
-	classes, err := db.Select[attended](ctx, `select c.starts_at, c.class_type_id from bookings b join classes c on c.id = b.class_id
-		where b.user_id = ? and b.status = 'booked' and b.attendance is distinct from 'absent' and c.cancelled_at is null
-		and c.starts_at >= ? and c.starts_at < ? and c.starts_at <= ?`, memberID, from.In(loc), to.AddDays(1).In(loc), now)
+	followed, err := ClassWorkouts(ctx, attended)
 	if err != nil {
 		return nil, err
 	}
 	came := func(w models.Workout) bool {
-		for _, c := range classes {
-			if date.Of(c.StartsAt.In(loc)) == w.Date && (w.ClassTypeID == nil || *w.ClassTypeID == c.ClassTypeID) {
+		for _, f := range followed {
+			if f.ID == w.ID {
 				return true
 			}
 		}

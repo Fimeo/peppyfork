@@ -467,6 +467,33 @@ func demo(ctx context.Context) error {
 			}
 		}
 	}
+	// Hyrox has its own programming, and the Monday 20:00 CrossFit class prepares the Open apart...
+	for _, day := range []date.Date{monday.AddDays(2), monday.AddDays(6)} {
+		ht := hyrox.ID
+		w := models.Workout{Date: day, ClassTypeID: &ht, Title: "Hyrox simulation", Visibility: workoutVisibility(day, today),
+			AuthorID: &coaches[1].ID, Blocks: db.NewJSON(hyroxBlocks), ScoreType: scoreTypeOf(hyroxBlocks)}
+		if err := model.Create(ctx, &w); err != nil {
+			return err
+		}
+	}
+	for _, c := range classes {
+		at := c.StartsAt.In(paris)
+		if c.ClassTypeID != cf.ID || date.Of(at) != monday || at.Hour() != 20 {
+			continue
+		}
+		ct := cf.ID
+		w := models.Workout{Date: monday, ClassTypeID: &ct, ClassID: &c.ID, Title: "Prépa Open", Visibility: workoutVisibility(monday, today),
+			AuthorID: &coaches[0].ID, Blocks: db.NewJSON(openPrepBlocks), CoachNotes: "Groupe compétiteurs : standards Open, juges en binôme.",
+			ScoreType: scoreTypeOf(openPrepBlocks)}
+		if err := model.Create(ctx, &w); err != nil {
+			return err
+		}
+		if w.ScoreType != nil && monday.Before(today) {
+			if err := demoWodScores(ctx, w, members[:24], rng); err != nil {
+				return err
+			}
+		}
+	}
 	if err := demoPerformances(ctx, members[:24], coaches[0], today, rng); err != nil {
 		return err
 	}
@@ -551,6 +578,16 @@ type demoWorkout struct {
 	title  string
 	blocks []models.WorkoutBlock
 	notes  string
+}
+
+var hyroxBlocks = []models.WorkoutBlock{
+	{Title: "Échauffement", Kind: "warmup", Content: "1 km run facile\nMobilité hanches"},
+	{Title: "WOD", Kind: "metcon", Format: "for_time", TimeCapMin: minutes(45), Content: "4 tours :\n1 km run\n250 m SkiErg\n25 m sled push\n20 wall balls 6/4 kg"},
+}
+
+var openPrepBlocks = []models.WorkoutBlock{
+	{Title: "Skill", Kind: "skill", Format: "emom", TimeCapMin: minutes(10), Content: "Min 1 : 3 bar muscle-ups\nMin 2 : 30 double unders"},
+	{Title: "WOD", Kind: "metcon", Format: "amrap", TimeCapMin: minutes(12), Content: "12 dumbbell snatches 22,5/15 kg\n9 chest-to-bar\n6 burpees box jump over"},
 }
 
 var demoWorkouts = []demoWorkout{

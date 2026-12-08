@@ -83,14 +83,13 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	loc := support.Location(r)
-	day := date.Of(class.StartsAt.In(loc))
-	workouts, err := model.Query[models.Workout]().WhereEq("date", day).WhereNe("visibility", models.WorkoutDraft).
-		WhereGroup(func(q *model.Builder[models.Workout]) *model.Builder[models.Workout] {
-			return q.WhereEq("class_type_id", class.ClassTypeID).OrWhereRaw("class_type_id is null")
-		}).Get(r)
+	workouts := []models.Workout{}
+	followed, err := actions.WorkoutOf(r, class)
 	if err != nil {
 		return web.Fail(err)
+	}
+	if followed != nil && followed.VisibleTo(models.CurrentUser(r)) {
+		workouts = append(workouts, *followed)
 	}
 	options, err := support.PlanningOptions(r)
 	if err != nil {
@@ -141,6 +140,9 @@ func Update(r *web.Request) *web.Response {
 			"title": form.Title, "notes": form.Notes, "starts_at": start, "ends_at": end, "capacity": form.Capacity,
 			"customized": customized,
 		}); err != nil {
+			return err
+		}
+		if err := actions.FollowClass(ctx, class); err != nil {
 			return err
 		}
 		if grew {

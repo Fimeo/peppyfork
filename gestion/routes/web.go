@@ -19,6 +19,7 @@ import (
 	"app/handlers/classes"
 	"app/handlers/classgenerations"
 	"app/handlers/classtypes"
+	"app/handlers/classworkouts"
 	"app/handlers/dashboard"
 	"app/handlers/demopayments"
 	"app/handlers/emails"
@@ -68,6 +69,7 @@ import (
 	"app/handlers/timeentries"
 	"app/handlers/whiteboards"
 	"app/handlers/workoutcopies"
+	"app/handlers/workoutdays"
 	"app/handlers/workoutpublications"
 	"app/handlers/workouts"
 	"app/team"
@@ -124,12 +126,14 @@ func staffRoutes(route *routing.Router) {
 	route.Put("/cours/{class}", classes.Update)
 	route.Post("/cours/{class}/inscriptions", bookings.Store)
 	route.Post("/cours/{class}/invites", guests.Store)
+	route.Post("/cours/{class}/seance", classworkouts.Store)
 	route.Patch("/inscriptions/{booking}", bookings.Update)
 	route.Delete("/inscriptions/{booking}", bookings.Destroy)
 	route.Get("/checkin/affiche", checkinposters.Show)
 
 	route.Get("/programmation", workouts.Index)
 	route.Get("/programmation/tableau", whiteboards.Show)
+	route.Get("/programmation/jours/{day}", workoutdays.Show)
 	route.Post("/programmation/copies", workoutcopies.Store)
 	route.Post("/programmation", workouts.Store)
 	route.Put("/programmation/{workout}", workouts.Update)

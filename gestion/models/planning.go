@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 )
 
 type ClassType struct {
@@ -109,6 +110,7 @@ type Workout struct {
 	ID          int64                   `json:"id"`
 	Date        date.Date               `json:"date"`
 	ClassTypeID *int64                  `json:"class_type_id"`
+	ClassID     *int64                  `json:"class_id"`
 	Title       string                  `json:"title" db:",default"`
 	Blocks      db.JSON[[]WorkoutBlock] `json:"blocks" db:",default"`
 	CoachNotes  string                  `json:"coach_notes" db:",default"`
@@ -119,7 +121,24 @@ type Workout struct {
 	UpdatedAt   time.Time               `json:"updated_at"`
 
 	ClassType *ClassType `json:"class_type,omitzero" model:"belongs_to"`
+	Class     *Class     `json:"class,omitzero" model:"belongs_to"`
 	Author    *User      `json:"author,omitzero" model:"belongs_to,foreign_key=author_id"`
+}
+
+// VisibleTo tells whether a member of the team may read the session: a draft stays between the
+// managers and its author.
+func (w Workout) VisibleTo(user *User) bool {
+	return w.Visibility != WorkoutDraft || user.IsAdmin() || w.AuthorID != nil && *w.AuthorID == user.ID
+}
+
+// WorkoutsVisibleTo keeps the sessions the team member may read, as VisibleTo does.
+func WorkoutsVisibleTo(user *User) func(*model.Builder[Workout]) *model.Builder[Workout] {
+	return func(q *model.Builder[Workout]) *model.Builder[Workout] {
+		if user.IsAdmin() {
+			return q
+		}
+		return q.WhereRaw("(workouts.visibility <> 'draft' or workouts.author_id = ?)", user.ID)
+	}
 }
 
 func (w Workout) AuditLabel() string {

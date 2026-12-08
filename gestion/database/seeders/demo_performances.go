@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/actions"
 	"app/models"
 )
 
@@ -30,9 +31,17 @@ func scoreTypeOf(blocks []models.WorkoutBlock) *models.ScoreType {
 }
 
 func demoWodScores(ctx context.Context, w models.Workout, members []models.User, rng *rand.Rand) error {
+	came, err := cameTo(ctx, w, members)
+	if err != nil {
+		return err
+	}
+	if len(came) > 0 {
+		members = came
+	}
 	var scores []models.Performance
-	for _, m := range members {
-		if rng.IntN(100) < 55 {
+	// At least one member scores it, so that seeding again leaves it alone...
+	for i, m := range members {
+		if rng.IntN(100) < 55 && (len(scores) > 0 || i < len(members)-1) {
 			continue
 		}
 		p := models.Performance{UserID: m.ID, WorkoutID: &w.ID, Date: w.Date, ScoreType: *w.ScoreType, RX: rng.IntN(100) < 60, EnteredByID: &m.ID}
@@ -168,4 +177,44 @@ func performances(ctx context.Context) error {
 		return err
 	}
 	return demoPerformances(ctx, members, coach, today, rng)
+}
+
+// cameTo keeps the members booked on a class that followed the session.
+func cameTo(ctx context.Context, w models.Workout, members []models.User) ([]models.User, error) {
+	box, err := models.Box(ctx)
+	if err != nil {
+		return nil, err
+	}
+	loc := box.Location()
+	classes, err := model.Query[models.Class]().WhereGe("starts_at", w.Date.In(loc)).WhereLt("starts_at", w.Date.AddDays(1).In(loc)).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	followed, err := actions.ClassWorkouts(ctx, classes)
+	if err != nil {
+		return nil, err
+	}
+	ids := []int64{}
+	for id, f := range followed {
+		if f.ID == w.ID {
+			ids = append(ids, id)
+		}
+	}
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	booked, err := model.Query[models.Booking]().WhereIn("class_id", ids).WhereEq("status", models.Booked).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	came := []models.User{}
+	for _, m := range members {
+		for _, b := range booked {
+			if b.UserID != nil && *b.UserID == m.ID {
+				came = append(came, m)
+				break
+			}
+		}
+	}
+	return came, nil
 }

@@ -60,6 +60,9 @@ function personName(b: Booking) {
 }
 
 export default function ClassShow({ session, bookings, workouts, types, coaches, prices, lateCancel }: Props) {
+    const sessionDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(
+        new Date(session.starts_at),
+    );
     const { auth } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
     const [editing, setEditing] = useState(false);
@@ -358,18 +361,26 @@ export default function ClassShow({ session, bookings, workouts, types, coaches,
                 </div>
 
                 <Card
-                    title="WOD du jour"
+                    title={workouts[0]?.class_id ? 'Séance de ce cours' : 'WOD du jour'}
                     actions={
-                        <Link
-                            href={`/programmation/tableau?jour=${session.starts_at.slice(0, 10)}`}
-                            className="text-xs font-semibold text-volt"
-                        >
-                            Tableau →
-                        </Link>
+                        <div className="flex gap-3">
+                            <Link
+                                href={`/programmation/jours/${sessionDay}?${workouts[0]?.class_id ? `cours=${session.id}` : `type=${session.class_type_id}`}`}
+                                className="text-xs font-semibold text-volt"
+                            >
+                                Programmer →
+                            </Link>
+                            <Link
+                                href={`/programmation/tableau?jour=${sessionDay}`}
+                                className="text-xs font-semibold text-volt"
+                            >
+                                Tableau →
+                            </Link>
+                        </div>
                     }
                 >
                     {workouts.length === 0 ? (
-                        <p className="text-sm text-muted">Pas de séance programmée pour ce jour.</p>
+                        <p className="text-sm text-muted">Pas de séance programmée pour ce cours.</p>
                     ) : (
                         workouts.map((w) => <WorkoutView key={w.id} workout={w} />)
                     )}

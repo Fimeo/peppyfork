@@ -32,7 +32,17 @@ export const formatLabel = (key?: string) => formats.find((f) => f.key === key)?
 export const kindTitle = (kind: string) => blockKinds.find((k) => k.kind === kind)?.title ?? kind;
 
 // One-click lines for the text of a block...
-export const snippets = ['21-15-9', '5 × 5 @ 75 %', '3 × 10', '1 RM du jour', 'Repos 2 min', 'En binôme', 'En équipe de 3', 'Scaling : ', 'RX : '];
+export const snippets = [
+    '21-15-9',
+    '5 × 5 @ 75 %',
+    '3 × 10',
+    '1 RM du jour',
+    'Repos 2 min',
+    'En binôme',
+    'En équipe de 3',
+    'Scaling : ',
+    'RX : ',
+];
 
 // A few classic benchmark sessions, to start from...
 export const benchmarks: { name: string; format: string; cap: number; content: string }[] = [
@@ -43,7 +53,12 @@ export const benchmarks: { name: string; format: string; cap: number; content: s
     { name: 'Annie', format: 'for_time', cap: 12, content: '50-40-30-20-10\nDouble unders\nSit-ups' },
     { name: 'Karen', format: 'for_time', cap: 15, content: '150 wall balls 9/6 kg' },
     { name: 'Diane', format: 'for_time', cap: 12, content: '21-15-9\nDeadlifts 102/70 kg\nHandstand push-ups' },
-    { name: 'Murph', format: 'for_time', cap: 60, content: '1 mile run\n100 tractions\n200 pompes\n300 air squats\n1 mile run\n(gilet 9/6 kg en RX)' },
+    {
+        name: 'Murph',
+        format: 'for_time',
+        cap: 60,
+        content: '1 mile run\n100 tractions\n200 pompes\n300 air squats\n1 mile run\n(gilet 9/6 kg en RX)',
+    },
 ];
 
 // Ready-made session structures for a new day...
@@ -87,6 +102,27 @@ export const visibilities: { key: WorkoutVisibility; label: string; hint: string
     { key: 'coaches', label: 'Coachs', hint: "L'équipe le voit pour préparer le cours et le tableau", tone: 'info' },
     { key: 'members', label: 'Adhérents', hint: 'Aussi visible des adhérents (selon leur formule)', tone: 'ok' },
 ];
+
+export type WorkoutStatus = WorkoutVisibility | 'empty';
+
+// The state of a class type's (or class's) programming for a day, as the week and the day show it.
+export const statuses: Record<WorkoutStatus, { label: string; tone: string }> = {
+    empty: { label: 'Vide', tone: 'muted' },
+    draft: { label: 'Brouillon', tone: 'warn' },
+    coaches: { label: 'Coachs', tone: 'info' },
+    members: { label: 'Adhérents', tone: 'ok' },
+};
+
+export function addDays(iso: string, n: number) {
+    const d = new Date(iso.slice(0, 10) + 'T12:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+}
+
+export const dayLabel = (iso: string, weekday: 'long' | 'short' = 'long') =>
+    new Intl.DateTimeFormat('fr-FR', { weekday, day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+        new Date(iso.slice(0, 10) + 'T12:00:00Z'),
+    );
 
 export function blockSummary(b: WorkoutBlock) {
     return [formatLabel(b.format), b.time_cap_min ? `Cap ${b.time_cap_min} min` : null].filter(Boolean).join(' · ');
