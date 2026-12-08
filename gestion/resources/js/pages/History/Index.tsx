@@ -22,6 +22,7 @@ export const entityLabel: Record<string, string> = {
     sale: 'Vente',
     stock_movement: 'Stock',
     feed_post: 'Feed',
+    prospect: 'Prospect',
     email_template: "Modèle d'e-mail",
     reminder_rule: 'Relance',
     box_settings: 'Paramètres',

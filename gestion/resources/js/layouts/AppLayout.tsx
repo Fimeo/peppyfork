@@ -17,6 +17,7 @@ const nav: NavItem[] = [
     { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
     { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
     { href: '/adherents', label: 'Adhérents', icon: 'users' },
+    { href: '/prospects', label: 'Prospects', icon: 'user' },
     { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
     { href: '/galerie', label: 'Galerie', icon: 'image' },
     { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },

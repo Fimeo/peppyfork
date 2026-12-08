@@ -16,6 +16,7 @@ type ClassType struct {
 	DefaultCapacity    int64     `json:"default_capacity"`
 	DefaultDurationMin int64     `json:"default_duration_min"`
 	Archived           bool      `json:"archived" db:",default"`
+	OpenToTrials       bool      `json:"open_to_trials"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 }

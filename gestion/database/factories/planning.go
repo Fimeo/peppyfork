@@ -9,7 +9,7 @@ import (
 )
 
 var ClassType = factory.New(func(fake *factory.Faker) models.ClassType {
-	return models.ClassType{Name: "CrossFit", Color: "#d8ff3e", DefaultCapacity: 12, DefaultDurationMin: 60}
+	return models.ClassType{Name: "CrossFit", Color: "#d8ff3e", DefaultCapacity: 12, DefaultDurationMin: 60, OpenToTrials: true}
 })
 
 // Class makes a CrossFit class tomorrow at 18:00 for 12 people.

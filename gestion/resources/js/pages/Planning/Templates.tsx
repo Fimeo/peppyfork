@@ -223,6 +223,7 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
         default_capacity: type?.default_capacity ?? 12,
         default_duration_min: type?.default_duration_min ?? 60,
         archived: type?.archived ?? false,
+        open_to_trials: type?.open_to_trials ?? true,
     });
     return (
         <form
@@ -248,6 +249,10 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
             <Field label="Description" className="col-span-2" error={form.errors.description}>
                 <textarea className="field" rows={2} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>
+            <label className="col-span-2 flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={form.data.open_to_trials} onChange={(e) => form.setData('open_to_trials', e.target.checked)} className="accent-volt" />{' '}
+                Proposé pour les séances d'essai (formulaire public)
+            </label>
             {type && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
                     <input type="checkbox" checked={form.data.archived} onChange={(e) => form.setData('archived', e.target.checked)} className="accent-volt" /> Archivé

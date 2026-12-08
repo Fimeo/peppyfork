@@ -18,6 +18,7 @@ type Form struct {
 	DefaultCapacity    int64  `json:"default_capacity"`
 	DefaultDurationMin int64  `json:"default_duration_min"`
 	Archived           bool   `json:"archived"`
+	OpenToTrials       bool   `json:"open_to_trials"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -36,7 +37,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	t := models.ClassType{Name: form.Name, Color: form.Color, Description: form.Description,
-		DefaultCapacity: form.DefaultCapacity, DefaultDurationMin: form.DefaultDurationMin}
+		DefaultCapacity: form.DefaultCapacity, DefaultDurationMin: form.DefaultDurationMin, OpenToTrials: form.OpenToTrials}
 	return support.Outcome(r, model.Create(r, &t), "Type de cours créé")
 }
 
@@ -50,5 +51,6 @@ func Update(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return support.Outcome(r, model.Update(r, &t, db.Values{"name": form.Name, "color": form.Color, "description": form.Description,
-		"default_capacity": form.DefaultCapacity, "default_duration_min": form.DefaultDurationMin, "archived": form.Archived}), "Type de cours modifié")
+		"default_capacity": form.DefaultCapacity, "default_duration_min": form.DefaultDurationMin, "archived": form.Archived,
+		"open_to_trials": form.OpenToTrials}), "Type de cours modifié")
 }

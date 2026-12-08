@@ -77,6 +77,9 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 		if err := model.Create(ctx, &sub); err != nil {
 			return err
 		}
+		if err := convertProspects(ctx, member, offer); err != nil {
+			return err
+		}
 		amount := firstMonth + sub.RegistrationFee
 		if amount == 0 {
 			return nil

@@ -31,6 +31,7 @@ var All = slices.Concat(
 	audited[models.CoachTimeEntry]("coach_time"),
 	audited[models.Exercise]("exercise"),
 	audited[models.Media]("media", "position", "thumb_path"),
+	audited[models.Prospect]("prospect"),
 )
 
 // masked columns show in the history that they changed, never their value...

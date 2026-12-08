@@ -94,10 +94,10 @@ func demo(ctx context.Context) error {
 	coaches := staff[2:]
 
 	types := []models.ClassType{
-		{Name: "CrossFit", Color: "#d8ff3e", DefaultCapacity: 14, DefaultDurationMin: 60, Description: "Le WOD du jour, tous niveaux, adapté par le coach."},
-		{Name: "Haltérophilie", Color: "#9db4ff", DefaultCapacity: 10, DefaultDurationMin: 75, Description: "Arraché, épaulé-jeté : technique et force."},
-		{Name: "Gymnastique", Color: "#ffb23e", DefaultCapacity: 12, DefaultDurationMin: 60, Description: "Tractions, muscle-up, handstand."},
-		{Name: "Hyrox", Color: "#ff5d5d", DefaultCapacity: 16, DefaultDurationMin: 60, Description: "Endurance et préparation aux courses Hyrox."},
+		{Name: "CrossFit", OpenToTrials: true, Color: "#d8ff3e", DefaultCapacity: 14, DefaultDurationMin: 60, Description: "Le WOD du jour, tous niveaux, adapté par le coach."},
+		{Name: "Haltérophilie", OpenToTrials: true, Color: "#9db4ff", DefaultCapacity: 10, DefaultDurationMin: 75, Description: "Arraché, épaulé-jeté : technique et force."},
+		{Name: "Gymnastique", OpenToTrials: true, Color: "#ffb23e", DefaultCapacity: 12, DefaultDurationMin: 60, Description: "Tractions, muscle-up, handstand."},
+		{Name: "Hyrox", OpenToTrials: true, Color: "#ff5d5d", DefaultCapacity: 16, DefaultDurationMin: 60, Description: "Endurance et préparation aux courses Hyrox."},
 		{Name: "Open Box", Color: "#8e8e95", DefaultCapacity: 20, DefaultDurationMin: 90, Description: "Entraînement libre, sans coaching."},
 	}
 	if err := model.CreateMany(ctx, types); err != nil {
@@ -515,6 +515,9 @@ func demo(ctx context.Context) error {
 		}
 	}
 	if err := model.CreateMany(ctx, entries); err != nil {
+		return err
+	}
+	if err := demoProspects(ctx, staff[1], staff[0], today, now); err != nil {
 		return err
 	}
 	return media(ctx)

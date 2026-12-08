@@ -192,6 +192,11 @@ func AddGuest(ctx context.Context, class models.Class, member models.User, guest
 		if err := model.Create(ctx, &booking); err != nil {
 			return err
 		}
+		if guest.Kind == "trial" {
+			if err := trialBooked(ctx, member, booking); err != nil {
+				return err
+			}
+		}
 		if guest.PriceCents > 0 {
 			label := "Drop-in"
 			if guest.Kind == "trial" {

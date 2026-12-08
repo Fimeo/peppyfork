@@ -59,6 +59,9 @@ import (
 	"app/handlers/planning"
 	"app/handlers/productrestorations"
 	"app/handlers/products"
+	"app/handlers/prospectaccounts"
+	"app/handlers/prospects"
+	"app/handlers/prospecttrials"
 	"app/handlers/reminderruns"
 	"app/handlers/reminders"
 	"app/handlers/salecancellations"
@@ -76,6 +79,7 @@ import (
 	"app/handlers/support"
 	"app/handlers/testemails"
 	"app/handlers/timeentries"
+	"app/handlers/trialrequests"
 	"app/handlers/whiteboards"
 	"app/handlers/workoutcopies"
 	"app/handlers/workoutdays"
@@ -95,6 +99,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/paiement-demo/{subscription}", demopayments.Show).Name("demo-payment").Middleware(middleware.ValidateSignature{})
 	route.Post("/paiement-demo/{subscription}", demopayments.Store).Middleware(middleware.ValidateSignature{})
 	route.Get("/paiement-merci", demopayments.Thanks)
+
+	// The public trial form, linked from the box's website and social networks...
+	route.Get("/essai", trialrequests.Create)
+	route.Post("/essai", trialrequests.Store)
 
 	// The members' own space: their planning, bookings and account...
 	route.Middleware(auth.Authenticate{}, team.Members{}).Group(func(route *routing.Router) {
@@ -179,6 +187,8 @@ func staffRoutes(route *routing.Router) {
 	route.Put("/feed/{post}", feedposts.Update)
 	route.Delete("/feed/{post}", feedposts.Destroy)
 
+	route.Get("/prospects", prospects.Index)
+
 	route.Get("/heures", hours.Index)
 	route.Get("/heures/export", hoursexports.Show)
 	route.Post("/heures", timeentries.Store)
@@ -247,6 +257,12 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/equipe", staff.Store)
 	route.Put("/equipe/{member}", staff.Update)
 	route.Post("/equipe/{member}/mot-de-passe", memberpasswords.Store)
+
+	route.Post("/prospects", prospects.Store)
+	route.Put("/prospects/{prospect}", prospects.Update)
+	route.Delete("/prospects/{prospect}", prospects.Destroy)
+	route.Post("/prospects/{prospect}/essai", prospecttrials.Store)
+	route.Post("/prospects/{prospect}/compte", prospectaccounts.Store)
 
 	route.Get("/historique", history.Index)
 	route.Get("/parametres", settings.Show)

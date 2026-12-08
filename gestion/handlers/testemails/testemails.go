@@ -31,6 +31,7 @@ func Store(r *web.Request) *web.Response {
 		"formule": "Illimité", "fin": "samedi 31 janvier", "montant": "99 €",
 		"libelle": "Illimité · janvier", "lien": "https://exemple.fr/paiement", "titre": "Compétition interne", "texte": "Inscriptions ouvertes !",
 		"jours": "14", "recent": "3", "avant": "8", "produit": "Whey 1 kg", "stock": "2", "sujet": "Message de test", "message": "Ceci est un test.",
+		"telephone": "06 12 34 56 78", "essai": "CrossFit le lundi 12 janvier à 18h00",
 	}
 	err = actions.SendTest(r, form.Key, *me, sample)
 	return support.Outcome(r, err, "E-mail de test envoyé à "+me.Email)

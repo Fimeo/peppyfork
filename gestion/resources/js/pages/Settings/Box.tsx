@@ -19,7 +19,7 @@ const notificationLabels: [string, string][] = [
     ['media_tagged', 'Identification sur une photo'],
 ];
 
-export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; logoUrl: string }) {
+export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSettings; logoUrl: string; trialUrl: string }) {
     const form = useForm({
         name: box.name,
         description: box.description,
@@ -551,6 +551,8 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                                 )}
                         </Card>
                     </div>
+                    <div className="space-y-5">
+                    <TrialLink url={trialUrl} boxName={box.name} />
                     <Card title="Notifications e-mail" className="h-fit">
                         <p className="mb-3 text-xs text-muted">Les textes se modifient dans E-mails & relances.</p>
                         <div className="divide-y divide-line">
@@ -566,8 +568,52 @@ export default function BoxSettingsPage({ box, logoUrl }: { box: BoxSettings; lo
                             ))}
                         </div>
                     </Card>
+                    </div>
                 </div>
             </form>
         </AppLayout>
+    );
+}
+
+// TrialLink is what the box shares to bring in newcomers: the public trial form's address, and a
+// button to paste on its website. A plain link rather than an iframe, which browsers keep from
+// sending the form's session from another site...
+function TrialLink({ url, boxName }: { url: string; boxName: string }) {
+    const [copied, setCopied] = useState('');
+    const snippet = `<a href="${url}" target="_blank" rel="noopener" style="display:inline-block;padding:12px 22px;border-radius:12px;background:#111;color:#fff;font-weight:600;text-decoration:none;font-family:sans-serif">Réserver une séance d'essai chez ${boxName.replace(/[<>"&]/g, '')}</a>`;
+    const copy = (key: string, text: string) => {
+        void navigator.clipboard?.writeText(text);
+        setCopied(key);
+        setTimeout(() => setCopied(''), 2000);
+    };
+    return (
+        <Card title="Séance d'essai en ligne" className="h-fit">
+            <p className="mb-3 text-xs text-muted">
+                Le formulaire public crée un prospect, réserve l'essai sur un cours ouvert aux essais (réglable par type de cours dans le planning
+                type) et prévient l'équipe.
+            </p>
+            <Field label="Lien à partager">
+                <div className="flex gap-2">
+                    <input className="field" readOnly value={url} onFocus={(e) => e.target.select()} />
+                    <button type="button" className="btn btn-sm" onClick={() => copy('url', url)}>
+                        <Icon name={copied === 'url' ? 'check' : 'copy'} className="size-4" />
+                    </button>
+                </div>
+            </Field>
+            <Field label="Bouton pour votre site" className="mt-3" hint="À coller dans le code HTML de votre site.">
+                <textarea className="field font-mono text-xs" rows={4} readOnly value={snippet} onFocus={(e) => e.target.select()} />
+            </Field>
+            <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className="btn btn-sm" onClick={() => copy('snippet', snippet)}>
+                    <Icon name={copied === 'snippet' ? 'check' : 'copy'} className="size-4" /> Copier le bouton
+                </button>
+                <a href={url} target="_blank" rel="noopener" className="btn btn-sm">
+                    <Icon name="eye" className="size-4" /> Voir le formulaire
+                </a>
+                <Link href="/prospects" className="btn btn-sm">
+                    <Icon name="user" className="size-4" /> Prospects
+                </Link>
+            </div>
+        </Card>
     );
 }

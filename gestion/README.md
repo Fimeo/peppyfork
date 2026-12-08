@@ -50,6 +50,7 @@ La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 - la programmation de deux semaines : celle-ci publiée aux adhérents, la suivante préparée pour les coachs ;
 - des perfs et scores de WOD pour les adhérents, et des photos de séances (`go run . db:seed performances` et `go run . db:seed media` pour les ajouter à une base déjà remplie) ;
 - le temps de travail des coachs ;
+- des prospects à chaque étape du pipeline, dont les séances d'essai ;
 - un cours complet demain à 18 h, avec une liste d'attente.
 
 ### Tests
@@ -72,6 +73,7 @@ npx tsc --noEmit     # typage du front
 | **Performances** | Catalogue de mouvements et benchmarks (`/mouvements`) : charge, temps, répétitions, distance, rounds, calories. L'adhérent note ses perfs (RX ou adapté), ses records sont calculés automatiquement, avec une courbe d'évolution par mouvement. Score du WOD du jour quand le coach lui donne un type de score, avec un classement visible si la formule montre les inscrits. Onglet « Performances » sur la fiche adhérent, où un coach peut noter une perf pour un athlète |
 | **Pointage** | Réglable dans Paramètres. QR code affiché à l'entrée (`/checkin/affiche`), renouvelé toutes les 5 minutes, ou bouton « Je suis là » par géolocalisation (rayon autour de la box, HTTPS requis en production). L'adhérent pointe pour un cours dont la fenêtre est ouverte, y compris le suivant pendant que le cours en cours n'est pas fini, peut réserver et pointer sur place, et réserver un cours plus tard dans la journée. La page du cours montre qui a pointé, quand et comment Pensé pour téléphone |
 | **Adhérents** | Recherche et filtres (actifs, impayés, inactifs, sans formule…). Création de compte avec e-mail de bienvenue et mot de passe provisoire. Adresse, téléphone, contact d'urgence, certificat médical. IBAN avec contrôle de la clé et mandat SEPA. Réinitialisation du mot de passe, e-mail direct. Archivage, qui annule les réservations à venir (la liste d'attente en profite) et met fin aux formules le jour même, y compris chez le prestataire et pendant un engagement. Statistiques de fréquentation et historique |
+| **Prospects** | Formulaire public de séance d'essai (`/essai`, sans compte, aux couleurs de la box) : prénom, nom, e-mail, téléphone, niveau, objectif, choix d'un créneau parmi les cours à venir ouverts aux essais (réglage par type de cours) et pas complets, consentement. Protégé par un champ piège et une limite de demandes par connexion. Il crée le prospect et, si un créneau est choisi, la séance d'essai sur un compte avec téléphone, puis envoie un e-mail de confirmation (modèle « Demande d'essai reçue ») et prévient les gérants et admins (modèle « Nouveau prospect »), deux modèles désactivables. Page « Prospects » (`/prospects`) : pipeline nouveau, contacté, essai réservé, essai fait, converti, perdu (avec la raison), compteurs et filtres par statut, source (formulaire, accueil, réseaux, parrainage, autre) et responsable, notes, prochaine relance et liste des relances du jour. Création à l'accueil, réservation d'un essai et ouverture du compte depuis la fiche. Le prospect avance tout seul : essai réservé (aussi depuis la page du cours), essai fait quand la présence est notée, converti à sa première formule (hors formule d'essai). Lien à partager et bouton à coller sur le site dans Paramètres |
 | **Abonnements** | Formules illimitées, cartes de N séances, abonnements à durée. Règles de réservation par formule : X séances par semaine ou par mois, X réservations à l'avance en même temps, WOD visible ou non, liste des inscrits visible ou non (l'accueil peut toujours forcer). Engagement, prix personnalisé. Frais d'inscription à la discrétion de l'accueil : proposés pour un premier abonnement, modifiables ou offerts. Une formule qui a des abonnés évolue par nouvelle version : la nouvelle est proposée aux nouveaux adhérents, les abonnés actuels gardent l'ancienne (tarif et règles), qui reste attribuable à la main comme tarif spécial. On peut aussi corriger une formule pour tout le monde, sans toucher au tarif de chacun. Pause (qui prolonge la fin), résiliation, lien de paiement pour les formules réglées en ligne. Échéance au choix de la box : date anniversaire, ou le 1er du mois avec un premier mois au prorata |
 | **Paiements** | Liste filtrable, encaissement à l'accueil d'un impayé (CB, espèces, chèque, virement), sans changer le mode de paiement de la formule (le prélèvement SEPA reste la règle), marquage payé ou refusé. Export CSV pour la comptabilité : une ligne par article vendu ou par formule, avec le client (adhérent ou client de passage), la nature (boutique, abonnement, formule, séance), les dates d'échéance et d'encaissement, le moyen, le prestataire et sa référence pour le rapprochement bancaire |
 | **Boutique & stock** | Caisse tactile. Chaque vente est rattachée à un adhérent, ou à un client de passage nommé, et à son paiement. Le client peut être corrigé après coup, et les achats apparaissent sur la fiche de l'adhérent. Vente sur le compte d'un adhérent, annulation qui remet le stock. Produits ajoutés, modifiés et retirés : un produit déjà vendu est archivé, et peut être remis en vente ; sinon il est supprimé. Suivi du stock désactivable par produit (café, location…). Prix d'achat et marge (prix plafonnés à 10 000 €). Entrées, pertes et inventaire. Alerte de stock bas par e-mail |
@@ -85,13 +87,16 @@ npx tsc --noEmit     # typage du front
 
 | | Gérant | Admin / accueil | Coach | Adhérent |
 | --- | :-: | :-: | :-: | :-: |
+| Demander une séance d'essai (formulaire public `/essai`, ouvert à tous, même sans compte) | ✓ | ✓ | ✓ | ✓ |
 | Réserver / annuler ses cours, voir sa formule (espace adhérent) | | | | ✓ |
 | Planning, cours, inscriptions, présences, feed, boutique (vente) | ✓ | ✓ | ✓ | |
 | Programmation : écrire, voir les séances prêtes, tableau | ✓ | ✓ | ✓ (ses brouillons) | |
 | Fiches adhérents (lecture) | ✓ | ✓ | ✓ | |
+| Prospects (lecture) | ✓ | ✓ | ✓ | |
 | Ses propres heures | ✓ | ✓ | ✓ | |
 | Créer ou annuler des cours, planning type, publier la semaine | ✓ | ✓ | | |
 | Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | | |
+| Prospects : créer, suivre, réserver un essai, ouvrir le compte | ✓ | ✓ | | |
 | Heures de toute l'équipe, historique, paramètres de la box | ✓ | ✓ | | |
 | Gérer l'équipe (dont nommer un gérant) | ✓ | ✓ (sauf gérants) | | |
 

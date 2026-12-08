@@ -37,6 +37,7 @@ export interface ClassType {
     default_capacity: number;
     default_duration_min: number;
     archived: boolean;
+    open_to_trials: boolean;
 }
 
 export interface Booking {
