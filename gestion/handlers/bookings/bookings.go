@@ -1,9 +1,6 @@
 package bookings
 
 import (
-	"context"
-
-	"go.laravel.com/date"
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -63,25 +60,14 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	values := db.Values{"attendance": form.Attendance, "paid": form.Paid}
-	if attendance, ok := form.Attendance.Get(); ok {
-		present := attendance != nil && *attendance == "present"
-		switch {
-		case present && booking.CheckedInAt == nil:
-			values["checked_in_at"], values["checkin_method"] = date.Now(r), actions.CheckinDesk
-		case !present:
-			values["checked_in_at"], values["checkin_method"] = nil, nil
+	if paid, ok := form.Paid.Get(); ok {
+		if err := model.Update(r, &booking, db.Values{"paid": paid}); err != nil {
+			return web.Fail(err)
 		}
 	}
-	err = db.Transaction(r, func(ctx context.Context) error {
-		if err := model.Update(ctx, &booking, values); err != nil {
-			return err
-		}
-		if attendance, ok := form.Attendance.Get(); ok && attendance != nil && *attendance == "present" {
-			return actions.TrialAttended(ctx, booking)
-		}
-		return nil
-	})
+	if attendance, ok := form.Attendance.Get(); ok {
+		err = actions.MarkAttendance(r, booking, attendance)
+	}
 	return support.Outcome(r, err, "Enregistré")
 }
 

@@ -1,15 +1,17 @@
 import { Link } from '@inertiajs/react';
 
-import { bookingRules } from '@/lib/format';
+import { bookingRules, dateTime } from '@/lib/format';
 import type { Membership } from '@/lib/types';
 
 // MembershipCard sums up the member's formula and how much of it they have used...
 export default function MembershipCard({ membership }: { membership: Membership }) {
     const offer = membership.subscription?.offer;
+    const absences = <NoShowNotice membership={membership} />;
     if (!offer) {
         return (
             <div className="card p-4 text-sm text-muted">
                 Pas de formule en cours : passe à l'accueil pour t'abonner. <Link href="/espace/compte" className="text-volt">Mon compte →</Link>
+                {absences}
             </div>
         );
     }
@@ -45,6 +47,28 @@ export default function MembershipCard({ membership }: { membership: Membership 
                     <div className="h-display text-2xl text-volt">{left}</div>
                 </div>
             )}
+            {absences}
+        </div>
+    );
+}
+
+// NoShowNotice tells the member how many classes they missed without cancelling, and when their
+// bookings are suspended for it...
+function NoShowNotice({ membership: m }: { membership: Membership }) {
+    if (m.banned_until) {
+        return (
+            <div className="mt-2 w-full rounded-lg bg-danger/10 px-3 py-2 text-sm text-danger">
+                Tes réservations sont suspendues jusqu'au {dateTime(m.banned_until)} : {m.no_shows} absence(s) sans
+                prévenir en {m.no_show_window_days} jours. Passe à l'accueil si c'est une erreur.
+            </div>
+        );
+    }
+    if (m.no_shows === 0) return null;
+    return (
+        <div className="mt-2 w-full text-xs text-warn">
+            {m.no_shows} absence(s) sans prévenir ces {m.no_show_window_days} derniers jours
+            {m.no_show_ban_after > 0 && ` : réservations suspendues à partir de ${m.no_show_ban_after}`}. Pense à
+            annuler si tu ne peux pas venir.
         </div>
     );
 }

@@ -12,7 +12,9 @@ import (
 func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Job(jobs.GenerateClasses{Weeks: 4}).DailyAt("04:00").OnOneRunner()
 	s.Job(jobs.ExpireSubscriptions{}).DailyAt("05:00").OnOneRunner()
+	s.Job(jobs.CreateFollowUpTasks{}).DailyAt("05:15").OnOneRunner()
 	s.Job(jobs.BillMemberships{}).DailyAt("05:30").OnOneRunner()
 	s.Job(jobs.DebitDuePayments{}).DailyAt("06:00").OnOneRunner()
 	s.Job(jobs.RunReminders{}).DailyAt("09:00").OnOneRunner()
+	s.Job(jobs.MarkMissedClasses{}).HourlyAt(10).OnOneRunner()
 }

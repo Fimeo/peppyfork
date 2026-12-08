@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CollectPayment from '@/components/CollectPayment';
+import { MemberNotes, MemberTasks, NoShowList } from '@/components/FollowUp';
 import MemberForm from '@/components/MemberForm';
 import { deletePerformance, PerformanceBoard, PerformanceForm } from '@/components/Performances';
 import AppLayout from '@/layouts/AppLayout';
@@ -24,12 +25,15 @@ import type {
     AuditLog,
     Booking,
     Exercise,
+    MemberNote,
+    NoShow,
     Offer,
     Payment,
     Performance,
     Sale,
     SentEmail,
     SharedProps,
+    StaffTask,
     Subscription,
     User,
 } from '@/lib/types';
@@ -47,6 +51,11 @@ interface Props {
     purchases: Sale[];
     performances: Performance[];
     exercises: Exercise[];
+    notes: MemberNote[];
+    noShows: NoShow[];
+    tasks: StaffTask[];
+    staff: User[];
+    penalties: { banned_until: string | null; recent: number };
     stats: {
         visits: number;
         visits_30: number;
@@ -80,6 +89,11 @@ export default function MemberShow({
     purchases,
     performances,
     exercises,
+    notes,
+    noShows,
+    tasks,
+    staff,
+    penalties,
     stats,
 }: Props) {
     const { auth, online_payments: online } = usePage<SharedProps>().props;
@@ -106,6 +120,9 @@ export default function MemberShow({
                     </h1>
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
                         {archived && <Badge tone="danger">Archivé</Badge>}
+                        {penalties.banned_until && (
+                            <Badge tone="danger">Réservations suspendues jusqu'au {date(penalties.banned_until)}</Badge>
+                        )}
                         <a href={`mailto:${member.email}`} className="hover:text-volt">
                             {member.email}
                         </a>
@@ -491,6 +508,9 @@ export default function MemberShow({
                 </div>
 
                 <div className="space-y-5">
+                    <MemberNotes memberId={member.id} notes={notes} />
+                    <MemberTasks member={member} tasks={tasks} staff={staff} />
+                    <NoShowList noShows={noShows} penalties={penalties} />
                     <Card title="Coordonnées">
                         <dl className="space-y-2 text-sm">
                             <Row

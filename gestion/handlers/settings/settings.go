@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"cmp"
 	"strings"
 
 	"go.laravel.com/config"
@@ -47,6 +48,11 @@ type Form struct {
 	BillingAnchor         string               `json:"billing_anchor"`
 	WaitlistEnabled       bool                 `json:"waitlist_enabled"`
 	LateCancelUsesSession bool                 `json:"late_cancel_uses_session"`
+	NoShowUsesSession     bool                 `json:"no_show_uses_session"`
+	NoShowFeeCents        int64                `json:"no_show_fee_cents"`
+	NoShowBanAfter        int64                `json:"no_show_ban_after"`
+	NoShowBanWindowDays   int64                `json:"no_show_ban_window_days"`
+	NoShowBanDays         int64                `json:"no_show_ban_days"`
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
 	TrialPriceCents       int64                `json:"trial_price_cents"`
 	Notifications         models.Notifications `json:"notifications"`
@@ -87,6 +93,10 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BillingAnchor, rule.Required, rule.In(models.AnchorAnniversary, models.AnchorFirstOfMonth)),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
+		rule.Field(&f.NoShowFeeCents, rule.Between(0, 100_000)),
+		rule.Field(&f.NoShowBanAfter, rule.Between(0, 20)),
+		rule.Field(&f.NoShowBanWindowDays, rule.When(f.NoShowBanAfter > 0, rule.Required), rule.Between(0, 365)),
+		rule.Field(&f.NoShowBanDays, rule.When(f.NoShowBanAfter > 0, rule.Required), rule.Between(0, 90)),
 		rule.Field(&f.Latitude, rule.When(f.CheckinGeo, rule.Required), rule.Between(-90.0, 90.0)),
 		rule.Field(&f.Longitude, rule.When(f.CheckinGeo, rule.Required), rule.Between(-180.0, 180.0)),
 		rule.Field(&f.CheckinRadiusM, rule.Between(20, 2000)),
@@ -121,7 +131,9 @@ func Update(r *web.Request) *web.Response {
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications),
 		"checkin_enabled": form.CheckinEnabled, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
 		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
-		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes}
+		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes,
+		"no_show_uses_session": form.NoShowUsesSession, "no_show_fee_cents": form.NoShowFeeCents, "no_show_ban_after": form.NoShowBanAfter,
+		"no_show_ban_window_days": cmp.Or(form.NoShowBanWindowDays, 30), "no_show_ban_days": cmp.Or(form.NoShowBanDays, 7)}
 	values["primary_color"] = colorOr(form.PrimaryColor, models.DefaultPrimaryColor)
 	values["secondary_color"] = colorOr(form.SecondaryColor, models.DefaultSecondaryColor)
 	disk := storage.Use("public")

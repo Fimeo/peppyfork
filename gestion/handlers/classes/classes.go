@@ -116,6 +116,14 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	alerts, err := pinnedNotes(r, bookings, me)
+	if err != nil {
+		return web.Fail(err)
+	}
+	noShows, err := model.Query[models.NoShow]().WhereEq("class_id", class.ID).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	return inertia.Render("Classes/Show", inertia.Props{
 		"media":        media,
@@ -128,6 +136,8 @@ func Show(r *web.Request) *web.Response {
 		"coaches":      options.Coaches,
 		"prices":       map[string]int64{"dropin": box.DropinPriceCents, "trial": box.TrialPriceCents},
 		"lateCancel":   late,
+		"alerts":       alerts,
+		"noShows":      noShows,
 	})
 }
 
@@ -194,4 +204,23 @@ func mustID(r *web.Request) int64 {
 
 func sameID(a, b *int64) bool {
 	return a == nil && b == nil || a != nil && b != nil && *a == *b
+}
+
+// pinnedNotes are the pinned notes on the people booked that me may read, by member: an injury
+// the coach should know of before the class...
+func pinnedNotes(ctx context.Context, bookings []models.Booking, me *models.User) (map[int64][]models.MemberNote, error) {
+	ids := []int64{0}
+	for _, b := range bookings {
+		if b.UserID != nil && b.IsActive() {
+			ids = append(ids, *b.UserID)
+		}
+	}
+	notes, err := model.Query[models.MemberNote]().With("author").Scope(models.NotesVisibleTo(me)).
+		WhereEq("pinned", true).WhereIn("member_id", ids).OrderByDesc("created_at").Get(ctx)
+	alerts := map[int64][]models.MemberNote{}
+	for _, n := range notes {
+		n.Author = n.Author.Card()
+		alerts[n.MemberID] = append(alerts[n.MemberID], n)
+	}
+	return alerts, err
 }

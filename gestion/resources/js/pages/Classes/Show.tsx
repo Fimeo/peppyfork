@@ -2,6 +2,7 @@ import { Link, router, useForm, usePage, usePoll } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import ClassForm from '@/components/ClassForm';
+import { NoteAlerts } from '@/components/FollowUp';
 import { MediaGrid } from '@/components/Media';
 import MediaManager from '@/components/MediaManager';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
@@ -13,6 +14,8 @@ import type {
     ClassSession,
     ClassType,
     MediaItem,
+    MemberNote,
+    NoShow,
     SharedProps,
     TaggablePerson,
     User,
@@ -31,6 +34,8 @@ interface Props {
     media: MediaItem[];
     workoutMedia: MediaItem[];
     taggable: TaggablePerson[];
+    alerts: Record<string, MemberNote[]>;
+    noShows: NoShow[];
 }
 
 const TZ = 'Europe/Paris';
@@ -84,6 +89,8 @@ export default function ClassShow({
     media,
     workoutMedia,
     taggable,
+    alerts,
+    noShows,
 }: Props) {
     const sessionDay = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris' }).format(
         new Date(session.starts_at),
@@ -272,7 +279,21 @@ export default function ClassShow({
                                                 {b.kind === 'trial' && <Badge tone="volt">Essai</Badge>}
                                                 {b.forced && <Badge tone="warn">Forcé</Badge>}
                                                 <CheckinBadge booking={b} />
+                                                {noShows
+                                                    .filter((n) => n.booking_id === b.id)
+                                                    .map((n) => (
+                                                        <Link
+                                                            key={n.id}
+                                                            href={`/adherents/${b.user_id}`}
+                                                            title="Voir et lever la pénalité sur sa fiche"
+                                                        >
+                                                            <Badge tone={n.waived_at ? 'muted' : 'danger'}>
+                                                                {n.waived_at ? 'Pénalité levée' : 'Absence pénalisée'}
+                                                            </Badge>
+                                                        </Link>
+                                                    ))}
                                             </div>
+                                            {b.user_id && <NoteAlerts notes={alerts[b.user_id]} />}
                                             <div className="text-xs text-muted">
                                                 {b.kind === 'member' ? (
                                                     (b.subscription?.offer?.name ?? 'Sans formule')

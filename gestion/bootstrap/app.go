@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -106,6 +107,13 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: box.CheckinEnabled}
+		if user.IsStaff() {
+			due, err := model.Query[models.Task]().Scope(models.OpenTasksOf(user)).Count(r)
+			if err != nil {
+				return nil, err
+			}
+			props["tasks_due"] = due
+		}
 	}
 	return props, nil
 }

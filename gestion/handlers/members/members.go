@@ -112,6 +112,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := addFollowUp(r, profile, member, models.CurrentUser(r)); err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Members/Show", profile)
 }
 

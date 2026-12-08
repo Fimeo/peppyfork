@@ -33,4 +33,7 @@ var All = []db.Migration{
 	{Name: "2026_12_10_200000_create_media_tables", Run: createMediaTables},
 	{Name: "2026_12_11_100000_add_online_sales_and_promo_codes", Run: addOnlineSalesAndPromoCodes},
 	{Name: "2026_12_11_200000_create_prospects_table", Run: createProspectsTable},
+	{Name: "2026_12_11_500000_add_no_show_penalties", Run: addNoShowPenalties},
+	{Name: "2026_12_11_510000_create_member_notes_table", Run: createMemberNotesTable},
+	{Name: "2026_12_11_520000_create_staff_tasks_table", Run: createStaffTasksTable},
 }

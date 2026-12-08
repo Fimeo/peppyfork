@@ -535,6 +535,9 @@ func demo(ctx context.Context) error {
 	if err := demoProspects(ctx, staff[1], staff[0], today, now); err != nil {
 		return err
 	}
+	if err := followup(ctx); err != nil {
+		return err
+	}
 	return media(ctx)
 }
 
