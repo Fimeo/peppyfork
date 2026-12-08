@@ -77,7 +77,7 @@ export default function ShopIndex({ products, archived, sales, movements, summar
             )}
             <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
                 {tabs.map(([key, label]) => (
-                    <button key={key} onClick={() => setTab(key)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${tab === key ? 'border-volt' : 'border-transparent text-muted'}`}>
+                    <button key={key} onClick={() => setTab(key)} className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${tab === key ? 'border-volt-text' : 'border-transparent text-muted'}`}>
                         {label}
                     </button>
                 ))}
@@ -93,10 +93,10 @@ export default function ShopIndex({ products, archived, sales, movements, summar
                                     {available
                                         .filter((p) => (p.category || 'Autres') === cat)
                                         .map((p) => (
-                                            <button key={p.id} onClick={() => add(p)} disabled={p.track_stock && p.stock <= 0} className="card relative p-3 text-left transition hover:border-volt/60 disabled:opacity-40">
+                                            <button key={p.id} onClick={() => add(p)} disabled={p.track_stock && p.stock <= 0} className="card relative p-3 text-left transition hover:border-volt-text/60 disabled:opacity-40">
                                                 <div className="text-sm font-semibold">{p.name}</div>
                                                 <div className="mt-1 flex items-baseline justify-between">
-                                                    <span className="h-display text-xl text-volt">{euros(p.price_cents)}</span>
+                                                    <span className="h-display text-xl text-volt-text">{euros(p.price_cents)}</span>
                                                     {p.track_stock && <span className={`text-xs ${low(p) ? 'text-warn' : 'text-faint'}`}>stock {p.stock}</span>}
                                                 </div>
                                                 {cart[p.id] ? <span className="absolute -top-2 -right-2 flex size-6 items-center justify-center rounded-full bg-volt text-xs font-bold text-volt-ink">{cart[p.id]}</span> : null}
@@ -407,7 +407,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
             {money('price_cents', 'Prix de vente (€)')}
             {money('cost_cents', "Prix d'achat (€)")}
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.track_stock} onChange={(e) => form.setData('track_stock', e.target.checked)} className="accent-volt" /> Suivre le stock
+                <input type="checkbox" checked={form.data.track_stock} onChange={(e) => form.setData('track_stock', e.target.checked)} className="accent-volt-text" /> Suivre le stock
                 <span className="text-xs text-faint">(décoché : vendu sans compter, ex. café, location)</span>
             </label>
             {!product && form.data.track_stock && (
@@ -421,7 +421,7 @@ function ProductForm({ product, onDone }: { product?: Product; onDone: () => voi
                 </Field>
             )}
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt" /> En vente
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt-text" /> En vente
             </label>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>

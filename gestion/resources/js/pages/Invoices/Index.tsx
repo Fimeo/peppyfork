@@ -84,7 +84,7 @@ export default function InvoicesIndex({ invoices, filters, totals }: Props) {
                                     <tr key={inv.id}>
                                         <td className="whitespace-nowrap text-muted">{date(inv.issued_at)}</td>
                                         <td className="whitespace-nowrap">
-                                            <a href={`/factures/${inv.id}`} className="font-semibold hover:text-volt">
+                                            <a href={`/factures/${inv.id}`} className="font-semibold hover:text-volt-text">
                                                 {inv.number}
                                             </a>{' '}
                                             {inv.kind === 'credit_note' && <Badge tone="warn">Avoir</Badge>}

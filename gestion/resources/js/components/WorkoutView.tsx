@@ -9,7 +9,7 @@ export default function WorkoutView({ workout, large, coachNotes = true }: { wor
             {(workout.blocks ?? []).map((block, i) => (
                 <div key={i}>
                     <div className={`flex flex-wrap items-baseline gap-x-3 ${large ? 'mb-2' : ''}`}>
-                        <span className={`font-semibold tracking-wider text-volt uppercase ${large ? 'text-2xl' : 'text-[11px]'}`}>{block.title}</span>
+                        <span className={`font-semibold tracking-wider text-volt-text uppercase ${large ? 'text-2xl' : 'text-[11px]'}`}>{block.title}</span>
                         {blockSummary(block) && <span className={`text-muted ${large ? 'text-xl' : 'text-xs'}`}>{blockSummary(block)}</span>}
                     </div>
                     <p className={`whitespace-pre-line ${large ? 'text-4xl leading-snug font-medium' : 'text-sm'}`}>{block.content}</p>

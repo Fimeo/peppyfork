@@ -52,7 +52,7 @@ export default function CheckinPoster({ enabled, qr, expires_at, sessions }: Pro
             {!enabled ? (
                 <div className="card max-w-xl p-6 text-center text-muted">
                     Le pointage par QR code n'est pas activé. Active-le dans{' '}
-                    <Link href="/parametres" className="text-volt">
+                    <Link href="/parametres" className="text-volt-text">
                         Paramètres box
                     </Link>
                     .
@@ -80,7 +80,7 @@ export default function CheckinPoster({ enabled, qr, expires_at, sessions }: Pro
                                         {time(s.starts_at)} · {s.name || 'Cours'}
                                     </div>
                                     <div className="text-right">
-                                        <div className="h-display text-3xl text-volt">
+                                        <div className="h-display text-3xl text-volt-text">
                                             {s.checked_in}/{s.booked}
                                         </div>
                                         <div className="text-xs text-muted">pointés</div>

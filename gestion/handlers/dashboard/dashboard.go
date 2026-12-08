@@ -51,7 +51,19 @@ func Show(r *web.Request) *web.Response {
 		today[i].Coach = today[i].Coach.Card()
 	}
 
-	props := inertia.Props{"today": today, "now": now}
+	alerts, err := classAlerts(r, today, user)
+	if err != nil {
+		return web.Fail(err)
+	}
+	tasks, err := model.Query[models.Task]().With("member").Scope(models.OpenTasksOf(user)).
+		OrderByRaw("due_on asc nulls last, id").Limit(3).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	for i := range tasks {
+		tasks[i].Member = tasks[i].Member.Card()
+	}
+	props := inertia.Props{"today": today, "now": now, "alerts": alerts, "tasks": tasks}
 
 	if !user.IsAdmin() {
 		monthStart := date.FirstOfMonth(dayStart)
@@ -85,6 +97,21 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	failed, err := model.Query[models.Payment]().With("user").WhereEq("status", "failed").
+		OrderByRaw("failed_at desc nulls last, id desc").Limit(5).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	for i := range failed {
+		failed[i].User = failed[i].User.Card()
+	}
+	followUps, err := model.Query[models.Prospect]().WhereIn("status", models.OpenProspectStatuses).
+		WhereLe("next_follow_up", date.Of(now)).OrderBy("next_follow_up").Limit(5).Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	props["failed"] = failed
+	props["followUps"] = followUps
 	props["stats"] = stats
 	props["expiring"] = expiring
 	props["lowStock"] = lowStock
@@ -139,4 +166,47 @@ func computeStats(ctx context.Context, now time.Time) (Stats, error) {
 	departures, err := actions.Departures(ctx, today, 30)
 	s.Departures = int64(len(departures))
 	return s, err
+}
+
+// Alert is a pinned note about someone booked on one of today's classes, for the coach to see...
+type Alert struct {
+	Name string `json:"name"`
+	Body string `json:"body"`
+}
+
+func classAlerts(ctx context.Context, classes []models.Class, me *models.User) (map[int64][]Alert, error) {
+	alerts := map[int64][]Alert{}
+	ids := []int64{0}
+	for _, c := range classes {
+		ids = append(ids, c.ID)
+	}
+	bookings, err := model.Query[models.Booking]().With("user").WhereIn("class_id", ids).
+		WhereEq("status", models.Booked).WhereNotNull("user_id").Get(ctx)
+	if err != nil || len(bookings) == 0 {
+		return alerts, err
+	}
+	members := []int64{0}
+	for _, b := range bookings {
+		members = append(members, *b.UserID)
+	}
+	notes, err := model.Query[models.MemberNote]().Scope(models.NotesVisibleTo(me)).
+		WhereEq("pinned", true).WhereIn("member_id", members).OrderByDesc("created_at").Get(ctx)
+	if err != nil {
+		return alerts, err
+	}
+	for _, b := range bookings {
+		for _, n := range notes {
+			if n.MemberID == *b.UserID && b.User != nil {
+				alerts[b.ClassID] = append(alerts[b.ClassID], Alert{Name: shortName(*b.User), Body: n.Body})
+			}
+		}
+	}
+	return alerts, nil
+}
+
+func shortName(u models.User) string {
+	if initial := []rune(u.LastName); len(initial) > 0 {
+		return u.FirstName + " " + string(initial[0]) + "."
+	}
+	return u.FirstName
 }

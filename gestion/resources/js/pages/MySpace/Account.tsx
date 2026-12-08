@@ -19,7 +19,7 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
             <h1 className="h-display mb-4 text-4xl">Mon compte</h1>
             <div className="space-y-4">
                 <MembershipCard membership={membership} />
-                <Link href="/espace/factures" className="card flex items-center justify-between p-4 text-sm font-semibold hover:border-volt">
+                <Link href="/espace/factures" className="card flex items-center justify-between p-4 text-sm font-semibold hover:border-volt-text">
                     Mes factures et avoirs <span className="text-muted">→</span>
                 </Link>
 
@@ -27,7 +27,7 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                     {upcoming.length === 0 ? (
                         <Empty>
                             Rien de prévu.{' '}
-                            <Link href="/espace" className="text-volt">
+                            <Link href="/espace" className="text-volt-text">
                                 Réserver →
                             </Link>
                         </Empty>
@@ -127,7 +127,7 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                     <p className="mt-1 text-xs text-faint">
                         Activé, personne ne peut t'identifier sur les photos de la box et ton nom est retiré de celles
                         où tu apparais.{' '}
-                        <Link href="/espace/galerie?mes=1" className="text-volt">
+                        <Link href="/espace/galerie?mes=1" className="text-volt-text">
                             Mes photos →
                         </Link>
                     </p>

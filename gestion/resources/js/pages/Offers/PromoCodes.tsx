@@ -36,13 +36,13 @@ export default function PromoCodes({ codes, offers }: { codes: PromoCode[]; offe
                         <button
                             key={p.id}
                             onClick={() => setEditing(p)}
-                            className={`card p-5 text-left transition hover:border-volt/60 ${p.active ? '' : 'opacity-50'}`}
+                            className={`card p-5 text-left transition hover:border-volt-text/60 ${p.active ? '' : 'opacity-50'}`}
                         >
                             <div className="flex items-start justify-between gap-2">
                                 <h2 className="h-display text-2xl">{p.code}</h2>
                                 {p.active ? <Badge tone="volt">Actif</Badge> : <Badge>Désactivé</Badge>}
                             </div>
-                            <div className="h-display mt-1 text-3xl text-volt">{discount(p)}</div>
+                            <div className="h-display mt-1 text-3xl text-volt-text">{discount(p)}</div>
                             {p.description && <p className="mt-1 text-xs text-faint">{p.description}</p>}
                             <ul className="mt-3 space-y-1 text-sm text-muted">
                                 <li>
@@ -109,7 +109,7 @@ function PromoForm({ promo, offers, onDone }: { promo?: PromoCode; offers: Offer
                 type="checkbox"
                 checked={form.data[key]}
                 onChange={(e) => form.setData(key, e.target.checked)}
-                className="accent-volt"
+                className="accent-volt-text"
             />
             {label}
         </label>
@@ -201,7 +201,7 @@ function PromoForm({ promo, offers, onDone }: { promo?: PromoCode; offers: Offer
                                 type="checkbox"
                                 checked={form.data.offer_ids.includes(o.id)}
                                 onChange={() => toggleOffer(o.id)}
-                                className="accent-volt"
+                                className="accent-volt-text"
                             />
                             {o.name}
                         </label>

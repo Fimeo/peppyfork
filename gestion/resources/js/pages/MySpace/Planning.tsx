@@ -96,7 +96,7 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                         const past = new Date(c.starts_at).getTime() < Date.now();
                         const cancelled = !!c.cancelled_at;
                         return (
-                            <li key={c.id} className={`card flex items-center gap-3 p-3 ${b?.status === 'booked' ? 'border-volt/70' : ''} ${past || cancelled ? 'opacity-50' : ''}`}>
+                            <li key={c.id} className={`card flex items-center gap-3 p-3 ${b?.status === 'booked' ? 'border-volt-text/70' : ''} ${past || cancelled ? 'opacity-50' : ''}`}>
                                 <Link href={`/espace/cours/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                                     <span className="h-display w-16 text-2xl">{time(c.starts_at)}</span>
                                     <span className="w-1 self-stretch rounded-full" style={{ background: c.class_type?.color ?? 'var(--color-volt)' }} />

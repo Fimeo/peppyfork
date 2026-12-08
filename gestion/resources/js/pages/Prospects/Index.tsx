@@ -419,7 +419,7 @@ function ProspectActions({
             {prospect.booking?.class && (
                 <p className="text-sm">
                     Essai :{' '}
-                    <Link href={`/cours/${prospect.booking.class.id}`} className="text-volt hover:underline">
+                    <Link href={`/cours/${prospect.booking.class.id}`} className="text-volt-text hover:underline">
                         {classLabel(prospect.booking.class)}
                     </Link>
                     {prospect.booking.attendance === 'present' && <Badge tone="ok">Venu(e)</Badge>}
@@ -461,7 +461,7 @@ function ProspectActions({
                             type="checkbox"
                             checked={trial.data.force}
                             onChange={(e) => trial.setData('force', e.target.checked)}
-                            className="accent-volt"
+                            className="accent-volt-text"
                         />
                         Même si complet
                     </label>

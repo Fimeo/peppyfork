@@ -119,7 +119,7 @@ export function Stat({
     tone?: 'volt' | 'danger' | 'warn';
 }) {
     const color =
-        tone === 'volt' ? 'text-volt' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : '';
+        tone === 'volt' ? 'text-volt-text' : tone === 'danger' ? 'text-danger' : tone === 'warn' ? 'text-warn' : '';
     return (
         <div className="card p-4">
             <div className="label">{label}</div>
@@ -130,7 +130,7 @@ export function Stat({
 }
 
 const tones: Record<string, string> = {
-    volt: 'bg-volt/15 text-volt',
+    volt: 'bg-volt/15 text-volt-text',
     ok: 'bg-ok/15 text-ok',
     danger: 'bg-danger/15 text-danger',
     warn: 'bg-warn/15 text-warn',
@@ -320,7 +320,7 @@ export function Tabs({ tabs, current }: { tabs: { href: string; label: string; k
                 <Link
                     key={t.key}
                     href={t.href}
-                    className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${t.key === current ? 'border-volt text-ink' : 'border-transparent text-muted hover:text-ink'}`}
+                    className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${t.key === current ? 'border-volt-text text-ink' : 'border-transparent text-muted hover:text-ink'}`}
                 >
                     {t.label}
                 </Link>
@@ -341,8 +341,24 @@ export function luminance(hex: string) {
     return 0.2126 * c((n >> 16) & 255) + 0.7152 * c((n >> 8) & 255) + 0.0722 * c(n & 255);
 }
 
+// readable darkens a colour until text in it reaches 4.5:1 on white, as the server does...
+export function readable(hex: string) {
+    const n = parseInt(hex.slice(1), 16);
+    let [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    for (;;) {
+        const c = '#' + [r, g, b].map((v) => Math.floor(v).toString(16).padStart(2, '0')).join('');
+        if (luminance(c) <= 0.183) return c;
+        [r, g, b] = [r * 0.92, g * 0.92, b * 0.92];
+    }
+}
+
 export function themeOf(primary: string, secondary: string): BoxTheme {
-    return { primary, secondary, primary_ink: luminance(primary) < 0.179 ? '#ffffff' : '#0b0b0c' };
+    return {
+        primary,
+        secondary: readable(secondary),
+        primary_ink: luminance(primary) < 0.179 ? '#ffffff' : '#0b0b0c',
+        primary_text: readable(primary),
+    };
 }
 
 export function applyTheme(theme: BoxTheme | undefined) {
@@ -350,10 +366,11 @@ export function applyTheme(theme: BoxTheme | undefined) {
     const root = document.documentElement.style;
     root.setProperty('--color-volt', theme.primary);
     root.setProperty('--color-volt-ink', theme.primary_ink);
+    root.setProperty('--color-volt-text', theme.primary_text);
     root.setProperty('--color-info', theme.secondary);
 }
 
 export function useBoxTheme() {
     const theme = usePage<{ theme?: BoxTheme }>().props.theme;
-    useEffect(() => applyTheme(theme), [theme?.primary, theme?.primary_ink, theme?.secondary]);
+    useEffect(() => applyTheme(theme), [theme?.primary, theme?.primary_ink, theme?.primary_text, theme?.secondary]);
 }

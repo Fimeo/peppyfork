@@ -21,7 +21,7 @@ export default function TeamIndex({ team }: { team: User[] }) {
             />
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {team.map((u) => (
-                    <button key={u.id} onClick={() => setEditing(u)} className={`card flex items-center gap-4 p-4 text-left hover:border-volt/60 ${u.status === 'archived' ? 'opacity-50' : ''}`}>
+                    <button key={u.id} onClick={() => setEditing(u)} className={`card flex items-center gap-4 p-4 text-left hover:border-volt-text/60 ${u.status === 'archived' ? 'opacity-50' : ''}`}>
                         <Avatar name={`${u.first_name} ${u.last_name}`} color={u.color} size="size-12" />
                         <div className="min-w-0 flex-1">
                             <div className="flex flex-wrap items-center gap-2">
@@ -98,7 +98,7 @@ function StaffForm({ user, onDone }: { user?: User; onDone: () => void }) {
             </Field>
             {user && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.status === 'archived'} onChange={(e) => form.setData('status', e.target.checked ? 'archived' : 'active')} className="accent-volt" />
+                    <input type="checkbox" checked={form.data.status === 'archived'} onChange={(e) => form.setData('status', e.target.checked ? 'archived' : 'active')} className="accent-volt-text" />
                     Accès désactivé (a quitté la box)
                 </label>
             )}

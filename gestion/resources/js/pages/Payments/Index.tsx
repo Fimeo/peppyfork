@@ -114,7 +114,7 @@ export default function PaymentsIndex({ payments, filters, totals, dunning }: Pr
                                         <td className="whitespace-nowrap text-muted">{date(p.paid_at ?? p.due_date ?? p.created_at)}</td>
                                         <td className="whitespace-nowrap">
                                             {p.user ? (
-                                                <Link href={`/adherents/${p.user_id}`} className="font-semibold hover:text-volt">
+                                                <Link href={`/adherents/${p.user_id}`} className="font-semibold hover:text-volt-text">
                                                     {fullName(p.user)}
                                                 </Link>
                                             ) : (

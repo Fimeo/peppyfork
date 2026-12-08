@@ -376,7 +376,7 @@ export function ProgressChart({ performances }: { performances: Performance[] })
                     <span className="inline-block size-2.5 rounded-full bg-volt" /> RX
                 </span>
                 <span className="flex items-center gap-1">
-                    <span className="inline-block size-2.5 rounded-full border-2 border-volt" /> Scaled
+                    <span className="inline-block size-2.5 rounded-full border-2 border-volt-text" /> Scaled
                 </span>
                 <span>{lowerIsBetter(type) ? 'Temps : plus haut = plus rapide' : 'Plus haut = mieux'}</span>
             </div>
@@ -432,7 +432,7 @@ export function PerformanceBoard({ performances, ...actions }: ListProps & { per
                     </div>
                     <div className="text-right">
                         <div className="label">Record</div>
-                        <div className="h-display text-2xl text-volt">{score(current.record)}</div>
+                        <div className="h-display text-2xl text-volt-text">{score(current.record)}</div>
                     </div>
                 </div>
                 <ProgressChart performances={current.list} />

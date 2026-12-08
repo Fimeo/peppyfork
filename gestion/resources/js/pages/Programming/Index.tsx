@@ -173,9 +173,9 @@ const dayOf = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Eur
 
 function DayCard({ day, today, rows }: { day: string; today: boolean; rows: Row[] }) {
     return (
-        <section className={`card flex flex-col ${today ? 'border-volt/60' : ''}`}>
+        <section className={`card flex flex-col ${today ? 'border-volt-text/60' : ''}`}>
             <header className="flex items-center justify-between border-b border-line px-4 py-3">
-                <Link href={`/programmation/jours/${day}`} className="h-display text-lg capitalize hover:text-volt">
+                <Link href={`/programmation/jours/${day}`} className="h-display text-lg capitalize hover:text-volt-text">
                     {dayLabel(day)}
                 </Link>
                 <div className="flex gap-1">
@@ -197,7 +197,7 @@ function DayCard({ day, today, rows }: { day: string; today: boolean; rows: Row[
                 {rows.length === 0 && (
                     <Link
                         href={`/programmation/jours/${day}`}
-                        className="block rounded-xl border border-dashed border-line p-4 text-center text-sm text-faint hover:border-volt/50 hover:text-muted"
+                        className="block rounded-xl border border-dashed border-line p-4 text-center text-sm text-faint hover:border-volt-text/50 hover:text-muted"
                     >
                         Aucun cours · programmer quand même
                     </Link>

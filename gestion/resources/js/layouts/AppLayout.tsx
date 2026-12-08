@@ -12,26 +12,47 @@ interface NavItem {
     match?: string[];
 }
 
-const nav: NavItem[] = [
-    { href: '/', label: 'Tableau de bord', icon: 'home' },
-    { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
-    { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
-    { href: '/adherents', label: 'Adhérents', icon: 'users' },
-    { href: '/prospects', label: 'Prospects', icon: 'user' },
-    { href: '/taches', label: 'Tâches', icon: 'check' },
-    { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
-    { href: '/galerie', label: 'Galerie', icon: 'image' },
-    { href: '/paiements', label: 'Paiements', icon: 'card', admin: true, match: ['/paiements', '/factures'] },
-    { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true },
-    { href: '/formules', label: 'Formules', icon: 'tag', admin: true },
-    { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
-    { href: '/feed', label: 'Feed', icon: 'megaphone' },
-    { href: '/emails', label: 'E-mails & relances', icon: 'mail', admin: true, match: ['/emails', '/relances'] },
-    { href: '/equipe', label: 'Équipe', icon: 'team', admin: true },
-    { href: '/heures', label: 'Temps de travail', icon: 'clock' },
-    { href: '/historique', label: 'Historique', icon: 'history', admin: true },
-    { href: '/parametres', label: 'Paramètres box', icon: 'settings', admin: true },
+const groups: { title?: string; items: NavItem[] }[] = [
+    {
+        items: [
+            { href: '/', label: "Aujourd'hui", icon: 'home' },
+            { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
+            { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
+            { href: '/taches', label: 'Tâches', icon: 'check' },
+        ],
+    },
+    {
+        title: 'Communauté',
+        items: [
+            { href: '/adherents', label: 'Adhérents', icon: 'users' },
+            { href: '/prospects', label: 'Prospects', icon: 'user' },
+            { href: '/feed', label: 'Feed', icon: 'megaphone' },
+            { href: '/galerie', label: 'Galerie', icon: 'image' },
+            { href: '/mouvements', label: 'Mouvements & perfs', icon: 'trophy' },
+        ],
+    },
+    {
+        title: 'Ventes',
+        items: [
+            { href: '/paiements', label: 'Paiements & factures', icon: 'card', admin: true, match: ['/paiements', '/factures'] },
+            { href: '/formules', label: 'Formules & codes promo', icon: 'tag', admin: true },
+            { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
+        ],
+    },
+    {
+        title: 'Pilotage',
+        items: [
+            { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true },
+            { href: '/emails', label: 'E-mails & relances', icon: 'mail', admin: true, match: ['/emails', '/relances'] },
+            { href: '/equipe', label: 'Équipe', icon: 'team', admin: true },
+            { href: '/heures', label: 'Temps de travail', icon: 'clock' },
+            { href: '/historique', label: 'Historique', icon: 'history', admin: true },
+            { href: '/parametres', label: 'Paramètres', icon: 'settings', admin: true },
+        ],
+    },
 ];
+
+const nav = groups.flatMap((g) => g.items);
 
 const mobileMain = ['/', '/planning', '/adherents', '/boutique'];
 
@@ -84,27 +105,44 @@ export default function AppLayout({ title, children }: { title: string; children
                         <span className="block text-[11px] tracking-widest text-muted uppercase">Gestion</span>
                     </span>
                 </Link>
-                <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-2">
-                    {items.map((item) => {
-                        const active = isActive(item, page.url);
+                <nav aria-label="Menu principal" className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
+                    {groups.map((group, g) => {
+                        const visible = group.items.filter((i) => !i.admin || user.is_admin);
+                        if (!visible.length) return null;
                         return (
-                            <Link
-                                key={item.href}
-                                href={item.href}
-                                title={item.label}
-                                className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? 'bg-volt text-volt-ink' : 'text-muted hover:bg-surface-2 hover:text-ink'}`}
-                            >
-                                <Icon name={item.icon} className="size-5 shrink-0" />
-                                <span className="hidden truncate xl:inline">{item.label}</span>
-                                {counter(item) > 0 && (
-                                    <span
-                                        className="absolute top-1 left-7 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white xl:static xl:ml-auto"
-                                        aria-label={`${counter(item)} tâche(s) à faire`}
-                                    >
-                                        {counter(item)}
-                                    </span>
+                            <div key={g} className="space-y-0.5">
+                                {group.title && (
+                                    <>
+                                        <p className="hidden px-3 pb-1 text-[11px] font-semibold tracking-wider text-faint uppercase xl:block">
+                                            {group.title}
+                                        </p>
+                                        <div className="mx-3 mb-2 border-t border-line xl:hidden" />
+                                    </>
                                 )}
-                            </Link>
+                                {visible.map((item) => {
+                                    const active = isActive(item, page.url);
+                                    return (
+                                        <Link
+                                            key={item.href}
+                                            href={item.href}
+                                            title={item.label}
+                                            aria-current={active ? 'page' : undefined}
+                                            className={`relative flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition ${active ? 'bg-volt text-volt-ink' : 'text-ink/80 hover:bg-surface-2 hover:text-ink'}`}
+                                        >
+                                            <Icon name={item.icon} className="size-5 shrink-0" />
+                                            <span className="hidden truncate xl:inline">{item.label}</span>
+                                            {counter(item) > 0 && (
+                                                <span
+                                                    className="absolute top-1 left-7 min-w-4 rounded-full bg-danger px-1 text-center text-[10px] leading-4 font-bold text-white xl:static xl:ml-auto"
+                                                    aria-label={`${counter(item)} tâche(s) à faire`}
+                                                >
+                                                    {counter(item)}
+                                                </span>
+                                            )}
+                                        </Link>
+                                    );
+                                })}
+                            </div>
                         );
                     })}
                 </nav>
@@ -159,7 +197,7 @@ export default function AppLayout({ title, children }: { title: string; children
                         <Link
                             key={href}
                             href={href}
-                            className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${active ? 'text-volt' : 'text-muted'}`}
+                            className={`flex flex-col items-center gap-1 py-2.5 text-[10px] font-semibold ${active ? 'text-volt-text' : 'text-muted'}`}
                         >
                             <Icon name={item.icon} className="size-5" />
                             {item.label.split(' ')[0]}
@@ -193,7 +231,7 @@ export default function AppLayout({ title, children }: { title: string; children
                                         href={item.href}
                                         className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-center text-xs font-semibold"
                                     >
-                                        <Icon name={item.icon} className="size-6 text-volt" />
+                                        <Icon name={item.icon} className="size-6 text-volt-text" />
                                         {item.label}
                                         {counter(item) > 0 && ` (${counter(item)})`}
                                     </Link>
@@ -215,11 +253,11 @@ export default function AppLayout({ title, children }: { title: string; children
             {toast && (
                 <div className="fixed inset-x-4 bottom-24 z-[60] flex justify-center md:bottom-6">
                     <div
-                        className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt'}`}
+                        className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt-text'}`}
                     >
                         <Icon
                             name={toast.error ? 'alert' : 'check'}
-                            className={`size-4 ${toast.error ? '' : 'text-volt'}`}
+                            className={`size-4 ${toast.error ? '' : 'text-volt-text'}`}
                         />
                         {toast.text}
                     </div>

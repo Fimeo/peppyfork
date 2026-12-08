@@ -84,7 +84,7 @@ export default function MemberShop({ items, code, classes, can_trial, prices }: 
                         <div key={offer.id} className="card flex flex-col p-4">
                             <Badge tone={offer.kind === 'membership' ? 'volt' : 'info'}>{offerKindLabel[offer.kind]}</Badge>
                             <h3 className="h-display mt-2 text-2xl">{offer.name}</h3>
-                            <div className="h-display mt-1 text-3xl text-volt">
+                            <div className="h-display mt-1 text-3xl text-volt-text">
                                 {euros(offer.price_cents)}
                                 {offer.kind === 'membership' && <span className="text-base text-muted"> /mois</span>}
                             </div>
@@ -170,7 +170,7 @@ export default function MemberShop({ items, code, classes, can_trial, prices }: 
 
 function Line({ label, cents }: { label: string; cents: number }) {
     return (
-        <div className={`flex justify-between ${cents < 0 ? 'text-volt' : 'text-muted'}`}>
+        <div className={`flex justify-between ${cents < 0 ? 'text-volt-text' : 'text-muted'}`}>
             <dt>{label}</dt>
             <dd>{cents < 0 ? `− ${euros(-cents)}` : euros(cents)}</dd>
         </div>

@@ -664,7 +664,7 @@ export default function Statistics({ kind, report, today }: Props) {
                         </ul>
                     )}
                     <div className="border-t border-line px-4 py-3">
-                        <Link href="/relances" className="text-xs font-semibold text-volt">
+                        <Link href="/relances" className="text-xs font-semibold text-volt-text">
                             Relances automatiques →
                         </Link>
                     </div>
@@ -695,7 +695,7 @@ export default function Statistics({ kind, report, today }: Props) {
                                         .map((a) => (
                                             <tr key={a.user_id}>
                                                 <td>
-                                                    <Link href={`/adherents/${a.user_id}`} className="hover:text-volt">
+                                                    <Link href={`/adherents/${a.user_id}`} className="hover:text-volt-text">
                                                         {name(a)}
                                                     </Link>
                                                 </td>

@@ -110,9 +110,9 @@ export default function Hours({ month, coachId, report, entries, classes, coache
                             <tr>
                                 <td className="font-semibold">Total</td>
                                 <td colSpan={3} />
-                                <td className="h-display text-right text-lg text-volt">{hours(totalMinutes)}</td>
+                                <td className="h-display text-right text-lg text-volt-text">{hours(totalMinutes)}</td>
                                 <td />
-                                <td className="text-right font-semibold text-volt">{euros(totalAmount)}</td>
+                                <td className="text-right font-semibold text-volt-text">{euros(totalAmount)}</td>
                             </tr>
                         </tfoot>
                     )}

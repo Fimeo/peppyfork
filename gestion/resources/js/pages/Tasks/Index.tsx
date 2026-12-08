@@ -85,7 +85,7 @@ export default function TasksIndex({ tasks, filters, counts, staff }: Props) {
                                         {t.member && (
                                             <Link
                                                 href={`/adherents/${t.member.id}`}
-                                                className="text-volt hover:underline"
+                                                className="text-volt-text hover:underline"
                                             >
                                                 {fullName(t.member)}
                                             </Link>

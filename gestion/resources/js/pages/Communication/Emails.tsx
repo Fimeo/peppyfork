@@ -127,13 +127,13 @@ function TemplateForm({ tpl, def, onDone }: { tpl: EmailTemplate; def: Definitio
             </Field>
             <div className="flex flex-wrap gap-1">
                 {def.placeholders.map((p) => (
-                    <button type="button" key={p} className="rounded-md bg-surface-3 px-2 py-0.5 font-mono text-xs text-volt" onClick={() => form.setData('body', form.data.body + `{{${p}}}`)}>
+                    <button type="button" key={p} className="rounded-md bg-surface-3 px-2 py-0.5 font-mono text-xs text-volt-text" onClick={() => form.setData('body', form.data.body + `{{${p}}}`)}>
                         {`{{${p}}}`}
                     </button>
                 ))}
             </div>
             <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.enabled} onChange={(e) => form.setData('enabled', e.target.checked)} className="accent-volt" /> E-mail actif
+                <input type="checkbox" checked={form.data.enabled} onChange={(e) => form.setData('enabled', e.target.checked)} className="accent-volt-text" /> E-mail actif
             </label>
             <div className="flex flex-wrap justify-between gap-2">
                 <div className="flex gap-2">

@@ -12,7 +12,7 @@ export default function MemberFeed({ posts }: { posts: FeedPost[] }) {
             <div className="space-y-3">
                 {posts.length === 0 && <Empty>Pas d'actu pour l'instant.</Empty>}
                 {posts.map((p) => (
-                    <Link key={p.id} href={`/espace/actus/${p.id}`} className="card block p-4 hover:border-volt">
+                    <Link key={p.id} href={`/espace/actus/${p.id}`} className="card block p-4 hover:border-volt-text">
                         <div className="mb-1 flex items-center gap-2 text-xs text-muted">
                             {p.pinned && <Badge tone="volt">Épinglé</Badge>}
                             {relative(p.created_at)}

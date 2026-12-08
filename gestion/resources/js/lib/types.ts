@@ -449,6 +449,7 @@ export interface BoxSettings {
 export interface BoxTheme {
     primary: string;
     primary_ink: string;
+    primary_text: string;
     secondary: string;
 }
 

@@ -261,7 +261,7 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                             </div>
                             <div className="mt-3 flex flex-wrap items-center gap-2">
                                 <span className="btn btn-primary pointer-events-none">Bouton</span>
-                                <span className="font-semibold text-volt">Texte mis en avant</span>
+                                <span className="font-semibold text-volt-text">Texte mis en avant</span>
                                 <span className="rounded-full bg-info/15 px-2 py-0.5 text-xs font-semibold text-info">
                                     Badge
                                 </span>

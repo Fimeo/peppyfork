@@ -75,7 +75,7 @@ export default function Board({ day, workouts: all, classes, media }: Props) {
                     {workouts.map((w) => (
                         <section key={w.id}>
                             <div className="mb-2 flex flex-wrap items-baseline gap-x-3 text-xl font-semibold uppercase">
-                                {w.class_type && <span className="text-volt">{w.class_type.name}</span>}
+                                {w.class_type && <span className="text-volt-text">{w.class_type.name}</span>}
                                 {timesOf(w).length > 0 && (
                                     <span className="text-muted normal-case">
                                         {w.class_id ? 'Cours de ' : ''}

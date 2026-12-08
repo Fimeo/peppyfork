@@ -2,7 +2,7 @@ import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CollectPayment from '@/components/CollectPayment';
-import { MemberNotes, MemberTasks, NoShowList } from '@/components/FollowUp';
+import { MemberNotes, MemberTasks, NoShowList, PinnedNotes } from '@/components/FollowUp';
 import { InvoiceLinks } from '@/components/PaymentInvoices';
 import MemberForm from '@/components/MemberForm';
 import { deletePerformance, PerformanceBoard, PerformanceForm } from '@/components/Performances';
@@ -124,11 +124,11 @@ export default function MemberShow({
                         {penalties.banned_until && (
                             <Badge tone="danger">Réservations suspendues jusqu'au {date(penalties.banned_until)}</Badge>
                         )}
-                        <a href={`mailto:${member.email}`} className="hover:text-volt">
+                        <a href={`mailto:${member.email}`} className="hover:text-volt-text">
                             {member.email}
                         </a>
                         {member.phone && (
-                            <a href={`tel:${member.phone.replace(/\s/g, '')}`} className="hover:text-volt">
+                            <a href={`tel:${member.phone.replace(/\s/g, '')}`} className="hover:text-volt-text">
                                 · {member.phone}
                             </a>
                         )}
@@ -176,6 +176,8 @@ export default function MemberShow({
                     </div>
                 )}
             </div>
+
+            <PinnedNotes notes={notes} />
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 <Stat
@@ -341,7 +343,7 @@ export default function MemberShow({
                                     <button
                                         key={key}
                                         onClick={() => setTab(key)}
-                                        className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${tab === key ? 'border-volt' : 'border-transparent text-muted'}`}
+                                        className={`-mb-px border-b-2 px-3 py-2 text-sm font-semibold whitespace-nowrap ${tab === key ? 'border-volt-text' : 'border-transparent text-muted'}`}
                                     >
                                         {label}
                                     </button>
@@ -905,7 +907,7 @@ function SubscribeForm({
                         type="checkbox"
                         checked={form.data.send_link}
                         onChange={(e) => form.setData('send_link', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />
                     Envoyer le lien de paiement{' '}
                     {online.enabled ? online.label : '(mode démo, aucun prestataire configuré)'} par e-mail
@@ -916,7 +918,7 @@ function SubscribeForm({
                         type="checkbox"
                         checked={form.data.paid_now}
                         onChange={(e) => form.setData('paid_now', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />
                     Premier paiement déjà encaissé
                 </label>
@@ -1007,7 +1009,7 @@ function CancelForm({ sub, onDone }: { sub: Subscription; onDone: () => void }) 
                         type="checkbox"
                         checked={form.data.break_commitment}
                         onChange={(e) => form.setData('break_commitment', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />
                     Mettre fin à l'engagement avant son terme
                 </label>

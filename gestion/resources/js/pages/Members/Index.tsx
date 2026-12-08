@@ -40,7 +40,7 @@ const tabs = [
 export default function MembersIndex({ members, filters, offers, counts }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const [q, setQ] = useState(filters.q ?? '');
-    const [creating, setCreating] = useState(false);
+    const [creating, setCreating] = useState(() => typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('nouveau'));
     const apply = (patch: Record<string, unknown>) => router.get('/adherents', { ...filters, page: undefined, ...patch }, { preserveState: true, preserveScroll: true, replace: true });
 
     useEffect(() => {

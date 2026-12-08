@@ -147,7 +147,7 @@ export default function TrialForm({ box, classes, levels }: Props) {
                                             type="radio"
                                             checked={classId === null}
                                             onChange={() => setClassId(null)}
-                                            className="accent-volt"
+                                            className="accent-volt-text"
                                         />
                                         Je préfère être rappelé(e) pour choisir
                                     </label>
@@ -168,7 +168,7 @@ export default function TrialForm({ box, classes, levels }: Props) {
                                                                 type="button"
                                                                 key={c.id}
                                                                 onClick={() => setClassId(c.id)}
-                                                                className={`rounded-xl border px-3 py-2 text-left text-sm transition ${classId === c.id ? 'border-volt bg-volt/15' : 'border-line bg-surface-2 hover:border-muted'}`}
+                                                                className={`rounded-xl border px-3 py-2 text-left text-sm transition ${classId === c.id ? 'border-volt-text bg-volt/15' : 'border-line bg-surface-2 hover:border-muted'}`}
                                                             >
                                                                 <span className="block font-semibold">
                                                                     {time(c.starts_at)}
@@ -211,7 +211,7 @@ export default function TrialForm({ box, classes, levels }: Props) {
                                         name="consent"
                                         value="1"
                                         required
-                                        className="mt-1 accent-volt"
+                                        className="mt-1 accent-volt-text"
                                     />
                                     <span>
                                         J'accepte que {box.name} conserve ces informations pour me recontacter au sujet

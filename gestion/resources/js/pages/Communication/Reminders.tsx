@@ -141,7 +141,7 @@ function RuleForm({ rule, templates, onDone }: { rule?: ReminderRule; templates:
                 </select>
             </Field>
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt" /> Envoi automatique chaque jour
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt-text" /> Envoi automatique chaque jour
             </label>
             <div className="col-span-2 flex justify-end">
                 <button className="btn btn-primary" disabled={form.processing}>

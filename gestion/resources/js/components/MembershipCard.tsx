@@ -24,7 +24,7 @@ function MembershipSummary({ membership }: { membership: Membership }) {
     if (!offer) {
         return (
             <div className="card p-4 text-sm text-muted">
-                Pas de formule en cours : passe à l'accueil pour t'abonner. <Link href="/espace/compte" className="text-volt">Mon compte →</Link>
+                Pas de formule en cours : passe à l'accueil pour t'abonner. <Link href="/espace/compte" className="text-volt-text">Mon compte →</Link>
                 {absences}
             </div>
         );
@@ -41,7 +41,7 @@ function MembershipSummary({ membership }: { membership: Membership }) {
                 <div>
                     <div className="label">{offer.quota_period === 'month' ? 'Ce mois' : 'Cette semaine'}</div>
                     <div className="h-display text-2xl">
-                        <span className={membership.used >= offer.max_sessions ? 'text-warn' : 'text-volt'}>{membership.used}</span>
+                        <span className={membership.used >= offer.max_sessions ? 'text-warn' : 'text-volt-text'}>{membership.used}</span>
                         <span className="text-muted">/{offer.max_sessions}</span>
                     </div>
                 </div>
@@ -50,7 +50,7 @@ function MembershipSummary({ membership }: { membership: Membership }) {
                 <div>
                     <div className="label">À venir</div>
                     <div className="h-display text-2xl">
-                        <span className={membership.upcoming >= offer.max_future_bookings ? 'text-warn' : 'text-volt'}>{membership.upcoming}</span>
+                        <span className={membership.upcoming >= offer.max_future_bookings ? 'text-warn' : 'text-volt-text'}>{membership.upcoming}</span>
                         <span className="text-muted">/{offer.max_future_bookings}</span>
                     </div>
                 </div>
@@ -58,7 +58,7 @@ function MembershipSummary({ membership }: { membership: Membership }) {
             {left !== null && left !== undefined && (
                 <div>
                     <div className="label">Séances restantes</div>
-                    <div className="h-display text-2xl text-volt">{left}</div>
+                    <div className="h-display text-2xl text-volt-text">{left}</div>
                 </div>
             )}
             {absences}

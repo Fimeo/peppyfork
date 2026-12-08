@@ -58,7 +58,7 @@ export default function OffersIndex({
                                 <button
                                     key={o.id}
                                     onClick={() => setEditing(o)}
-                                    className={`card p-5 text-left transition hover:border-volt/60 ${o.active ? '' : 'opacity-50'}`}
+                                    className={`card p-5 text-left transition hover:border-volt-text/60 ${o.active ? '' : 'opacity-50'}`}
                                 >
                                     <div className="flex items-start justify-between gap-2">
                                         <div>
@@ -81,7 +81,7 @@ export default function OffersIndex({
                                             o.sold_online && <Badge tone="info">En ligne</Badge>
                                         )}
                                     </div>
-                                    <div className="h-display mt-3 text-4xl text-volt">
+                                    <div className="h-display mt-3 text-4xl text-volt-text">
                                         {euros(o.price_cents)}
                                         {o.kind === 'membership' && <span className="text-lg text-muted"> /mois</span>}
                                     </div>
@@ -246,7 +246,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                         type="checkbox"
                         checked={form.data.show_workout}
                         onChange={(e) => form.setData('show_workout', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />{' '}
                     Voit le WOD à l'avance (s'il est publié aux adhérents)
                 </label>
@@ -255,7 +255,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                         type="checkbox"
                         checked={form.data.show_attendees}
                         onChange={(e) => form.setData('show_attendees', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />{' '}
                     Voit qui est inscrit aux cours
                 </label>
@@ -285,7 +285,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                     type="checkbox"
                     checked={form.data.active}
                     onChange={(e) => form.setData('active', e.target.checked)}
-                    className="accent-volt"
+                    className="accent-volt-text"
                 />{' '}
                 En vente
             </label>
@@ -294,7 +294,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                     type="checkbox"
                     checked={form.data.sold_online}
                     onChange={(e) => form.setData('sold_online', e.target.checked)}
-                    className="accent-volt"
+                    className="accent-volt-text"
                 />{' '}
                 Vendable en ligne : les adhérents l'achètent et la paient depuis leur espace
             </label>
@@ -306,7 +306,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                             type="radio"
                             checked={mode === 'version'}
                             onChange={() => setMode('version')}
-                            className="mt-1 accent-volt"
+                            className="mt-1 accent-volt-text"
                         />
                         <span>
                             Nouvelle version pour les nouveaux adhérents
@@ -321,7 +321,7 @@ function OfferForm({ offer, onDone }: { offer?: Offer; onDone: () => void }) {
                             type="radio"
                             checked={mode === 'all'}
                             onChange={() => setMode('all')}
-                            className="mt-1 accent-volt"
+                            className="mt-1 accent-volt-text"
                         />
                         <span>
                             Corriger pour tout le monde

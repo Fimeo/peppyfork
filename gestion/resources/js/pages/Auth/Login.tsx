@@ -27,7 +27,7 @@ export default function Login() {
                                 {errors.password && <span className="mt-1 block text-xs text-danger">{errors.password}</span>}
                             </label>
                             <label className="flex items-center gap-2 text-sm text-muted">
-                                <input type="checkbox" name="remember" value="1" className="accent-volt" /> Rester connecté
+                                <input type="checkbox" name="remember" value="1" className="accent-volt-text" /> Rester connecté
                             </label>
                             <button className="btn btn-primary w-full py-3" disabled={processing}>
                                 Se connecter

@@ -107,7 +107,7 @@ export function MediaThumb({ media: m, onClick, staff }: { media: MediaItem; onC
                     </span>
                 )}
                 {staff && m.visibility === 'staff' && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-info">
+                    <span className="inline-flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                         <Icon name="lock" className="size-3" /> Équipe
                     </span>
                 )}
@@ -303,7 +303,7 @@ export function TagPicker({
                             onClick={() => pick(p)}
                         >
                             <span className="truncate">{p.name}</span>
-                            {p.booked && <span className="shrink-0 text-[11px] text-volt">Au cours</span>}
+                            {p.booked && <span className="shrink-0 text-[11px] text-volt-text">Au cours</span>}
                         </button>
                     </li>
                 ))}
@@ -489,7 +489,7 @@ export function GroupedGallery({
                         {onPick && (
                             <button
                                 type="button"
-                                className="shrink-0 text-xs font-semibold whitespace-nowrap text-volt"
+                                className="shrink-0 text-xs font-semibold whitespace-nowrap text-volt-text"
                                 onClick={() => onPick(g.items[0])}
                             >
                                 Ce jour-là →

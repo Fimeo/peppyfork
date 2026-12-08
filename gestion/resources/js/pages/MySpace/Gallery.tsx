@@ -40,7 +40,7 @@ export default function MyGallery({ media, types, filters, me }: Props) {
                                 <>
                                     Personne ne t’a encore identifié(e) sur une photo.
                                     <br />
-                                    <Link href="/espace/compte" className="text-volt">
+                                    <Link href="/espace/compte" className="text-volt-text">
                                         Gérer mes préférences →
                                     </Link>
                                 </>

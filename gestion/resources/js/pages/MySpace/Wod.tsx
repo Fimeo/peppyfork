@@ -43,7 +43,7 @@ export default function MyWod({ workout, score, leaderboard, photos }: Props) {
                         {score ? (
                             <div className="flex items-center justify-between gap-3">
                                 <div>
-                                    <div className="h-display text-3xl text-volt">
+                                    <div className="h-display text-3xl text-volt-text">
                                         {formatScore(score.score_type, score.value, score.reps)}
                                     </div>
                                     <div className="text-xs text-muted">

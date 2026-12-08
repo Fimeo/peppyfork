@@ -161,7 +161,7 @@ export default function ClassShow({
                                     ? "Cette séance a été modifiée à la main : les changements du planning type ne s'y appliquent plus. "
                                     : 'Jauge, horaire ou coach modifiés ici ne changent que cette séance (elle ne suivra plus le planning type). '}
                                 Pour toutes les semaines :{' '}
-                                <Link href="/planning/modeles" className="text-volt">
+                                <Link href="/planning/modeles" className="text-volt-text">
                                     Planning type
                                 </Link>
                                 .
@@ -183,7 +183,7 @@ export default function ClassShow({
                                 −
                             </button>
                             <span className="h-display w-16 text-center text-3xl">
-                                <span className={booked.length >= session.capacity ? 'text-volt' : ''}>
+                                <span className={booked.length >= session.capacity ? 'text-volt-text' : ''}>
                                     {booked.length}
                                 </span>
                                 /{session.capacity}
@@ -222,7 +222,7 @@ export default function ClassShow({
                                         type="checkbox"
                                         checked={force}
                                         onChange={(e) => setForce(e.target.checked)}
-                                        className="accent-volt"
+                                        className="accent-volt-text"
                                     />
                                     Forcer (ignore jauge, abonnement et quota)
                                 </label>
@@ -268,7 +268,7 @@ export default function ClassShow({
                                                 {b.user ? (
                                                     <Link
                                                         href={`/adherents/${b.user_id}`}
-                                                        className="font-semibold hover:text-volt"
+                                                        className="font-semibold hover:text-volt-text"
                                                     >
                                                         {personName(b)}
                                                     </Link>
@@ -300,7 +300,7 @@ export default function ClassShow({
                                                 ) : (b.user?.phone ?? b.guest_phone) ? (
                                                     <a
                                                         href={`tel:${(b.user?.phone ?? b.guest_phone).replace(/\s/g, '')}`}
-                                                        className="hover:text-volt"
+                                                        className="hover:text-volt-text"
                                                     >
                                                         {b.user?.phone ?? b.guest_phone}
                                                     </a>
@@ -412,13 +412,13 @@ export default function ClassShow({
                         <div className="flex gap-3">
                             <Link
                                 href={`/programmation/jours/${sessionDay}?${workouts[0]?.class_id ? `cours=${session.id}` : `type=${session.class_type_id}`}`}
-                                className="text-xs font-semibold text-volt"
+                                className="text-xs font-semibold text-volt-text"
                             >
                                 Programmer →
                             </Link>
                             <Link
                                 href={`/programmation/tableau?jour=${sessionDay}`}
-                                className="text-xs font-semibold text-volt"
+                                className="text-xs font-semibold text-volt-text"
                             >
                                 Tableau →
                             </Link>
@@ -627,7 +627,7 @@ function GuestForm({
                     type="checkbox"
                     checked={form.data.paid}
                     onChange={(e) => form.setData('paid', e.target.checked)}
-                    className="accent-volt"
+                    className="accent-volt-text"
                 />{' '}
                 Déjà payé
             </label>
@@ -637,7 +637,7 @@ function GuestForm({
                         type="checkbox"
                         checked={form.data.send_welcome}
                         onChange={(e) => form.setData('send_welcome', e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />{' '}
                     Envoyer ses identifiants par e-mail
                 </label>
@@ -647,7 +647,7 @@ function GuestForm({
                     type="checkbox"
                     checked={form.data.force}
                     onChange={(e) => form.setData('force', e.target.checked)}
-                    className="accent-volt"
+                    className="accent-volt-text"
                 />{' '}
                 Forcer même si le cours est complet
             </label>
@@ -711,7 +711,7 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                         type="checkbox"
                         checked={isLate}
                         onChange={(e) => setLate(e.target.checked)}
-                        className="accent-volt"
+                        className="accent-volt-text"
                     />
                     Compter comme annulation tardive (séance et quota décomptés)
                 </label>
@@ -726,7 +726,7 @@ function RemoveBooking({ booking, late, onDone }: { booking: Booking; late: bool
                     type="checkbox"
                     checked={notify}
                     onChange={(e) => setNotify(e.target.checked)}
-                    className="accent-volt"
+                    className="accent-volt-text"
                 />
                 Prévenir par e-mail
             </label>

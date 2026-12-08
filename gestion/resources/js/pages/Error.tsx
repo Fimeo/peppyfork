@@ -16,7 +16,7 @@ export default function Error({ error }: Props) {
     return (
         <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center">
             <Head title={String(error.status)} />
-            <div className="h-display text-8xl text-volt">{error.status}</div>
+            <div className="h-display text-8xl text-volt-text">{error.status}</div>
             <p className="text-muted">{messages[error.status] ?? error.message}</p>
             <Link href="/" className="btn btn-primary">
                 Retour au tableau de bord

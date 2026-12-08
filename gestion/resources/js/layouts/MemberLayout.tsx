@@ -11,7 +11,7 @@ const nav = [
     { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
     { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'] },
     { href: '/espace/formules', label: 'Formules', icon: 'tag', match: ['/espace/formules'] },
-    { href: '/espace/compte', label: 'Compte', icon: 'user', match: ['/espace/compte', '/espace/factures'] },
+    { href: '/espace/compte', label: 'Compte & factures', icon: 'user', match: ['/espace/compte', '/espace/factures'] },
 ];
 
 // MemberLayout is the members' own space, phone first: a top bar and tabs at the bottom...
@@ -23,6 +23,14 @@ export default function MemberLayout({ title, children }: { title: string; child
     const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
     const path = page.url.split('?')[0];
     const tabs = nav.filter((n) => !n.checkin || box?.checkin);
+    // On phones: four tabs and "Plus", with check-in as the round button in the middle when the box uses it.
+    const main = box?.checkin
+        ? ['/espace', '/espace/performances', '/espace/checkin', '/espace/actus']
+        : ['/espace', '/espace/performances', '/espace/actus', '/espace/galerie'];
+    const bar = main.map((href) => tabs.find((t) => t.href === href)!).filter(Boolean);
+    const rest = tabs.filter((t) => !main.includes(t.href));
+    const [more, setMore] = useState(false);
+    useEffect(() => router.on('navigate', () => setMore(false)), []);
     const active = (match: string[]) =>
         match[0] === '/espace' && match.length === 2
             ? path === '/espace' || path.startsWith('/espace/cours')
@@ -55,7 +63,7 @@ export default function MemberLayout({ title, children }: { title: string; child
                             <Link
                                 key={n.href}
                                 href={n.href}
-                                className={`rounded-lg px-3 py-2 text-sm font-semibold ${active(n.match) ? 'bg-volt text-black' : 'text-muted hover:text-ink'}`}
+                                className={`rounded-lg px-3 py-2 text-sm font-semibold ${active(n.match) ? 'bg-volt text-volt-ink' : 'text-muted hover:text-ink'}`}
                             >
                                 {n.label}
                             </Link>
@@ -71,32 +79,77 @@ export default function MemberLayout({ title, children }: { title: string; child
                 </div>
             </header>
             <main className="mx-auto max-w-3xl px-4 py-5">
-                {auth.user && <div className="mb-1 text-sm text-muted">Salut {auth.user.first_name} 👋</div>}
+                {auth.user && <div className="mb-1 text-sm text-muted">Salut {auth.user.first_name}</div>}
                 {children}
             </main>
             <nav
-                className="fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface md:hidden"
-                style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+                aria-label="Navigation"
+                className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface md:hidden"
             >
-                {tabs.map((n) => (
-                    <Link
-                        key={n.href}
-                        href={n.href}
-                        className={`flex flex-col items-center gap-1 py-3 text-xs ${active(n.match) ? 'text-volt' : 'text-muted'}`}
-                    >
-                        <Icon name={n.icon} className="size-5" />
-                        {n.label}
-                    </Link>
-                ))}
+                {bar.map((n) =>
+                    n.checkin ? (
+                        <Link key={n.href} href={n.href} aria-label={n.label} className="flex items-center justify-center py-1.5">
+                            <span className="flex size-12 items-center justify-center rounded-full bg-volt text-volt-ink shadow-md">
+                                <Icon name={n.icon} className="size-6" />
+                            </span>
+                        </Link>
+                    ) : (
+                        <Link
+                            key={n.href}
+                            href={n.href}
+                            aria-current={active(n.match) ? 'page' : undefined}
+                            className={`flex flex-col items-center gap-1 py-3 text-xs ${active(n.match) ? 'font-semibold text-volt-text' : 'text-muted'}`}
+                        >
+                            <Icon name={n.icon} className="size-5" />
+                            {n.label}
+                        </Link>
+                    ),
+                )}
+                <button
+                    onClick={() => setMore(true)}
+                    className={`flex flex-col items-center gap-1 py-3 text-xs ${rest.some((n) => active(n.match)) ? 'font-semibold text-volt-text' : 'text-muted'}`}
+                >
+                    <Icon name="menu" className="size-5" />
+                    Plus
+                </button>
             </nav>
+            {more && (
+                <div className="fixed inset-0 z-50 bg-black/50 md:hidden" onClick={() => setMore(false)}>
+                    <div
+                        className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-3" />
+                        <div className="grid grid-cols-3 gap-2">
+                            {rest.map((n) => (
+                                <Link
+                                    key={n.href}
+                                    href={n.href}
+                                    className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-center text-xs font-semibold"
+                                >
+                                    <Icon name={n.icon} className="size-6 text-volt-text" />
+                                    {n.label}
+                                </Link>
+                            ))}
+                            <button
+                                onClick={() => router.post('/deconnexion')}
+                                className="flex flex-col items-center gap-2 rounded-2xl bg-surface-2 px-2 py-4 text-xs font-semibold"
+                            >
+                                <Icon name="logout" className="size-6 text-danger" />
+                                Déconnexion
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
             {toast && (
                 <div className="fixed inset-x-4 bottom-24 z-[60] flex justify-center md:bottom-6">
                     <div
-                        className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt'}`}
+                        className={`card flex items-center gap-2 px-4 py-3 text-sm shadow-2xl ${toast.error ? 'border-danger text-danger' : 'border-volt-text'}`}
                     >
                         <Icon
                             name={toast.error ? 'alert' : 'check'}
-                            className={`size-4 ${toast.error ? '' : 'text-volt'}`}
+                            className={`size-4 ${toast.error ? '' : 'text-volt-text'}`}
                         />
                         {toast.text}
                     </div>

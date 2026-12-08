@@ -55,12 +55,12 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
             <Link
                 key={c.id}
                 href={`/cours/${c.id}`}
-                className={`block rounded-xl border border-line bg-surface-2 p-2.5 transition hover:border-volt/60 ${c.cancelled_at ? 'opacity-40 line-through' : ''}`}
+                className={`block rounded-xl border border-line bg-surface-2 p-2.5 transition hover:border-volt-text/60 ${c.cancelled_at ? 'opacity-40 line-through' : ''}`}
                 style={{ borderLeft: `3px solid ${c.class_type?.color ?? '#888'}` }}
             >
                 <div className="flex items-baseline justify-between gap-1">
                     <span className="h-display text-lg">{time(c.starts_at)}</span>
-                    <span className={`text-xs font-semibold ${full ? 'text-volt' : 'text-muted'}`}>
+                    <span className={`text-xs font-semibold ${full ? 'text-volt-text' : 'text-muted'}`}>
                         {count}/{c.capacity}
                         {wait > 0 && <span className="text-info"> +{wait}</span>}
                     </span>
@@ -139,7 +139,7 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                         <button
                             key={d}
                             onClick={() => setSelected(d)}
-                            className={`rounded-xl py-2 text-center ${d === selected ? 'bg-volt text-volt-ink' : 'bg-surface text-muted'} ${d === today && d !== selected ? 'ring-1 ring-volt/50' : ''}`}
+                            className={`rounded-xl py-2 text-center ${d === selected ? 'bg-volt text-volt-ink' : 'bg-surface text-muted'} ${d === today && d !== selected ? 'ring-1 ring-volt-text/50' : ''}`}
                         >
                             <div className="text-[10px] font-semibold uppercase">{dayNames[i]}</div>
                             <div className="h-display text-xl">{Number(d.slice(8))}</div>
@@ -159,7 +159,7 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                 {days.map((d, i) => (
                     <div key={d} className="min-w-0">
                         <div
-                            className={`mb-2 flex items-baseline justify-between rounded-lg px-2 py-1 ${d === today ? 'bg-volt/10 text-volt' : 'text-muted'}`}
+                            className={`mb-2 flex items-baseline justify-between rounded-lg px-2 py-1 ${d === today ? 'bg-volt/10 text-volt-text' : 'text-muted'}`}
                         >
                             <span className="text-xs font-semibold uppercase">{dayNames[i]}</span>
                             <span className="h-display text-xl">{Number(d.slice(8))}</span>
@@ -169,7 +169,7 @@ export default function PlanningIndex({ week, classes, waitlists, types, coaches
                             {isAdmin && (
                                 <button
                                     onClick={() => setCreating(d)}
-                                    className="w-full rounded-xl border border-dashed border-line py-2 text-xs text-faint hover:border-volt/50 hover:text-volt"
+                                    className="w-full rounded-xl border border-dashed border-line py-2 text-xs text-faint hover:border-volt-text/50 hover:text-volt-text"
                                 >
                                     + Ajouter
                                 </button>

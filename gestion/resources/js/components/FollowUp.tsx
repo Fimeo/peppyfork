@@ -12,9 +12,42 @@ export function NoteAlerts({ notes }: { notes?: MemberNote[] }) {
     return (
         <div className="mt-1 space-y-1">
             {notes.map((n) => (
-                <div key={n.id} className="flex items-start gap-1.5 rounded-lg bg-warn/10 px-2 py-1 text-xs text-warn">
-                    <Icon name="alert" className="mt-0.5 size-3.5 shrink-0" />
+                <div key={n.id} className="flex w-fit max-w-full items-start gap-2 rounded-lg bg-[#fdf3df] py-1 pr-2.5 pl-1 text-xs text-[#5a3a00]">
+                    <AlertDot small />
                     <span className="whitespace-pre-line">{n.body}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function AlertDot({ small }: { small?: boolean }) {
+    return (
+        <span
+            className={`flex shrink-0 items-center justify-center rounded-full bg-[#e9a23b] font-bold text-white ${small ? 'size-4.5 text-[11px]' : 'size-6.5 text-sm'}`}
+            aria-hidden="true"
+        >
+            !
+        </span>
+    );
+}
+
+// PinnedNotes puts a member's pinned notes at the top of their file, calm but impossible to miss...
+export function PinnedNotes({ notes }: { notes: MemberNote[] }) {
+    const pinned = notes.filter((n) => n.pinned);
+    if (!pinned.length) return null;
+    return (
+        <div className="mb-5 space-y-2">
+            {pinned.map((n) => (
+                <div key={n.id} role="note" className="flex items-center gap-3 rounded-xl bg-[#fdf3df] px-4 py-3 text-[#5a3a00]">
+                    <AlertDot />
+                    <span className="flex-1 whitespace-pre-line">
+                        {n.body}
+                        <span className="text-[#8a6a3a]">
+                            {' '}
+                            · {n.author ? n.author.first_name : 'Équipe'}, {date(n.created_at)}
+                        </span>
+                    </span>
                 </div>
             ))}
         </div>
@@ -183,7 +216,7 @@ export function NoShowList({
                     {noShows.map((n) => (
                         <li key={n.id} className={`px-4 py-2.5 ${n.waived_at ? 'opacity-60' : ''}`}>
                             <div className="flex flex-wrap items-center justify-between gap-2">
-                                <Link href={`/cours/${n.class_id}`} className="hover:text-volt">
+                                <Link href={`/cours/${n.class_id}`} className="hover:text-volt-text">
                                     <span className="capitalize">{day(n.occurred_at)}</span> · {time(n.occurred_at)}
                                     {n.class?.class_type && ` · ${n.class.class_type.name}`}
                                 </Link>
@@ -363,7 +396,7 @@ export function TaskCheck({ task }: { task: StaffTask }) {
     return (
         <button
             onClick={() => toggleTask(task)}
-            className={`flex size-6 shrink-0 items-center justify-center rounded-md border ${done ? 'border-ok bg-ok text-volt-ink' : 'border-line hover:border-volt'}`}
+            className={`flex size-6 shrink-0 items-center justify-center rounded-md border ${done ? 'border-ok bg-ok text-volt-ink' : 'border-line hover:border-volt-text'}`}
             aria-label={done ? 'Remettre à faire' : 'Marquer comme faite'}
             title={done ? 'Remettre à faire' : 'Marquer comme faite'}
         >

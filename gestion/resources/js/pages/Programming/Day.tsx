@@ -307,7 +307,7 @@ function TargetItem({ target, active, onSelect }: { target: Target; active: bool
             onClick={onSelect}
             aria-current={active ? 'true' : undefined}
             className={`shrink-0 rounded-xl border px-3 py-2 text-left transition lg:w-full ${apart ? 'lg:ml-4 lg:w-[calc(100%-1rem)]' : ''} ${
-                active ? 'border-volt bg-volt/10' : 'border-line bg-surface hover:border-faint'
+                active ? 'border-volt-text bg-volt/10' : 'border-line bg-surface hover:border-faint'
             }`}
         >
             <div className="flex min-w-0 items-center gap-2">
@@ -843,7 +843,7 @@ function BlockCard({
 
     return (
         <div
-            className={`card p-2.5 sm:p-3 ${over ? 'border-volt' : ''}`}
+            className={`card p-2.5 sm:p-3 ${over ? 'border-volt-text' : ''}`}
             onDragOver={(e) => {
                 e.preventDefault();
                 setOver(true);
@@ -866,7 +866,7 @@ function BlockCard({
                     <Icon name="grip" className="size-4" />
                 </span>
                 <select
-                    className="field w-auto py-1 text-xs font-semibold tracking-wider text-volt uppercase"
+                    className="field w-auto py-1 text-xs font-semibold tracking-wider text-volt-text uppercase"
                     value={block.kind}
                     onChange={(e) => pickKind(e.target.value)}
                     aria-label="Type de bloc"

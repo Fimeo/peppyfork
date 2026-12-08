@@ -11,7 +11,7 @@ export function InvoiceLinks({ payment }: { payment: Payment }) {
     return (
         <div className="flex flex-wrap gap-x-2 text-xs">
             {payment.invoices.map((inv) => (
-                <a key={inv.id} href={`/factures/${inv.id}`} className={`hover:text-volt ${inv.kind === 'credit_note' ? 'text-warn' : 'text-muted'}`}>
+                <a key={inv.id} href={`/factures/${inv.id}`} className={`hover:text-volt-text ${inv.kind === 'credit_note' ? 'text-warn' : 'text-muted'}`}>
                     {inv.kind === 'credit_note' ? 'Avoir ' : 'Facture '}
                     {inv.number}
                 </a>

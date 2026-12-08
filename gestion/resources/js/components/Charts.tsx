@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 
-// Chart colours, validated for the dark back office (surface #151517): categorical slots in a
-// fixed order, a single-hue blue ramp for magnitudes, and the chart chrome.
-export const series = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
-const surface = '#151517';
-const grid = '#2a2a2e';
-const axis = '#47474d';
-const ramp = ['#0f4a96', '#1b64be', '#338ced', '#6aabf1', '#9dc8f7'];
+// Chart colours for the light back office (surface #ffffff): categorical slots in a fixed order,
+// each at least 3:1 on white, a single-hue blue ramp for magnitudes, and the chart chrome.
+export const series = ['#2a6fc4', '#c9541a', '#00806a', '#9a6a00', '#c2387a'];
+const surface = '#ffffff';
+const grid = '#ececE7';
+const axis = '#a1a1aa';
+const ramp = ['#e3eefc', '#a9cdf5', '#5c9ee9', '#2a6fc4', '#0f4a96'];
 
 export interface Series {
     key: string;
@@ -418,7 +418,7 @@ function mix(a: string, b: string, t: number) {
     return `rgb(${c(16)}, ${c(8)}, ${c(0)})`;
 }
 
-// heat reads a fill rate (0 to 100) on the blue ramp, dark when empty, bright when full.
+// heat reads a fill rate (0 to 100) on the blue ramp, pale when empty, deep when full.
 export function heat(pct: number) {
     const t = (Math.max(0, Math.min(100, pct)) / 100) * (ramp.length - 1);
     const i = Math.min(ramp.length - 2, Math.floor(t));
@@ -436,7 +436,7 @@ export function Heatmap({
     const [hover, setHover] = useState<string | null>(null);
     const hours = [...new Set(cells.map((c) => c.hour))].sort((a, b) => a - b);
     const at = (d: number, h: number) => cells.find((c) => c.weekday === d && c.hour === h);
-    const style = (pct: number): CSSProperties => ({ background: heat(pct), color: pct > 55 ? '#0b0b0b' : '#ffffff' });
+    const style = (pct: number): CSSProperties => ({ background: heat(pct), color: pct > 55 ? '#ffffff' : '#18181b' });
     if (hours.length === 0) return null;
     return (
         <div>

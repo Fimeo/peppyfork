@@ -174,10 +174,10 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
                 </select>
             </Field>
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt" /> Actif
+                <input type="checkbox" checked={form.data.active} onChange={(e) => form.setData('active', e.target.checked)} className="accent-volt-text" /> Actif
             </label>
             <label className="col-span-2 flex items-start gap-2 rounded-xl bg-surface-2 px-3 py-2.5 text-sm">
-                <input type="checkbox" checked={form.data.apply_to_upcoming} onChange={(e) => form.setData('apply_to_upcoming', e.target.checked)} className="mt-0.5 accent-volt" />
+                <input type="checkbox" checked={form.data.apply_to_upcoming} onChange={(e) => form.setData('apply_to_upcoming', e.target.checked)} className="mt-0.5 accent-volt-text" />
                 <span>
                     {template ? 'Appliquer aussi aux séances déjà générées' : 'Créer tout de suite les séances à venir'}
                     <span className="block text-xs text-muted">
@@ -189,7 +189,7 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
             </label>
             {moves && form.data.apply_to_upcoming && form.data.active && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-volt" />
+                    <input type="checkbox" checked={form.data.notify_members} onChange={(e) => form.setData('notify_members', e.target.checked)} className="accent-volt-text" />
                     Prévenir par e-mail les inscrits des séances déplacées
                 </label>
             )}
@@ -250,12 +250,12 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
                 <textarea className="field" rows={2} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>
             <label className="col-span-2 flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={form.data.open_to_trials} onChange={(e) => form.setData('open_to_trials', e.target.checked)} className="accent-volt" />{' '}
+                <input type="checkbox" checked={form.data.open_to_trials} onChange={(e) => form.setData('open_to_trials', e.target.checked)} className="accent-volt-text" />{' '}
                 Proposé pour les séances d'essai (formulaire public)
             </label>
             {type && (
                 <label className="col-span-2 flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={form.data.archived} onChange={(e) => form.setData('archived', e.target.checked)} className="accent-volt" /> Archivé
+                    <input type="checkbox" checked={form.data.archived} onChange={(e) => form.setData('archived', e.target.checked)} className="accent-volt-text" /> Archivé
                 </label>
             )}
             <div className="col-span-2 flex justify-end">

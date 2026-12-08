@@ -92,8 +92,8 @@ export default function MemberCheckin({ checkin, qr, qr_error, slots }: Props) {
             <h1 className="h-display mb-4 text-3xl">Pointer ma présence</h1>
 
             {qr && (
-                <div className="card mb-4 flex items-center gap-3 border-volt p-4 text-sm">
-                    <Icon name="qr" className="size-6 text-volt" />
+                <div className="card mb-4 flex items-center gap-3 border-volt-text p-4 text-sm">
+                    <Icon name="qr" className="size-6 text-volt-text" />
                     QR code de la box validé : choisis ton cours ci-dessous.
                 </div>
             )}
