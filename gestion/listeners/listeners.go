@@ -23,6 +23,7 @@ var All = slices.Concat(
 	audited[models.Offer]("offer"),
 	audited[models.Subscription]("subscription", "checkout_url"),
 	audited[models.Payment]("payment"),
+	audited[models.PromoCode]("promo_code"),
 	audited[models.Product]("product"),
 	audited[models.Sale]("sale"),
 	audited[models.FeedPost]("feed_post"),

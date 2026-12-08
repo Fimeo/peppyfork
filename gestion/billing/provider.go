@@ -50,13 +50,18 @@ type Customer struct {
 	City    string
 }
 
+// Checkout pays a subscription (SubscriptionID) or a single payment of the box, such as a class
+// bought online (PaymentID)...
 type Checkout struct {
 	CustomerRef    string
 	SubscriptionID int64
+	PaymentID      int64
 	Label          string
 	AmountCents    int64
 	Recurring      bool
 	SetupFeeCents  int64
+	// DiscountCents comes off the first charge only (a promo code)...
+	DiscountCents int64
 	// BillingAnchor, when set, moves the monthly charge to that day (the 1st of next month), the
 	// days until then being charged pro rata...
 	BillingAnchor *time.Time

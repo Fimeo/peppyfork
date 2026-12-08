@@ -157,11 +157,16 @@ func settleCharge(ctx context.Context, provider string, event billing.Event) err
 		return nil
 	}
 	if event.Kind == billing.ChargeSucceeded {
-		if err := model.Update(ctx, &payment, db.Values{"status": "paid", "paid_at": date.Now(ctx), "failure_reason": "",
-			"provider": provider, "provider_ref": event.Reference}); err != nil {
-			return err
-		}
-		return RestoreGoodStanding(ctx, payment.SubscriptionID)
+		return db.Transaction(ctx, func(ctx context.Context) error {
+			if err := model.Update(ctx, &payment, db.Values{"status": "paid", "paid_at": date.Now(ctx), "failure_reason": "",
+				"provider": provider, "provider_ref": event.Reference}); err != nil {
+				return err
+			}
+			if err := RestoreGoodStanding(ctx, payment.SubscriptionID); err != nil {
+				return err
+			}
+			return bookPurchase(ctx, payment)
+		})
 	}
 	if err := model.Update(ctx, &payment, db.Values{"status": "failed", "failure_reason": event.FailureReason,
 		"provider": provider, "provider_ref": event.Reference}); err != nil {

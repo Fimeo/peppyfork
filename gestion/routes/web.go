@@ -22,6 +22,7 @@ import (
 	"app/handlers/classtypes"
 	"app/handlers/classworkouts"
 	"app/handlers/dashboard"
+	"app/handlers/democharges"
 	"app/handlers/demopayments"
 	"app/handlers/emails"
 	"app/handlers/emailtemplates"
@@ -46,9 +47,11 @@ import (
 	"app/handlers/myclasses"
 	"app/handlers/myfeed"
 	"app/handlers/mygallery"
+	"app/handlers/myoffers"
 	"app/handlers/myperformances"
 	"app/handlers/myphotos"
 	"app/handlers/myphototags"
+	"app/handlers/mypurchases"
 	"app/handlers/mywods"
 	"app/handlers/mywodscores"
 	"app/handlers/offers"
@@ -59,6 +62,7 @@ import (
 	"app/handlers/planning"
 	"app/handlers/productrestorations"
 	"app/handlers/products"
+	"app/handlers/promocodes"
 	"app/handlers/prospectaccounts"
 	"app/handlers/prospects"
 	"app/handlers/prospecttrials"
@@ -100,6 +104,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 	// The demo stand-in for the provider's payment page, opened by members from their payment email...
 	route.Get("/paiement-demo/{subscription}", demopayments.Show).Name("demo-payment").Middleware(middleware.ValidateSignature{})
 	route.Post("/paiement-demo/{subscription}", demopayments.Store).Middleware(middleware.ValidateSignature{})
+	route.Get("/paiement-demo/paiements/{payment}", democharges.Show).Name("demo-charge").Middleware(middleware.ValidateSignature{})
+	route.Post("/paiement-demo/paiements/{payment}", democharges.Store).Middleware(middleware.ValidateSignature{})
 	route.Get("/paiement-merci", demopayments.Thanks)
 
 	// The public trial form, linked from the box's website and social networks...
@@ -127,6 +133,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/espace/photos/{media}/identifications", myphototags.Store)
 		route.Delete("/espace/identifications/{tag}", myphototags.Destroy)
 		route.Get("/espace/galerie", mygallery.Index)
+		route.Get("/espace/formules", myoffers.Index)
+		route.Post("/espace/achats", mypurchases.Store)
 		route.Get("/espace/compte", myaccount.Show)
 		route.Put("/espace/compte", myaccount.Update)
 		route.Put("/espace/mot-de-passe", passwords.Update)
@@ -238,6 +246,9 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/formules", offers.Store)
 	route.Put("/formules/{offer}", offers.Update)
 	route.Post("/formules/{offer}/versions", offerversions.Store)
+	route.Get("/formules/codes-promo", promocodes.Index)
+	route.Post("/formules/codes-promo", promocodes.Store)
+	route.Put("/formules/codes-promo/{promo}", promocodes.Update)
 
 	route.Post("/produits", products.Store)
 	route.Put("/produits/{product}", products.Update)

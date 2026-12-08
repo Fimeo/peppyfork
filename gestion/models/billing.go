@@ -31,6 +31,7 @@ type Offer struct {
 	ValidityDays         *int64    `json:"validity_days"`
 	CommitmentMonths     int64     `json:"commitment_months" db:",default"`
 	Active               bool      `json:"active"`
+	SoldOnline           bool      `json:"sold_online" db:",default"`
 	Position             int64     `json:"position" db:",default"`
 	ReplacedByID         *int64    `json:"replaced_by_id"`
 	CreatedAt            time.Time `json:"created_at"`
@@ -92,12 +93,15 @@ type Subscription struct {
 	PausedFrom      *date.Date         `json:"paused_from"`
 	PausedUntil     *date.Date         `json:"paused_until"`
 	Notes           string             `json:"notes" db:",default"`
+	PromoCodeID     *int64             `json:"promo_code_id"`
+	DiscountCents   int64              `json:"discount_cents" db:",default"`
 	CancelledAt     *time.Time         `json:"cancelled_at"`
 	CreatedAt       time.Time          `json:"created_at"`
 	UpdatedAt       time.Time          `json:"updated_at"`
 
-	User  *User  `json:"user,omitzero" model:"belongs_to"`
-	Offer *Offer `json:"offer,omitzero" model:"belongs_to"`
+	User      *User      `json:"user,omitzero" model:"belongs_to"`
+	Offer     *Offer     `json:"offer,omitzero" model:"belongs_to"`
+	PromoCode *PromoCode `json:"promo_code,omitzero" model:"belongs_to"`
 }
 
 func (s Subscription) AuditLabel() string {
@@ -130,22 +134,25 @@ func (s Subscription) CoversDay(day date.Date) bool {
 const PayOnline = "online"
 
 type Payment struct {
-	ID             int64      `json:"id"`
-	UserID         *int64     `json:"user_id"`
-	SubscriptionID *int64     `json:"subscription_id"`
-	SaleID         *int64     `json:"sale_id"`
-	BookingID      *int64     `json:"booking_id"`
-	Label          string     `json:"label" db:",default"`
-	AmountCents    int64      `json:"amount_cents"`
-	Status         string     `json:"status" db:",default"`
-	Method         string     `json:"method" db:",default"`
-	Provider       string     `json:"provider" db:",default"`
-	ProviderRef    string     `json:"provider_ref" db:",default"`
-	DueDate        *date.Date `json:"due_date"`
-	PaidAt         *time.Time `json:"paid_at"`
-	FailureReason  string     `json:"failure_reason" db:",default"`
-	CreatedAt      time.Time  `json:"created_at"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	ID             int64  `json:"id"`
+	UserID         *int64 `json:"user_id"`
+	SubscriptionID *int64 `json:"subscription_id"`
+	SaleID         *int64 `json:"sale_id"`
+	BookingID      *int64 `json:"booking_id"`
+	// ClassID and BookingKind are a class bought online, booked once the payment comes in.
+	ClassID       *int64     `json:"class_id"`
+	BookingKind   string     `json:"booking_kind" db:",default"`
+	Label         string     `json:"label" db:",default"`
+	AmountCents   int64      `json:"amount_cents"`
+	Status        string     `json:"status" db:",default"`
+	Method        string     `json:"method" db:",default"`
+	Provider      string     `json:"provider" db:",default"`
+	ProviderRef   string     `json:"provider_ref" db:",default"`
+	DueDate       *date.Date `json:"due_date"`
+	PaidAt        *time.Time `json:"paid_at"`
+	FailureReason string     `json:"failure_reason" db:",default"`
+	CreatedAt     time.Time  `json:"created_at"`
+	UpdatedAt     time.Time  `json:"updated_at"`
 
 	User         *User         `json:"user,omitzero" model:"belongs_to"`
 	Subscription *Subscription `json:"subscription,omitzero" model:"belongs_to"`

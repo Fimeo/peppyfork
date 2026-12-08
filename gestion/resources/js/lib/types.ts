@@ -141,9 +141,26 @@ export interface Offer {
     validity_days: number | null;
     commitment_months: number;
     active: boolean;
+    sold_online: boolean;
     position: number;
     subscriptions_count?: number;
     replaced_by_id: number | null;
+}
+
+export interface PromoCode {
+    id: number;
+    code: string;
+    description: string;
+    discount_kind: 'percent' | 'amount';
+    discount_value: number;
+    starts_on: string | null;
+    ends_on: string | null;
+    max_uses: number | null;
+    once_per_member: boolean;
+    first_subscription_only: boolean;
+    offer_ids: number[];
+    active: boolean;
+    subscriptions_count?: number;
 }
 
 export interface Subscription {
@@ -165,6 +182,8 @@ export interface Subscription {
     paused_from: string | null;
     paused_until: string | null;
     notes: string;
+    promo_code_id: number | null;
+    discount_cents: number;
     user?: User;
     offer?: Offer;
 }

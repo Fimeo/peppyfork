@@ -25,6 +25,8 @@ type NewSubscription struct {
 	RegistrationFeeCents *int64
 	PaidNow              bool
 	Notes                string
+	// Promo takes its discount off the first payment, the formula's part of it.
+	Promo *models.PromoCode
 }
 
 // Subscribe gives a member a formula: its dates, sessions and first payment. An online payment
@@ -71,6 +73,12 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 		}
 	}
 
+	if in.Promo != nil {
+		sub.PromoCodeID = &in.Promo.ID
+		sub.DiscountCents = in.Promo.Discount(firstMonth)
+		label += " · code " + in.Promo.Code
+	}
+
 	err := db.Transaction(ctx, func(ctx context.Context) error {
 		sub.Offer = &offer
 		sub.User = &member
@@ -80,7 +88,7 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 		if err := convertProspects(ctx, member, offer); err != nil {
 			return err
 		}
-		amount := firstMonth + sub.RegistrationFee
+		amount := firstMonth - sub.DiscountCents + sub.RegistrationFee
 		if amount == 0 {
 			return nil
 		}
@@ -143,9 +151,9 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 		if err != nil {
 			return "", err
 		}
-		fee := int64(0)
+		fee, discount := int64(0), int64(0)
 		if sub.Status == models.Pending {
-			fee = sub.RegistrationFee
+			fee, discount = sub.RegistrationFee, sub.DiscountCents
 		}
 		link, err = provider.CheckoutURL(ctx, billing.Checkout{
 			CustomerRef:    customer,
@@ -154,6 +162,7 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 			AmountCents:    sub.PriceCents,
 			Recurring:      offer.IsRecurring(),
 			SetupFeeCents:  fee,
+			DiscountCents:  discount,
 			BillingAnchor:  anchor,
 			SuccessURL:     appURL(ctx, "/paiement-merci"),
 			CancelURL:      appURL(ctx, "/paiement-merci?annule=1"),

@@ -756,6 +756,7 @@ function SubscribeForm({
         paid_now: false,
         send_link: true,
         notes: '',
+        promo_code: '',
     });
     const offer = offers.find((o) => o.id === form.data.offer_id);
     return (
@@ -847,6 +848,19 @@ function SubscribeForm({
                     className="field"
                     value={form.data.registration_fee_cents / 100}
                     onChange={(e) => form.setData('registration_fee_cents', Math.round(Number(e.target.value) * 100))}
+                />
+            </Field>
+            <Field
+                label="Code promo"
+                error={form.errors.promo_code}
+                hint="Réduction sur le premier paiement, hors frais d'inscription"
+                className="col-span-2"
+            >
+                <input
+                    className="field uppercase"
+                    value={form.data.promo_code}
+                    onChange={(e) => form.setData('promo_code', e.target.value.toUpperCase())}
+                    maxLength={40}
                 />
             </Field>
             <Field label="Paiement" error={form.errors.payment_method} className="col-span-2">

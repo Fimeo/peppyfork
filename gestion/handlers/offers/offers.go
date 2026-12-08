@@ -43,6 +43,7 @@ type Form struct {
 	ValidityDays         *int64           `json:"validity_days"`
 	CommitmentMonths     int64            `json:"commitment_months"`
 	Active               bool             `json:"active"`
+	SoldOnline           bool             `json:"sold_online"`
 	Position             int64            `json:"position"`
 }
 
@@ -67,7 +68,7 @@ func (f Form) Values() db.Values {
 	return db.Values{"name": f.Name, "kind": f.Kind, "description": f.Description, "price_cents": f.PriceCents,
 		"registration_fee_cents": f.RegistrationFeeCents, "max_sessions": f.MaxSessions,
 		"quota_period": f.QuotaPeriod, "max_future_bookings": f.MaxFutureBookings, "show_workout": f.ShowWorkout, "show_attendees": f.ShowAttendees, "sessions_count": f.SessionsCount,
-		"validity_days": f.ValidityDays, "commitment_months": f.CommitmentMonths, "active": f.Active, "position": f.Position}
+		"validity_days": f.ValidityDays, "commitment_months": f.CommitmentMonths, "active": f.Active, "sold_online": f.SoldOnline, "position": f.Position}
 }
 
 func Store(r *web.Request) *web.Response {
@@ -106,5 +107,5 @@ func (f Form) Offer() models.Offer {
 	return models.Offer{Name: f.Name, Kind: f.Kind, Description: f.Description, PriceCents: f.PriceCents,
 		RegistrationFeeCents: f.RegistrationFeeCents, MaxSessions: f.MaxSessions, QuotaPeriod: f.QuotaPeriod,
 		MaxFutureBookings: f.MaxFutureBookings, ShowWorkout: f.ShowWorkout, ShowAttendees: f.ShowAttendees, SessionsCount: f.SessionsCount,
-		ValidityDays: f.ValidityDays, CommitmentMonths: f.CommitmentMonths, Active: f.Active, Position: f.Position}
+		ValidityDays: f.ValidityDays, CommitmentMonths: f.CommitmentMonths, Active: f.Active, SoldOnline: f.SoldOnline, Position: f.Position}
 }
