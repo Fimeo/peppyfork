@@ -428,6 +428,7 @@ export interface BoxSettings {
     waitlist_enabled: boolean;
     late_cancel_uses_session: boolean;
     no_show_uses_session: boolean;
+    checkin_required: boolean;
     no_show_fee_cents: number;
     no_show_ban_after: number;
     no_show_ban_window_days: number;

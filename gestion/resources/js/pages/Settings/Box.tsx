@@ -43,6 +43,7 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
         waitlist_enabled: box.waitlist_enabled,
         late_cancel_uses_session: box.late_cancel_uses_session,
         no_show_uses_session: box.no_show_uses_session,
+        checkin_required: box.checkin_required,
         no_show_fee_cents: box.no_show_fee_cents ?? 0,
         no_show_ban_after: box.no_show_ban_after ?? 0,
         no_show_ban_window_days: box.no_show_ban_window_days || 30,
@@ -494,8 +495,8 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                         </Card>
                         <Card title="Absences">
                             <p className="mb-3 text-sm text-muted">
-                                Un adhérent inscrit qui ne vient pas : marqué absent sur le cours, ou pas pointé à la fin
-                                du cours si le pointage est activé. Il reçoit un e-mail (modèle « Absence à un cours
+                                Un adhérent inscrit qui ne vient pas : marqué absent par le coach sur le cours, ou pas pointé
+                                à la fin du cours si la box demande de valider sa présence à chaque fois. Il reçoit un e-mail (modèle « Absence à un cours
                                 réservé », désactivable), et l'équipe peut lever la pénalité depuis sa fiche.
                             </p>
                             <div className="divide-y divide-line">
@@ -550,6 +551,11 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                             checked={form.data.checkin_geo}
                                             onChange={(v) => form.setData('checkin_geo', v)}
                                             label="Par géolocalisation (« Je suis à la box »)"
+                                        />
+                                        <Toggle
+                                            checked={form.data.checkin_required}
+                                            onChange={(v) => form.setData('checkin_required', v)}
+                                            label="Les adhérents valident leur présence à chaque cours : sans pointage, ils sont marqués absents à la fin du cours"
                                         />
                                     </>
                                 )}

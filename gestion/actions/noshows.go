@@ -192,10 +192,10 @@ func ClearNoShow(ctx context.Context, bookingID int64) error {
 }
 
 // MarkMissedClasses marks absent, with the box's penalties, the members who booked a class that
-// ended without them checking in, when the box uses check-in...
+// ended without them checking in, when the box asks members to check in every time...
 func MarkMissedClasses(ctx context.Context) (int, error) {
 	box, err := models.Box(ctx)
-	if err != nil || !box.CheckinEnabled {
+	if err != nil || !box.CheckinEnabled || !box.CheckinRequired {
 		return 0, err
 	}
 	now := date.Now(ctx)

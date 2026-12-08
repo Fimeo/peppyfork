@@ -158,8 +158,34 @@ func TestTooManyAbsencesSuspendBookingsUntilOneIsWaived(t *testing.T) {
 	client.AssertDatabaseHas("bookings", db.Values{"class_id": later.ID, "user_id": member.ID, "status": models.Booked})
 }
 
+// requireCheckin asks members to check in every time, so missing it makes them absent...
+func requireCheckin(t *testing.T, client *laraveltest.Client) {
+	t.Helper()
+	if _, err := db.Table("box_settings").Update(client.Context(), db.Values{"checkin_required": true}); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.ForgetBox(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestMembersWhoDidNotCheckInStayUnmarkedUnlessTheBoxRequiresIt(t *testing.T) {
+	client, _ := checkinBox(t)
+	client.TravelTo(wednesday(20))
+	class := classStarting(client, wednesday(18))
+	sub := client.Create(factories.Subscription)
+	bookAt(client, class, sub.UserID)
+
+	if _, err := actions.MarkMissedClasses(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+	client.AssertDatabaseHas("bookings", db.Values{"user_id": sub.UserID, "attendance": nil})
+	client.AssertDatabaseCount("no_shows", 0)
+}
+
 func TestMembersWhoDidNotCheckInAreMarkedAbsentOnce(t *testing.T) {
 	client, _ := checkinBox(t)
+	requireCheckin(t, client)
 	client.TravelTo(wednesday(20))
 	class := classStarting(client, wednesday(18))
 	missing, came := client.Create(factories.Subscription), client.Create(factories.Subscription)
@@ -183,6 +209,7 @@ func TestMembersWhoDidNotCheckInAreMarkedAbsentOnce(t *testing.T) {
 
 func TestAClassStillRunningIsNotSweptForAbsences(t *testing.T) {
 	client, _ := checkinBox(t)
+	requireCheckin(t, client)
 	client.TravelTo(wednesday(18).Add(30 * time.Minute))
 	class := classStarting(client, wednesday(18))
 	sub := client.Create(factories.Subscription)

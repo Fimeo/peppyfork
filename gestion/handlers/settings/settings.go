@@ -58,6 +58,7 @@ type Form struct {
 	Notifications         models.Notifications `json:"notifications"`
 	CheckinEnabled        bool                 `json:"checkin_enabled"`
 	CheckinQR             bool                 `json:"checkin_qr"`
+	CheckinRequired       bool                 `json:"checkin_required"`
 	CheckinGeo            bool                 `json:"checkin_geo"`
 	Latitude              *float64             `json:"latitude"`
 	Longitude             *float64             `json:"longitude"`
@@ -129,7 +130,7 @@ func Update(r *web.Request) *web.Response {
 		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications),
-		"checkin_enabled": form.CheckinEnabled, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
+		"checkin_enabled": form.CheckinEnabled, "checkin_required": form.CheckinEnabled && form.CheckinRequired, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
 		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
 		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes,
 		"no_show_uses_session": form.NoShowUsesSession, "no_show_fee_cents": form.NoShowFeeCents, "no_show_ban_after": form.NoShowBanAfter,

@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strconv"
 	"time"
@@ -60,27 +61,30 @@ type BoxSettings struct {
 	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`
 	CheckinEnabled         bool                   `json:"checkin_enabled"`
 	CheckinQR              bool                   `json:"checkin_qr"`
-	CheckinGeo             bool                   `json:"checkin_geo"`
-	Latitude               *float64               `json:"latitude"`
-	Longitude              *float64               `json:"longitude"`
-	CheckinRadiusM         int64                  `json:"checkin_radius_m"`
-	CheckinOpensMinutes    int64                  `json:"checkin_opens_minutes"`
-	CheckinClosesMinutes   int64                  `json:"checkin_closes_minutes"`
-	PrimaryColor           string                 `json:"primary_color" db:",default"`
-	SecondaryColor         string                 `json:"secondary_color" db:",default"`
-	LegalName              string                 `json:"legal_name" db:",default"`
-	LegalForm              string                 `json:"legal_form" db:",default"`
-	Siret                  string                 `json:"siret" db:",default"`
-	VatNumber              string                 `json:"vat_number" db:",default"`
-	VatExempt              bool                   `json:"vat_exempt" db:",default"`
-	VatRateServices        int64                  `json:"vat_rate_services" db:",default"`
-	VatRateGoods           int64                  `json:"vat_rate_goods" db:",default"`
-	InvoiceFooter          string                 `json:"invoice_footer" db:",default"`
-	InvoiceEmail           bool                   `json:"invoice_email" db:",default"`
-	DunningSteps           db.JSON[[]DunningStep] `json:"dunning_steps" db:",default"`
-	DunningSuspendDays     int64                  `json:"dunning_suspend_days" db:",default"`
-	CreatedAt              time.Time              `json:"created_at"`
-	UpdatedAt              time.Time              `json:"updated_at"`
+	// CheckinRequired makes members who never checked in absent once the class ends; otherwise
+	// the coach takes attendance.
+	CheckinRequired      bool                   `json:"checkin_required" db:",default"`
+	CheckinGeo           bool                   `json:"checkin_geo"`
+	Latitude             *float64               `json:"latitude"`
+	Longitude            *float64               `json:"longitude"`
+	CheckinRadiusM       int64                  `json:"checkin_radius_m"`
+	CheckinOpensMinutes  int64                  `json:"checkin_opens_minutes"`
+	CheckinClosesMinutes int64                  `json:"checkin_closes_minutes"`
+	PrimaryColor         string                 `json:"primary_color" db:",default"`
+	SecondaryColor       string                 `json:"secondary_color" db:",default"`
+	LegalName            string                 `json:"legal_name" db:",default"`
+	LegalForm            string                 `json:"legal_form" db:",default"`
+	Siret                string                 `json:"siret" db:",default"`
+	VatNumber            string                 `json:"vat_number" db:",default"`
+	VatExempt            bool                   `json:"vat_exempt" db:",default"`
+	VatRateServices      int64                  `json:"vat_rate_services" db:",default"`
+	VatRateGoods         int64                  `json:"vat_rate_goods" db:",default"`
+	InvoiceFooter        string                 `json:"invoice_footer" db:",default"`
+	InvoiceEmail         bool                   `json:"invoice_email" db:",default"`
+	DunningSteps         db.JSON[[]DunningStep] `json:"dunning_steps" db:",default"`
+	DunningSuspendDays   int64                  `json:"dunning_suspend_days" db:",default"`
+	CreatedAt            time.Time              `json:"created_at"`
+	UpdatedAt            time.Time              `json:"updated_at"`
 }
 
 func (BoxSettings) TableName() string { return "box_settings" }
@@ -208,11 +212,13 @@ const (
 )
 
 // Theme is the box's colours as the interface uses them: the accent, the text that stays readable
-// on it, and the second colour...
+// on it, the accent darkened enough to be read as text on the light background, and the second
+// colour, darkened the same way...
 type Theme struct {
-	Primary    string `json:"primary"`
-	PrimaryInk string `json:"primary_ink"`
-	Secondary  string `json:"secondary"`
+	Primary     string `json:"primary"`
+	PrimaryInk  string `json:"primary_ink"`
+	PrimaryText string `json:"primary_text"`
+	Secondary   string `json:"secondary"`
 }
 
 func (b BoxSettings) Theme() Theme {
@@ -227,7 +233,20 @@ func (b BoxSettings) Theme() Theme {
 	if luminance(primary) < 0.179 {
 		ink = "#ffffff"
 	}
-	return Theme{Primary: primary, PrimaryInk: ink, Secondary: secondary}
+	return Theme{Primary: primary, PrimaryInk: ink, PrimaryText: readable(primary), Secondary: readable(secondary)}
+}
+
+// readable darkens a colour until text in it reaches a 4.5:1 contrast on white (WCAG AA)...
+func readable(hex string) string {
+	n, _ := strconv.ParseUint(hex[1:], 16, 32)
+	r, g, b := float64(n>>16&0xff), float64(n>>8&0xff), float64(n&0xff)
+	for {
+		c := fmt.Sprintf("#%02x%02x%02x", int(r), int(g), int(b))
+		if luminance(c) <= 0.183 {
+			return c
+		}
+		r, g, b = r*0.92, g*0.92, b*0.92
+	}
 }
 
 // IsHexColor tells a #rrggbb colour, the only form the box's colours take...
