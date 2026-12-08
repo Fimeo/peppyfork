@@ -25,11 +25,11 @@ import (
 func API(route *routing.Router, cfg *config.Config) {
 	route.Post("/tokens", tokens.Store)
 	route.Post("/login-codes", logincodes.Store)
+	route.Get("/box", box.Show)
 
 	route.Middleware(auth.Via(tokens.User)).Group(func(route *routing.Router) {
 		route.Delete("/tokens/current", tokens.Destroy)
 		route.Get("/me", profile.Show)
-		route.Get("/box", box.Show)
 		route.Get("/classes", classes.Index)
 		route.Get("/classes/{class}", classes.Show)
 		route.Post("/classes/{class}/bookings", bookings.Store)

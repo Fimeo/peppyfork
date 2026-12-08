@@ -158,6 +158,8 @@ Les formules récurrentes deviennent des abonnements Stripe, et les cartes et fo
 
 Les adhérents peuvent utiliser une interface externe, comme Peppy+, grâce à une API REST sous `/api/v1`. Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
 
+Une copie de Peppy+ branchée sur cette API est servie à `/plus/` (fichiers dans `public/plus/`). Elle prend le nom, le logo et les couleurs de la box. Le Peppy+ d'origine, à la racine du dépôt, reste branché sur Peppy. Pour héberger la copie ailleurs, définissez `window.PEPPY_API` avec l'adresse de l'API : `/api/*` accepte toutes les origines.
+
 Chaque appareil reçoit son propre jeton. On l'obtient avec le mot de passe, ou avec un code à 6 chiffres reçu par e-mail ou par SMS. Le jeton se révoque à la déconnexion, et il ne fonctionne plus dès que le compte est archivé.
 
 Les codes par SMS passent par Telnyx. Ils demandent ces variables dans `.env` :

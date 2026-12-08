@@ -50,11 +50,14 @@ type Booking struct {
 	Attendance       *string    `json:"attendance"`
 	CheckedInAt      *time.Time `json:"checked_in_at"`
 	Late             bool       `json:"late"`
+	CreatedAt        time.Time  `json:"created_at"`
+	CancelledAt      *time.Time `json:"cancelled_at"`
 }
 
 func BookingOf(b models.Booking) *Booking {
 	return &Booking{ID: b.ID, ClassID: b.ClassID, Status: string(b.Status), WaitlistPosition: b.WaitlistPosition,
-		Attendance: b.Attendance, CheckedInAt: b.CheckedInAt, Late: b.Status == models.LateCancel}
+		Attendance: b.Attendance, CheckedInAt: b.CheckedInAt, Late: b.Status == models.LateCancel,
+		CreatedAt: b.CreatedAt, CancelledAt: b.CancelledAt}
 }
 
 type Class struct {

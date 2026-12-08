@@ -32,7 +32,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	today := date.TodayIn(r, support.Location(r))
-	from, to, refused := filters.Days(today.AddDays(-90), 151, 400)
+	from, to, refused := filters.Days(today.AddDays(-90), 151, 6*366)
 	if refused != nil {
 		return refused
 	}

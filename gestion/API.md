@@ -94,13 +94,13 @@ Révoque le jeton envoyé. Réponse `204`.
 }
 ```
 
-- `used` : séances utilisées dans la semaine ou le mois du quota.
+- `used` : séances comptées dans la semaine ou le mois du quota, réservations à venir de cette période comprises.
 - `upcoming` : réservations à venir.
 - `suspension` : message à afficher quand une réservation est bloquée pour un impayé, vide sinon.
 
 ### `GET /api/v1/box`
 
-La fiche de la box, ses règles et son thème.
+La fiche de la box, ses règles et son thème. Cette route est publique : une interface peut l'appeler sans jeton pour afficher le nom, le logo et les couleurs de la box dès l'écran de connexion. Sans jeton, `coaches` est vide.
 
 ```json
 {
@@ -197,11 +197,13 @@ Le cours, avec en plus :
 `Booking` :
 
 ```json
-{ "id": 501, "class_id": 81, "status": "booked", "waitlist_position": null, "attendance": null, "checked_in_at": null, "late": false }
+{ "id": 501, "class_id": 81, "status": "booked", "waitlist_position": null, "attendance": null, "checked_in_at": null, "late": false, "created_at": "…", "cancelled_at": null }
 ```
 
 - `status` : `booked`, `waitlist`, `cancelled` ou `late_cancel` (annulée hors délai).
 - `attendance` : `present`, `absent` ou `null` tant que l'appel n'est pas fait.
+- `late` : vrai pour une annulation hors délai, comme le statut `late_cancel`.
+- `created_at` : moment de la réservation. `cancelled_at` : moment de l'annulation, sinon `null`.
 
 ### `POST /api/v1/classes/{id}/bookings`
 
@@ -219,7 +221,7 @@ Erreur : `422` si le cours a commencé.
 
 ### `GET /api/v1/bookings?from=AAAA-MM-JJ&to=AAAA-MM-JJ&status=active|all`
 
-Les réservations de l'adhérent sur des cours entre `from` et `to`. Par défaut, de 90 jours avant à 60 jours après aujourd'hui.
+Les réservations de l'adhérent sur des cours entre `from` et `to`. Par défaut, de 90 jours avant à 60 jours après aujourd'hui. La période fait au plus 6 ans.
 
 `status=active` (par défaut) ne garde que les réservations actives (`booked` et `waitlist`). `status=all` ajoute les annulations.
 

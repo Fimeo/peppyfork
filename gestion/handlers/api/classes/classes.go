@@ -48,7 +48,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	return web.JSON(map[string]any{"data": list, "visible_until": visibleUntil})
+	return web.JSON(map[string]any{"data": list, "visible_until": visibleUntil.UTC()})
 }
 
 type Detail struct {

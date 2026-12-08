@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/api"
+	"app/handlers/api/tokens"
 	"app/models"
 )
 
@@ -60,13 +61,9 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	staff, err := model.Query[models.User]().Scope(models.ActiveStaff).OrderBy("first_name").Get(r)
+	coaches, err := team(r)
 	if err != nil {
 		return web.Fail(err)
-	}
-	coaches := make([]*api.Person, len(staff))
-	for i := range staff {
-		coaches[i] = api.PersonOf(&staff[i])
 	}
 	logo := box.LogoURL()
 	if logo != "" {
@@ -82,7 +79,7 @@ func Show(r *web.Request) *web.Response {
 			CancellationHours: box.CancellationHours, WaitlistEnabled: box.WaitlistEnabled,
 			LateCancelUsesSession: box.LateCancelUsesSession, NoShowUsesSession: box.NoShowUsesSession,
 			NoShowFeeCents: box.NoShowFeeCents, WodReveal: box.WodReveal,
-			PlanningVisibleUntil: box.PlanningVisibleUntil(now), NextPlanningPublication: box.NextPlanningPublication(now),
+			PlanningVisibleUntil: box.PlanningVisibleUntil(now).UTC(), NextPlanningPublication: utc(box.NextPlanningPublication(now)),
 		},
 		Checkin: Checkin{
 			Enabled: box.CheckinEnabled, QR: box.CheckinQR, Geo: box.CheckinGeo && box.Latitude != nil,
@@ -90,4 +87,29 @@ func Show(r *web.Request) *web.Response {
 		},
 		Coaches: coaches,
 	})
+}
+
+// team lists the box's staff to a signed-in member only: the box's card is public, its team is not.
+func team(r *web.Request) ([]*api.Person, error) {
+	coaches := []*api.Person{}
+	member, err := tokens.User(r)
+	if err != nil || member == nil {
+		return coaches, err
+	}
+	staff, err := model.Query[models.User]().Scope(models.ActiveStaff).OrderBy("first_name").Get(r)
+	if err != nil {
+		return nil, err
+	}
+	for i := range staff {
+		coaches = append(coaches, api.PersonOf(&staff[i]))
+	}
+	return coaches, nil
+}
+
+func utc(t *time.Time) *time.Time {
+	if t == nil {
+		return nil
+	}
+	u := t.UTC()
+	return &u
 }

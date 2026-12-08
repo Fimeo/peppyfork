@@ -153,6 +153,8 @@ function toResa(b, slot) {
     waitlistPosition: b.waitlist_position,
     late: b.status === 'late_cancel',
     checkedIn: !!b.checked_in_at || b.attendance === 'present',
+    createdAt: b.created_at || null,
+    updatedAt: b.cancelled_at || b.created_at || null,
     slot,
   };
 }
@@ -364,7 +366,7 @@ async function loadBilling() {
 const invoicedTotal = () => (state.invoices || []).reduce((a, i) => a + (i.kind === 'credit_note' ? -Math.abs(i.total_incl_cents) : i.total_incl_cents), 0) / 100;
 
 async function loadStats() {
-  const data = await api(`/bookings${q({ from: '2015-01-01', to: dayKey(addDays(new Date(), 60)), status: 'all' })}`);
+  const data = await api(`/bookings${q({ from: dayKey(addDays(new Date(), -5 * 365)), to: dayKey(addDays(new Date(), 60)), status: 'all' })}`);
   if (state.invoices == null) await loadBilling().catch(() => {});
   state.stats = computeStats(data.data.map(fromBooking), { frequency: weeklyMax(), paid: invoicedTotal(), lateUsesSession: rules().late_cancel_uses_session });
   render();
@@ -1588,8 +1590,19 @@ setInterval(() => {
 setInterval(() => { if (!document.hidden && state.token && state.tab === 'planning') loadWeek({ silent: true }); }, 60000);
 
 // ---------------------------------------------------------------- boot
+// Avant connexion, /box (public) donne le nom, le logo et les couleurs de l'écran de connexion.
+async function brandLogin() {
+  try {
+    applyBrand(await api('/box'));
+    const form = $('#login-form');
+    if (!state.token && form && ![...form.elements].some((el) => el.value && el.type !== 'submit' && el.type !== 'button')) renderLogin();
+  } catch (e) {
+    console.warn('box', e);
+  }
+}
+
 async function boot() {
-  if (!state.token) return render();
+  if (!state.token) { render(); return brandLogin(); }
   render();
   try {
     await Promise.all([loadBox(), loadMe()]);

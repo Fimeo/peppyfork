@@ -67,7 +67,7 @@ func TestTheAPIRefusesWrongPasswordsTheTeamAndArchivedMembers(t *testing.T) {
 		t.Fatal(err)
 	}
 	guest.WithToken(token).Get("/api/v1/me").AssertUnauthorized()
-	guest.WithToken("bx_unknown").Get("/api/v1/box").AssertUnauthorized()
+	guest.WithToken("bx_unknown").Get("/api/v1/classes").AssertUnauthorized()
 }
 
 func TestTheAPIKeepsTheDesksNotesFromTheMember(t *testing.T) {
@@ -200,4 +200,11 @@ func TestASignInCodeRequestSaysTheSameForAnUnknownEmail(t *testing.T) {
 
 	mail.AssertNothingSent()
 	client.AssertDatabaseCount("login_codes", 0)
+}
+
+func TestTheBoxShowsItsNameAndColoursBeforeSigningIn(t *testing.T) {
+	client, _ := newBox(t)
+
+	client.NewBrowser().Get("/api/v1/box").AssertOK().AssertJSONPath("name", "Ma box").
+		AssertJSONPath("theme.primary", "#d8ff3e").AssertJSONPath("coaches", []any{})
 }
