@@ -154,11 +154,27 @@ Sans prestataire, le lien de paiement ouvre une page `/paiement-demo/{id}`, sign
 
 Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un code promo devient un coupon Stripe valable une fois, sur le premier paiement. Un drop-in ou un essai payant est un paiement unique par carte, rattaché au paiement de la box : le cours est réservé à la réception de `payment_intent.succeeded`. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA, et ses échéances sont prélevées chaque matin : le paiement reste « Prélèvement en cours » jusqu'à la réponse de Stripe (quelques jours en SEPA). Un prélèvement refusé peut être relancé avec « Prélever à nouveau ». Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant. Une résiliation laisse Stripe prélever jusqu'au dernier jour. Une pause suspend les prélèvements dès son premier jour, et la reprise les relance.
 
+## API adhérent et Peppy+
+
+Les adhérents peuvent utiliser une interface externe, comme Peppy+, grâce à une API REST sous `/api/v1`. Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
+
+Chaque appareil reçoit son propre jeton. On l'obtient avec le mot de passe, ou avec un code à 6 chiffres reçu par e-mail ou par SMS. Le jeton se révoque à la déconnexion, et il ne fonctionne plus dès que le compte est archivé.
+
+Les codes par SMS passent par Telnyx. Ils demandent ces variables dans `.env` :
+
+```ini
+SMS_SENDER=telnyx
+SMS_FROM=+33…
+TELNYX_KEY=…
+```
+
+Ne commitez jamais la clé. Avec `SMS_SENDER=log` (le réglage par défaut), le SMS est seulement écrit dans les logs. Pour lire le code en local, ajoutez `LOG_LEVEL=info,sms=debug`.
+
 ## Idées pour la suite
 
 Fonctions souvent utiles dans une box, pas encore faites :
 
-- **Application adhérent native** : l'espace web `/espace` existe ; il reste les notifications push, les SMS et l'installation sur l'écran d'accueil (PWA).
+- **Application adhérent native** : l'espace web `/espace` existe ; il reste les notifications push et l'installation sur l'écran d'accueil (PWA).
 - **Création de nouvelles box** (multi-box), prévue pour plus tard.
 - **Check-in par badge** (NFC/RFID) à l'entrée, et borne dédiée sans compte coach connecté.
 - **Documents** : suivi des certificats médicaux avec relance avant expiration (le champ existe déjà), décharge de responsabilité et règlement intérieur signés en ligne.

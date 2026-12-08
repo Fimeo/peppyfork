@@ -15,7 +15,7 @@ Elle couvre les mêmes règles que l'espace adhérent `/espace`, car elle appell
 - **Format** : JSON en entrée (`Content-Type: application/json`) et en sortie.
 - **Dates** : les instants sont en RFC 3339, en UTC (`2026-12-14T17:30:00Z`). Les jours sont au format `AAAA-MM-JJ`, dans le fuseau de la box.
 - **Montants** : en centimes (`price_cents`).
-- **Authentification** : chaque appel envoie un jeton dans l'en-tête `Authorization: Bearer <jeton>`. Le jeton s'obtient avec `POST /api/v1/tokens`.
+- **Authentification** : chaque appel envoie un jeton dans l'en-tête `Authorization: Bearer <jeton>`. Le jeton s'obtient avec `POST /api/v1/tokens`, avec le mot de passe ou un code reçu par e-mail ou SMS.
   - Il n'expire pas. Il est révoqué à la déconnexion, et il ne marche plus dès que le compte est archivé.
   - Seuls les comptes adhérents (rôle `member`, actifs) peuvent en obtenir un. Les comptes de l'équipe utilisent le back-office.
 - **CORS** : `/api/*` accepte toutes les origines, et l'API n'utilise pas de cookie. Une interface hébergée ailleurs peut donc l'appeler directement.
@@ -35,13 +35,32 @@ Toutes les erreurs ont la forme `{"message": "…"}`, avec en plus `errors` pour
 
 ### `POST /api/v1/tokens`
 
-Entrée : `{"email": "…", "password": "…", "device": "Peppy+ sur iPhone"}`. Le champ `device` est facultatif ; il sert à reconnaître le jeton.
+L'adhérent se connecte au choix avec son mot de passe ou avec un code reçu par e-mail ou par SMS :
+
+- `{"email": "…", "password": "…", "device": "Peppy+ sur iPhone"}` ;
+- `{"email": "…", "code": "482913", "device": "…"}`, avec un code demandé juste avant via `POST /api/v1/login-codes`.
+
+Le champ `device` est facultatif ; il sert à reconnaître le jeton.
 
 Réponse `201` : `{"token": "bx_…", "user": User}`.
 
 Erreurs :
-- `422` si les identifiants sont faux (`errors.email`) ou si le compte n'est pas un compte adhérent ;
+- `422` si le mot de passe est faux (`errors.email`), si le code est faux ou expiré (`errors.code`), ou si le compte n'est pas un compte adhérent ;
 - `429` après 5 échecs en une minute.
+
+### `POST /api/v1/login-codes`
+
+Envoie un code de connexion à 6 chiffres. Entrée : `{"email": "…", "channel": "email" | "sms"}`.
+
+- Par e-mail, le code part à l'adresse du compte. Le texte est le modèle « Code de connexion », modifiable dans E-mails & relances ; le code lui-même n'est jamais gardé dans l'historique des e-mails.
+- Par SMS, il part au portable enregistré sur la fiche (un numéro français en 06/07 est accepté). Il faut configurer l'envoi de SMS (Telnyx) sur le serveur, voir le README.
+- Le code reste valable 10 minutes, et ne sert qu'une fois. Un nouveau code remplace le précédent, et 5 essais faux l'annulent.
+
+Réponse `202` : `{"message": "…"}`. Elle est la même que l'e-mail ait un compte ou non, pour ne pas révéler qui est adhérent.
+
+Erreurs :
+- `422` si la fiche n'a pas de portable valide pour un code par SMS, ou si la box a désactivé le modèle d'e-mail ;
+- `429` au-delà d'une demande par minute, ou de 3 en 10 minutes pour un même e-mail.
 
 ### `DELETE /api/v1/tokens/current`
 

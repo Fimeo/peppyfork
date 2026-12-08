@@ -91,7 +91,7 @@ func TestEveryTestEmailIsFilledInWithoutRawVariables(t *testing.T) {
 		t.Fatalf("%d test emails recorded, want %d", len(sent), len(actions.DefaultTemplates))
 	}
 	for _, e := range sent {
-		body := strings.ReplaceAll(e.Body, "{{mot_de_passe}}", "")
+		body := strings.NewReplacer("{{mot_de_passe}}", "", "{{code}}", "").Replace(e.Body)
 		if strings.Contains(e.Subject+body, "{{") {
 			t.Errorf("the %s test email keeps a raw variable: %q / %q", e.TemplateKey, e.Subject, e.Body)
 		}

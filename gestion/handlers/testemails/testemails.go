@@ -26,7 +26,7 @@ func Store(r *web.Request) *web.Response {
 	}
 	me := models.CurrentUser(r)
 	sample := map[string]string{
-		"nom": me.LastName, "email": me.Email, "mot_de_passe": "Exemple123", "cours": "CrossFit", "date": "lundi 12 janvier",
+		"nom": me.LastName, "email": me.Email, "mot_de_passe": "Exemple123", "code": "482913", "minutes": "10", "cours": "CrossFit", "date": "lundi 12 janvier",
 		"heure": "18h00", "delai": "4", "raison": "Coach malade.", "ancienne_date": "dimanche 11 janvier", "ancienne_heure": "10h00",
 		"formule": "Illimité", "fin": "samedi 31 janvier", "montant": "99 €",
 		"libelle": "Illimité · janvier", "lien": "https://exemple.fr/paiement", "titre": "Compétition interne", "texte": "Inscriptions ouvertes !",

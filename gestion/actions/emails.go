@@ -108,6 +108,10 @@ var DefaultTemplates = []DefaultTemplate{
 		Subject:     "Ton nouveau mot de passe {{box}}",
 		Body:        "Bonjour {{prenom}},\n\nVoici ton nouveau mot de passe provisoire : {{mot_de_passe}}\n\nChange-le à ta prochaine connexion.",
 		Placeholder: []string{"prenom", "mot_de_passe", "box"}},
+	{Key: "login_code", Label: "Code de connexion", Setting: "",
+		Subject:     "Ton code de connexion {{box}}",
+		Body:        "Bonjour {{prenom}},\n\nVoici ton code pour te connecter : {{code}}\n\nIl est valable {{minutes}} minutes. Si tu n'as rien demandé, ignore cet e-mail : ton compte ne risque rien.",
+		Placeholder: []string{"prenom", "code", "minutes", "box"}},
 	{Key: "message", Label: "Message libre (e-mails envoyés à la main)", Setting: "",
 		Subject:     "{{sujet}}",
 		Body:        "Bonjour {{prenom}},\n\n{{message}}",
@@ -271,7 +275,7 @@ func queueEmailWith(ctx context.Context, box models.BoxSettings, tpl models.Emai
 
 // secretVars are filled in only when the email leaves: the copy kept in the history and shown to
 // the team keeps their placeholder, and the queued job carries them encrypted...
-var secretVars = map[string]bool{"mot_de_passe": true}
+var secretVars = map[string]bool{"mot_de_passe": true, "code": true}
 
 func Fill(text string, values map[string]string) string {
 	pairs := make([]string, 0, len(values)*2)
