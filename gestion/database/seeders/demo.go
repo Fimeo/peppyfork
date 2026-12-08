@@ -231,6 +231,9 @@ func demo(ctx context.Context) error {
 		if offer.CommitmentMonths > 0 {
 			sub.CommitmentUntil = new(startDay.AddMonths(int(offer.CommitmentMonths)).AddDays(-1))
 		}
+		if offer.Kind == models.Membership {
+			sub.RegistrationFee = offer.RegistrationFeeCents // charged with the first month below
+		}
 		if offer.ValidityDays != nil {
 			startDay = today.AddDays(-rng.IntN(60))
 			sub.StartDate = startDay

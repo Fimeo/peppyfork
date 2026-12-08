@@ -17,6 +17,8 @@ interface Stats {
     visits_week: number;
     inactive_members: number;
     shop_month: number;
+    mrr: number;
+    departures: number;
 }
 
 interface Props {
@@ -37,7 +39,7 @@ export default function Dashboard({ today, now, stats, expiring, lowStock, activ
             <PageHeader title={`Salut ${user.first_name}`} subtitle={<span className="capitalize">{longDay(now)}</span>} />
 
             {stats && (
-                <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
                     <Stat label="Adhérents actifs" value={stats.active_members} hint={`+${stats.new_members} ce mois-ci`} tone="volt" />
                     <Stat
                         label="Encaissé ce mois"
@@ -51,6 +53,13 @@ export default function Dashboard({ today, now, stats, expiring, lowStock, activ
                             value={stats.failed_count}
                             tone={stats.failed_count ? 'danger' : undefined}
                             hint={`${stats.pending_count} en attente · ${euros(stats.pending_amount)}`}
+                        />
+                    </Link>
+                    <Link href="/statistiques" className="col-span-2 lg:col-span-1">
+                        <Stat
+                            label="MRR"
+                            value={euros(stats.mrr)}
+                            hint={`${stats.departures} départ(s) prévu(s) sous 30 j · statistiques →`}
                         />
                     </Link>
                 </div>

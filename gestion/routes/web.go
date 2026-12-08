@@ -69,6 +69,8 @@ import (
 	"app/handlers/settings"
 	"app/handlers/shop"
 	"app/handlers/staff"
+	"app/handlers/statistics"
+	"app/handlers/statisticsexports"
 	"app/handlers/stockmovements"
 	"app/handlers/subscriptioncancellations"
 	"app/handlers/subscriptionpauses"
@@ -249,6 +251,8 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/equipe/{member}/mot-de-passe", memberpasswords.Store)
 
 	route.Get("/historique", history.Index)
+	route.Get("/statistiques", statistics.Index)
+	route.Get("/statistiques/export/{table}", statisticsexports.Show)
 	route.Get("/parametres", settings.Show)
 	route.Post("/parametres", settings.Update)
 }

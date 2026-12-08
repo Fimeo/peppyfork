@@ -27,6 +27,8 @@ type Stats struct {
 	VisitsWeek       int64 `json:"visits_week"`
 	InactiveMembers  int64 `json:"inactive_members"`
 	ShopMonth        int64 `json:"shop_month"`
+	MRR              int64 `json:"mrr"`
+	Departures       int64 `json:"departures"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -123,6 +125,18 @@ func computeStats(ctx context.Context, now time.Time) (Stats, error) {
 
 	rule := models.ReminderRule{Kind: models.Inactive, Days: 14}
 	inactive, err := actions.Targets(ctx, rule)
+	if err != nil {
+		return s, err
+	}
 	s.InactiveMembers = int64(len(inactive))
+
+	today := date.Of(now)
+	mrr, err := actions.MRR(ctx, []date.Date{today})
+	if err != nil {
+		return s, err
+	}
+	s.MRR = mrr[0].MRR
+	departures, err := actions.Departures(ctx, today, 30)
+	s.Departures = int64(len(departures))
 	return s, err
 }

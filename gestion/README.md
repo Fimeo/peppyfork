@@ -78,6 +78,7 @@ npx tsc --noEmit     # typage du front
 | **Communication** | Feed de la box, visible dans l'espace adhérent (« Actus ») et envoyé par e-mail si on le souhaite, avec une audience au choix : tout le monde, abonnés actifs, inscrits d'un cours, anciens adhérents. Un modèle d'e-mail désactivé bloque les envois manuels avec un message d'erreur. Modèles d'e-mails modifiables avec variables. Campagnes (actifs, inactifs, impayés, par formule, équipe). Relances automatiques : absence prolongée, fréquence en baisse, fin d'abonnement, suivi d'essai, anniversaire. Aperçu des personnes ciblées avant l'envoi |
 | **Équipe** | Rôles gérant, admin et coach. Taux horaire, couleur. |
 | **Temps de travail** | Heures de cours calculées automatiquement à partir du planning, plus les autres heures saisies à la main (réunions, ménage…). Total par coach et par période, montant, remplissage moyen, export CSV. Un coach ne voit que ses propres heures |
+| **Statistiques** (`/statistiques`) | Par mois, trimestre, année ou période libre, comparés à la période précédente. Encaissements par mois et par nature (formules, frais d'inscription, drop-in / essai, boutique) et prévisions des mois à venir à partir des échéances des abonnements en cours (pauses, dates de fin et résiliations comprises ; les cartes ne se renouvellent pas d'elles-mêmes). MRR (somme des abonnements mensuels en cours) et revenu moyen par adhérent. Adhérents actifs, arrivées, départs (fin de formule sans reprise dans les 7 jours, archivage), taux d'attrition et rétention, départs à venir sous 30 jours. Remplissage et présence par type de cours, créneau, jour et coach, avec la grille des créneaux les plus pleins et les plus vides. Séances par semaine et par adhérent, adhérents sans venir depuis 14 jours avec un lien vers leur fiche. Export CSV de chaque tableau. Le tableau de bord affiche le MRR et les départs prévus |
 | **Historique** | Journal de toutes les modifications : qui, quoi, quand, et l'avant/après de chaque champ. Filtres par type, personne et action |
 | **Paramètres** | Nom, logo, description, adresse et contacts de la box. Couleurs principale et secondaire de la box, appliquées au back-office, à l'espace adhérent et à la page de connexion, avec aperçu en direct. Règles de réservation (délai d'annulation, ouverture des réservations, liste d'attente, pénalité en cas d'annulation tardive, moment où les adhérents découvrent le WOD). Publication du planning aux adhérents : X jours à l'avance, ou semaine par semaine à un jour et une heure donnés. Activation de chaque notification |
 
@@ -93,6 +94,7 @@ npx tsc --noEmit     # typage du front
 | Créer ou annuler des cours, planning type, publier la semaine | ✓ | ✓ | | |
 | Comptes, abonnements, IBAN, paiements, formules, stock, e-mails, relances | ✓ | ✓ | | |
 | Heures de toute l'équipe, historique, paramètres de la box | ✓ | ✓ | | |
+| Statistiques (chiffre d'affaires, MRR, adhérents, remplissage) et leurs exports | ✓ | ✓ | | |
 | Gérer l'équipe (dont nommer un gérant) | ✓ | ✓ (sauf gérants) | | |
 
 ### Tâches planifiées (`schedule:work`)
