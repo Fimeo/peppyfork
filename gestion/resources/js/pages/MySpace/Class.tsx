@@ -1,10 +1,20 @@
-import { Link, router } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 
+import { MediaGrid, PhotoUploader, memberMediaActions } from '@/components/Media';
 import MembershipCard from '@/components/MembershipCard';
 import WorkoutView from '@/components/WorkoutView';
 import MemberLayout from '@/layouts/MemberLayout';
 import { longDay, time } from '@/lib/format';
-import type { Booking, BookingRules, ClassSession, Membership, Workout } from '@/lib/types';
+import type {
+    Booking,
+    BookingRules,
+    ClassSession,
+    MediaItem,
+    Membership,
+    SharedProps,
+    TaggablePerson,
+    Workout,
+} from '@/lib/types';
 import { Badge, Card, Icon } from '@/lib/ui';
 
 interface Props {
@@ -15,6 +25,7 @@ interface Props {
     attendees: string[];
     late_cancellation: boolean;
     rules: BookingRules;
+    photos: { class: MediaItem[]; workout: MediaItem[]; can_add: boolean; taggable: TaggablePerson[] };
 }
 
 export default function MemberClass({
@@ -25,7 +36,10 @@ export default function MemberClass({
     attendees,
     late_cancellation,
     rules,
+    photos,
 }: Props) {
+    const me = usePage<SharedProps>().props.auth.user?.id;
+    const actions = memberMediaActions(me, photos.taggable);
     const left = session.capacity - (session.bookings_count ?? 0);
     const past = new Date(session.starts_at).getTime() < Date.now();
     const cancelled = !!session.cancelled_at;
@@ -112,6 +126,12 @@ export default function MemberClass({
                                 {workouts.map((w) => (
                                     <div key={w.id}>
                                         <WorkoutView workout={w} coachNotes={false} />
+                                        <div className="mt-3">
+                                            <MediaGrid
+                                                media={photos.workout.filter((m) => m.workout_id === w.id)}
+                                                actions={actions}
+                                            />
+                                        </div>
                                         {w.score_type && past && booking?.status === 'booked' && (
                                             <Link href={`/espace/wods/${w.id}`} className="btn btn-primary mt-3">
                                                 <Icon name="trophy" className="size-4" /> Mon score et le classement
@@ -143,6 +163,24 @@ export default function MemberClass({
                     </Card>
                 </div>
             </div>
+            {(photos.class.length > 0 || photos.can_add) && (
+                <Card title={`Photos du cours (${photos.class.length})`} className="mt-4">
+                    <div className="space-y-3">
+                        {photos.can_add && (
+                            <PhotoUploader
+                                url={`/espace/cours/${session.id}/photos`}
+                                label="Ajouter mes photos"
+                                hint="Tu as participé à ce cours : partage tes photos avec la box (10 maximum)."
+                            />
+                        )}
+                        <MediaGrid
+                            media={photos.class}
+                            actions={actions}
+                            empty={<p className="text-sm text-muted">Pas encore de photo de ce cours.</p>}
+                        />
+                    </div>
+                </Card>
+            )}
             <div className="mt-4">
                 <MembershipCard membership={membership} />
             </div>

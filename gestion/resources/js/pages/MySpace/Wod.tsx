@@ -1,21 +1,24 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { MediaGrid, memberMediaActions } from '@/components/Media';
 import { deletePerformance, PerformanceForm, WodScoreForm } from '@/components/Performances';
 import WorkoutView from '@/components/WorkoutView';
 import MemberLayout from '@/layouts/MemberLayout';
 import { date } from '@/lib/format';
 import { formatScore, scoreTypeLabel } from '@/lib/performance';
-import type { LeaderboardEntry, Performance, Workout } from '@/lib/types';
+import type { LeaderboardEntry, MediaItem, Performance, SharedProps, Workout } from '@/lib/types';
 import { Badge, Card, Icon, Modal } from '@/lib/ui';
 
 interface Props {
     workout: Workout;
     score: Performance | null;
     leaderboard: LeaderboardEntry[] | null;
+    photos: { workout: MediaItem[]; day: MediaItem[] };
 }
 
-export default function MyWod({ workout, score, leaderboard }: Props) {
+export default function MyWod({ workout, score, leaderboard, photos }: Props) {
+    const actions = memberMediaActions(usePage<SharedProps>().props.auth.user?.id);
     const [editing, setEditing] = useState(false);
     const close = () => setEditing(false);
     const type = workout.score_type!;
@@ -58,7 +61,15 @@ export default function MyWod({ workout, score, leaderboard }: Props) {
                     </Card>
                     <Card title="Séance">
                         <WorkoutView workout={workout} coachNotes={false} />
+                        <div className="mt-3">
+                            <MediaGrid media={photos.workout} actions={actions} />
+                        </div>
                     </Card>
+                    {photos.day.length > 0 && (
+                        <Card title={`Photos des cours du jour (${photos.day.length})`}>
+                            <MediaGrid media={photos.day} actions={actions} />
+                        </Card>
+                    )}
                 </div>
                 <div className="md:col-span-2">
                     <Card title="Classement du jour" padded={leaderboard === null || leaderboard.length === 0}>

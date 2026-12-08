@@ -51,6 +51,7 @@ type User struct {
 	HourlyRateCents         int64                    `json:"hourly_rate_cents" db:",default"`
 	Color                   string                   `json:"color" db:",default"`
 	LastLoginAt             *time.Time               `json:"last_login_at"`
+	PhotoTagsRefused        bool                     `json:"photo_tags_refused" db:",default"`
 	CreatedAt               time.Time                `json:"created_at"`
 	UpdatedAt               time.Time                `json:"updated_at"`
 

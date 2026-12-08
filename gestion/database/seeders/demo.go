@@ -514,7 +514,10 @@ func demo(ctx context.Context) error {
 				Kind: []string{"admin", "cleaning", "event", "training"}[rng.IntN(4)], Note: "", AuthorID: &staff[0].ID})
 		}
 	}
-	return model.CreateMany(ctx, entries)
+	if err := model.CreateMany(ctx, entries); err != nil {
+		return err
+	}
+	return media(ctx)
 }
 
 func fillWithWaitlist(ctx context.Context, c models.Class, members []models.User, rng *rand.Rand) error {

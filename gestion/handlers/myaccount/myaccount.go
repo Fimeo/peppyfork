@@ -8,6 +8,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/handlers/support"
 	"app/models"
 )
 
@@ -17,6 +18,8 @@ type Profile struct {
 	LastName  string `json:"last_name"`
 	Email     string `json:"email"`
 	Phone     string `json:"phone"`
+	// PhotoTagsRefused keeps the member's name off the box's photos.
+	PhotoTagsRefused bool `json:"photo_tags_refused"`
 }
 
 func Show(r *web.Request) *web.Response {
@@ -42,6 +45,23 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("MySpace/Account", inertia.Props{
-		"me": Profile{FirstName: me.FirstName, LastName: me.LastName, Email: me.Email, Phone: me.Phone}, "subscriptions": subscriptions, "upcoming": upcoming, "membership": membership,
+		"me": Profile{FirstName: me.FirstName, LastName: me.LastName, Email: me.Email, Phone: me.Phone, PhotoTagsRefused: me.PhotoTagsRefused}, "subscriptions": subscriptions, "upcoming": upcoming, "membership": membership,
 	})
+}
+
+// Preferences are what members choose themselves in their account.
+type Preferences struct {
+	PhotoTagsRefused bool `json:"photo_tags_refused"`
+}
+
+func Update(r *web.Request) *web.Response {
+	form, err := r.Validate[Preferences]()
+	if err != nil {
+		return web.Fail(err)
+	}
+	message := "On pourra de nouveau t'identifier sur les photos"
+	if form.PhotoTagsRefused {
+		message = "Personne ne pourra plus t'identifier sur les photos"
+	}
+	return support.Outcome(r, actions.RefusePhotoTags(r, models.CurrentUser(r).ID, form.PhotoTagsRefused), message)
 }

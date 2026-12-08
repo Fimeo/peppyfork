@@ -103,15 +103,31 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	me := models.CurrentUser(r)
+	media, err := actions.ListMedia(r, actions.TeamMedia(me).WhereEq("class_id", class.ID), me)
+	if err != nil {
+		return web.Fail(err)
+	}
+	workoutMedia, err := actions.ListMedia(r, actions.TeamMedia(me).WhereIn("workout_id", workoutIDs(workouts)), me)
+	if err != nil {
+		return web.Fail(err)
+	}
+	taggable, err := actions.TaggablePeople(r, class.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	return inertia.Render("Classes/Show", inertia.Props{
-		"session":    class,
-		"bookings":   bookings,
-		"workouts":   workouts,
-		"types":      options.Types,
-		"coaches":    options.Coaches,
-		"prices":     map[string]int64{"dropin": box.DropinPriceCents, "trial": box.TrialPriceCents},
-		"lateCancel": late,
+		"media":        media,
+		"workoutMedia": workoutMedia,
+		"taggable":     taggable,
+		"session":      class,
+		"bookings":     bookings,
+		"workouts":     workouts,
+		"types":        options.Types,
+		"coaches":      options.Coaches,
+		"prices":       map[string]int64{"dropin": box.DropinPriceCents, "trial": box.TrialPriceCents},
+		"lateCancel":   late,
 	})
 }
 
@@ -161,6 +177,14 @@ func Update(r *web.Request) *web.Response {
 		message += fmt.Sprintf(" : %d personne(s) prévenue(s) du nouvel horaire", told)
 	}
 	return support.Outcome(r, err, message)
+}
+
+func workoutIDs(workouts []models.Workout) []int64 {
+	ids := make([]int64, len(workouts))
+	for i, w := range workouts {
+		ids[i] = w.ID
+	}
+	return ids
 }
 
 func mustID(r *web.Request) int64 {

@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 
+import { MediaGrid } from '@/components/Media';
 import WorkoutView from '@/components/WorkoutView';
-import type { SharedProps, Workout } from '@/lib/types';
+import type { MediaItem, SharedProps, Workout } from '@/lib/types';
 import { Icon } from '@/lib/ui';
 import { addDays } from '@/lib/workout';
 
@@ -15,14 +16,20 @@ interface Props {
     day: string;
     workouts: Workout[];
     classes: Slot[];
+    media: MediaItem[];
 }
 
 // The whiteboard view: a day's sessions in large print, to copy on the board, print, or leave on
 // a screen in the box...
-export default function Board({ day, workouts: all, classes }: Props) {
+export default function Board({ day, workouts: all, classes, media }: Props) {
     // A session no class follows any more (its classes all have their own) stays off the board...
     const workouts = classes.length ? all.filter((w) => classes.some((c) => c.workout_id === w.id)) : all;
     const timesOf = (w: Workout) => classes.filter((c) => c.workout_id === w.id).map((c) => c.starts_at);
+    // A WOD shows its own photos, then those of the classes that follow it that day...
+    const photosOf = (w: Workout) => [
+        ...media.filter((m) => m.workout_id === w.id),
+        ...media.filter((m) => m.class_id && classes.some((c) => c.class_id === m.class_id && c.workout_id === w.id)),
+    ];
     const { box } = usePage<SharedProps>().props;
     const label = new Intl.DateTimeFormat('fr-FR', {
         weekday: 'long',
@@ -77,6 +84,11 @@ export default function Board({ day, workouts: all, classes }: Props) {
                                 )}
                             </div>
                             <WorkoutView workout={w} large coachNotes={false} />
+                            {photosOf(w).length > 0 && (
+                                <div className="mt-8 print:hidden">
+                                    <MediaGrid media={photosOf(w)} />
+                                </div>
+                            )}
                         </section>
                     ))}
                 </div>

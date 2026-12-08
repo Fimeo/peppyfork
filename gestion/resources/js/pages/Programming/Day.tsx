@@ -10,6 +10,7 @@ import {
     type RefObject,
 } from 'react';
 
+import MediaManager from '@/components/MediaManager';
 import WorkoutView from '@/components/WorkoutView';
 import AppLayout from '@/layouts/AppLayout';
 import { fullName, time, todayISO } from '@/lib/format';
@@ -17,6 +18,7 @@ import { scoreTypes } from '@/lib/performance';
 import type {
     ClassSession,
     ClassType,
+    MediaItem,
     ScoreType,
     SharedProps,
     Workout,
@@ -51,6 +53,7 @@ interface Props {
     types: ClassType[];
     from: string;
     sources: Workout[];
+    media: MediaItem[];
 }
 
 // A target is what a session is written for: a class type that day (all its classes), one class
@@ -278,6 +281,7 @@ export default function ProgrammingDay(props: Props) {
                             targets={targets}
                             from={props.from}
                             sources={props.sources}
+                            media={props.media.filter((m) => target.workout && m.workout_id === target.workout.id)}
                             onDirty={(d) => (dirty.current = d)}
                             onProgramApart={programApart}
                             onSelect={select}
@@ -348,6 +352,7 @@ function WorkoutEditor({
     targets,
     from,
     sources,
+    media,
     onDirty,
     onProgramApart,
     onSelect,
@@ -357,6 +362,7 @@ function WorkoutEditor({
     targets: Target[];
     from: string;
     sources: Workout[];
+    media: MediaItem[];
     onDirty: (dirty: boolean) => void;
     onProgramApart: (classId: number) => void;
     onSelect: (key: string) => void;
@@ -614,7 +620,14 @@ function WorkoutEditor({
 
                     <AddBlockMenu buttonRef={addButton} onAdd={addBlock} onBenchmark={addBenchmark} />
 
-                    {/* media: photos et vidéos de la séance (démos de mouvements) — à brancher ici */}
+                    <div className="card p-3 sm:p-4">
+                        <div className="label mb-2">Photos de la séance (démos de mouvements, tableau)</div>
+                        {workout ? (
+                            <MediaManager owner={{ workout_id: workout.id }} media={media} />
+                        ) : (
+                            <p className="text-sm text-muted">Enregistre la séance pour y ajouter des photos.</p>
+                        )}
+                    </div>
 
                     <div className="card p-3 sm:p-4">
                         <label className="label" htmlFor="coach-notes">

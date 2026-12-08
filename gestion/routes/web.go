@@ -2,6 +2,7 @@ package routes
 
 import (
 	"net/http"
+	"time"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
@@ -26,10 +27,14 @@ import (
 	"app/handlers/emailtemplates"
 	"app/handlers/exercises"
 	"app/handlers/feedposts"
+	"app/handlers/gallery"
 	"app/handlers/guests"
 	"app/handlers/history"
 	"app/handlers/hours"
 	"app/handlers/hoursexports"
+	"app/handlers/media"
+	"app/handlers/mediapositions"
+	"app/handlers/mediatags"
 	"app/handlers/memberarchives"
 	"app/handlers/memberemails"
 	"app/handlers/memberibans"
@@ -40,7 +45,10 @@ import (
 	"app/handlers/mybookings"
 	"app/handlers/myclasses"
 	"app/handlers/myfeed"
+	"app/handlers/mygallery"
 	"app/handlers/myperformances"
+	"app/handlers/myphotos"
+	"app/handlers/myphototags"
 	"app/handlers/mywods"
 	"app/handlers/mywodscores"
 	"app/handlers/offers"
@@ -65,6 +73,7 @@ import (
 	"app/handlers/subscriptioncancellations"
 	"app/handlers/subscriptionpauses"
 	"app/handlers/subscriptions"
+	"app/handlers/support"
 	"app/handlers/testemails"
 	"app/handlers/timeentries"
 	"app/handlers/whiteboards"
@@ -103,7 +112,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Delete("/espace/performances/{performance}", myperformances.Destroy)
 		route.Get("/espace/wods/{workout}", mywods.Show)
 		route.Post("/espace/wods/{workout}/scores", mywodscores.Store)
+		route.Post("/espace/cours/{class}/photos", myphotos.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
+		route.Delete("/espace/photos/{media}", myphotos.Destroy)
+		route.Post("/espace/photos/{media}/identifications", myphototags.Store)
+		route.Delete("/espace/identifications/{tag}", myphototags.Destroy)
+		route.Get("/espace/galerie", mygallery.Index)
 		route.Get("/espace/compte", myaccount.Show)
+		route.Put("/espace/compte", myaccount.Update)
 		route.Put("/espace/mot-de-passe", passwords.Update)
 	})
 
@@ -138,6 +153,14 @@ func staffRoutes(route *routing.Router) {
 	route.Post("/programmation", workouts.Store)
 	route.Put("/programmation/{workout}", workouts.Update)
 	route.Delete("/programmation/{workout}", workouts.Destroy)
+
+	route.Get("/galerie", gallery.Index)
+	route.Post("/medias", media.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
+	route.Put("/medias/{media}", media.Update)
+	route.Delete("/medias/{media}", media.Destroy)
+	route.Put("/medias/{media}/position", mediapositions.Update)
+	route.Post("/medias/{media}/identifications", mediatags.Store)
+	route.Delete("/identifications/{tag}", mediatags.Destroy)
 
 	route.Get("/adherents", members.Index)
 	route.Get("/adherents/{member}", members.Show)

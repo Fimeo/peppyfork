@@ -123,10 +123,51 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	photos, err := classPhotos(r, me, class, workouts, membership)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("MySpace/Class", inertia.Props{
 		"session": class, "booking": mine, "membership": membership, "workouts": workouts,
-		"attendees": attendees, "late_cancellation": late, "rules": rules(box),
+		"attendees": attendees, "late_cancellation": late, "rules": rules(box), "photos": photos,
 	})
+}
+
+// classPhotos are the class's photos and its WOD's that the member may see, whether they may add
+// some, and whom they may tag: who came with them, if their formula shows who comes.
+func classPhotos(r *web.Request, me *models.User, class models.Class, workouts []models.Workout, membership actions.Membership) (map[string]any, error) {
+	visible, err := actions.MemberMedia(r, me.ID)
+	if err != nil {
+		return nil, err
+	}
+	media, err := actions.ListMedia(r, visible.WhereEq("class_id", class.ID), me)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]int64, len(workouts))
+	for i, w := range workouts {
+		ids[i] = w.ID
+	}
+	visible, err = actions.MemberMedia(r, me.ID)
+	if err != nil {
+		return nil, err
+	}
+	workoutMedia, err := actions.ListMedia(r, visible.WhereIn("workout_id", ids), me)
+	if err != nil {
+		return nil, err
+	}
+	canAdd := actions.CheckMemberPhotos(r, me.ID, class, 1) == nil
+	taggable := []actions.TaggablePerson{}
+	came, err := actions.CameTo(r, class.ID, me.ID)
+	if err != nil {
+		return nil, err
+	}
+	if came && membership.ShowAttendees {
+		if taggable, err = actions.ClassmatesToTag(r, class.ID); err != nil {
+			return nil, err
+		}
+	}
+	return map[string]any{"class": media, "workout": workoutMedia, "can_add": canAdd, "taggable": taggable}, nil
 }
 
 // attendeeNames lists who comes by first name and initial, never their contact details...

@@ -23,6 +23,7 @@ type Notifications struct {
 	NewFeedPost         bool `json:"new_feed_post"`
 	Welcome             bool `json:"welcome"`
 	LowStockAlert       bool `json:"low_stock_alert"`
+	MediaTagged         bool `json:"media_tagged"`
 }
 
 type BoxSettings struct {

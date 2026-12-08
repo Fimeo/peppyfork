@@ -18,6 +18,7 @@ const nav: NavItem[] = [
     { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
     { href: '/adherents', label: 'Adhérents', icon: 'users' },
     { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
+    { href: '/galerie', label: 'Galerie', icon: 'image' },
     { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },
     { href: '/formules', label: 'Formules', icon: 'tag', admin: true },
     { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },

@@ -30,4 +30,5 @@ var All = []db.Migration{
 	{Name: "2026_12_09_200000_add_self_checkin", Run: addSelfCheckin},
 	{Name: "2026_12_09_300000_add_box_colors", Run: addBoxColors},
 	{Name: "2026_12_10_100000_scope_workouts_to_a_class_type_or_a_class", Run: scopeWorkoutsToAClassTypeOrAClass},
+	{Name: "2026_12_10_200000_create_media_tables", Run: createMediaTables},
 }

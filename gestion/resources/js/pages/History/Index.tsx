@@ -27,6 +27,7 @@ export const entityLabel: Record<string, string> = {
     box_settings: 'Paramètres',
     coach_time_entry: 'Temps coach',
     exercise: 'Mouvement',
+    media: 'Photo',
 };
 
 const actionLabel: Record<string, { text: string; tone: string }> = {

@@ -49,5 +49,30 @@ func Show(r *web.Request) *web.Response {
 			return web.Fail(err)
 		}
 	}
-	return inertia.Render("MySpace/Wod", inertia.Props{"workout": w, "score": mine, "leaderboard": leaderboard})
+	photos, err := wodPhotos(r, me, w)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("MySpace/Wod", inertia.Props{"workout": w, "score": mine, "leaderboard": leaderboard, "photos": photos})
+}
+
+// wodPhotos are the WOD's own photos and those of its day's classes of its class type.
+func wodPhotos(r *web.Request, me *models.User, w models.Workout) (map[string]any, error) {
+	visible, err := actions.MemberMedia(r, me.ID)
+	if err != nil {
+		return nil, err
+	}
+	own, err := actions.ListMedia(r, visible.WhereEq("workout_id", w.ID), me)
+	if err != nil {
+		return nil, err
+	}
+	visible, err = actions.MemberMedia(r, me.ID)
+	if err != nil {
+		return nil, err
+	}
+	day, err := actions.ListMedia(r, actions.OfDayAndType(visible, w.Date, w.ClassTypeID).WhereNotNull("media.class_id"), me)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]any{"workout": own, "day": day}, nil
 }

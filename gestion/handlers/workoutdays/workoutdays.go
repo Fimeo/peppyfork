@@ -4,6 +4,7 @@
 package workoutdays
 
 import (
+	"app/actions"
 	"net/http"
 
 	"go.laravel.com/date"
@@ -68,12 +69,20 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	ids := []int64{0}
+	for _, w := range workouts {
+		ids = append(ids, w.ID)
+	}
+	media, err := actions.ListMedia(r, actions.TeamMedia(me).WhereIn("workout_id", ids), me)
+	if err != nil {
+		return web.Fail(err)
+	}
 	options, err := support.PlanningOptions(r)
 	if err != nil {
 		return web.Fail(err)
 	}
 	return inertia.Render("Programming/Day", inertia.Props{
 		"day": day, "classes": classes, "workouts": workouts, "locked": locked, "types": options.Types,
-		"from": from, "sources": sources,
+		"from": from, "sources": sources, "media": media,
 	})
 }
