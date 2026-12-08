@@ -31,7 +31,24 @@ var All = slices.Concat(
 	audited[models.CoachTimeEntry]("coach_time"),
 	audited[models.Exercise]("exercise"),
 	audited[models.Media]("media", "position", "thumb_path"),
+	invoicing,
 )
+
+// invoicing issues an invoice whenever a payment becomes paid, and a credit note whenever a paid
+// one stops being paid, inside the write that changed it, whatever made the change...
+var invoicing = []laravel.Listener{
+	laravel.ListenAtDispatch(func(ctx context.Context, e model.Created[models.Payment]) error {
+		return actions.SettleInvoicing(ctx, e.Model, "")
+	}),
+	laravel.ListenAtDispatch(func(ctx context.Context, e model.Updated[models.Payment]) error {
+		change, ok := e.Changed("status")
+		if !ok {
+			return nil
+		}
+		old, _ := change.Old.(string)
+		return actions.SettleInvoicing(ctx, e.Model, old)
+	}),
+}
 
 // masked columns show in the history that they changed, never their value...
 var masked = []string{"password", "iban", "bic", "iban_holder"}

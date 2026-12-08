@@ -94,6 +94,9 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 			}
 		}
 		if !opts.Force {
+			if err := checkSuspension(ctx, member, opts.SelfService); err != nil {
+				return err
+			}
 			if sub == nil {
 				return opts.refusal(ErrNoSubscription, ErrNoSubscriptionSelf)
 			}
@@ -302,6 +305,9 @@ func PromoteWaitlist(ctx context.Context, class models.Class) error {
 				continue
 			}
 			err = checkBookingRules(ctx, *sub, *next.UserID, class.StartsAt, box, next.ID)
+			if err == nil && next.User != nil {
+				err = checkSuspension(ctx, *next.User, true)
+			}
 			var refusal Refusal
 			if errors.As(err, &refusal) {
 				skipped = append(skipped, next.ID)
@@ -484,6 +490,8 @@ type Membership struct {
 	Upcoming      int64                `json:"upcoming"`
 	ShowWorkout   bool                 `json:"show_workout"`
 	ShowAttendees bool                 `json:"show_attendees"`
+	// Suspension says why the member may not book, while a payment stays refused too long.
+	Suspension string `json:"suspension"`
 }
 
 func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership, error) {
@@ -510,6 +518,11 @@ func MembershipAt(ctx context.Context, memberID int64, at time.Time) (Membership
 		return m, err
 	}
 	m.Upcoming = int64(upcoming)
+	if refused, err := BookingSuspension(ctx, memberID); err != nil {
+		return m, err
+	} else if refused != nil {
+		m.Suspension = SuspensionMessage(ctx, *refused, models.User{}, true)
+	}
 	if sub == nil || sub.Offer == nil {
 		return m, nil
 	}

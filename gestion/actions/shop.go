@@ -164,13 +164,19 @@ func CancelSale(ctx context.Context, sale models.Sale) error {
 				return err
 			}
 		}
-		if _, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).WhereEq("status", "paid").
-			Update(ctx, db.Values{"status": "refunded"}); err != nil {
+		// Each payment is updated on its own, so a paid one gets its credit note...
+		payments, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).WhereIn("status", []string{"paid", "pending", "failed"}).Get(ctx)
+		if err != nil {
 			return err
 		}
-		if _, err := model.Query[models.Payment]().WhereEq("sale_id", sale.ID).WhereIn("status", []string{"pending", "failed"}).
-			Update(ctx, db.Values{"status": "cancelled"}); err != nil {
-			return err
+		for _, payment := range payments {
+			status := "cancelled"
+			if payment.Status == "paid" {
+				status = "refunded"
+			}
+			if err := model.Update(ctx, &payment, db.Values{"status": status}); err != nil {
+				return err
+			}
 		}
 		return model.Update(ctx, &sale, db.Values{"status": "cancelled"})
 	})

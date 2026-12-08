@@ -19,6 +19,9 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
             <h1 className="h-display mb-4 text-4xl">Mon compte</h1>
             <div className="space-y-4">
                 <MembershipCard membership={membership} />
+                <Link href="/espace/factures" className="card flex items-center justify-between p-4 text-sm font-semibold hover:border-volt">
+                    Mes factures et avoirs <span className="text-muted">→</span>
+                </Link>
 
                 <Card title={`Mes prochains cours (${upcoming.length})`} padded={false}>
                     {upcoming.length === 0 ? (

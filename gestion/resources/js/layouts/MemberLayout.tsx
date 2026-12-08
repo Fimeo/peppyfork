@@ -10,7 +10,7 @@ const nav = [
     { href: '/espace/performances', label: 'Perfs', icon: 'trophy', match: ['/espace/performances', '/espace/wods'] },
     { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
     { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'] },
-    { href: '/espace/compte', label: 'Compte', icon: 'user', match: ['/espace/compte'] },
+    { href: '/espace/compte', label: 'Compte', icon: 'user', match: ['/espace/compte', '/espace/factures'] },
 ];
 
 // MemberLayout is the members' own space, phone first: a top bar and tabs at the bottom...

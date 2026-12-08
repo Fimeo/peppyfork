@@ -156,7 +156,7 @@ func loadProfile(ctx context.Context, member models.User, manager bool) (inertia
 	}
 	payments := []models.Payment{}
 	if manager {
-		if payments, err = model.Query[models.Payment]().WhereEq("user_id", member.ID).Latest("created_at").Limit(60).Get(ctx); err != nil {
+		if payments, err = model.Query[models.Payment]().With("invoices").WhereEq("user_id", member.ID).Latest("created_at").Limit(60).Get(ctx); err != nil {
 			return nil, err
 		}
 	}

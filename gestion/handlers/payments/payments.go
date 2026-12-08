@@ -61,7 +61,7 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	page, err := filters.Query(r).With("user").OrderByRaw("coalesce(paid_at, due_date::timestamptz, created_at) desc, id desc").Paginate(r, r.Page(40))
+	page, err := filters.Query(r).With("user", "invoices").OrderByRaw("coalesce(paid_at, due_date::timestamptz, created_at) desc, id desc").Paginate(r, r.Page(40))
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -84,7 +84,12 @@ func Index(r *web.Request) *web.Response {
 			totals.Refunded += p.AmountCents
 		}
 	}
-	return inertia.Render("Payments/Index", inertia.Props{"payments": page, "filters": filters, "totals": totals})
+	box, err := models.Box(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	dunning := inertia.Props{"steps": box.DunningSteps.V, "suspend_days": box.DunningSuspendDays}
+	return inertia.Render("Payments/Index", inertia.Props{"payments": page, "filters": filters, "totals": totals, "dunning": dunning})
 }
 
 type Form struct {

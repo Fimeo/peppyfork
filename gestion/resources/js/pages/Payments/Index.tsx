@@ -2,16 +2,18 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import CollectPayment from '@/components/CollectPayment';
+import { DunningStage, InvoiceLinks, RefundButton } from '@/components/PaymentInvoices';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
 import AppLayout from '@/layouts/AppLayout';
 import { date, euros, fullName, methodLabel, paymentStatusLabel } from '@/lib/format';
-import type { Paginated, Payment } from '@/lib/types';
-import { Badge, Empty, Field, Icon, Modal, PageHeader, Pagination, Stat, statusTone } from '@/lib/ui';
+import type { DunningStep, Paginated, Payment } from '@/lib/types';
+import { Badge, Empty, Field, Icon, Modal, PageHeader, Pagination, paymentTabs, Stat, statusTone, Tabs } from '@/lib/ui';
 
 interface Props {
     payments: Paginated<Payment>;
     filters: { statut: string; mois: string; methode: string; q: string };
     totals: { paid: number; pending: number; failed: number; refunded: number };
+    dunning: { steps: DunningStep[]; suspend_days: number };
 }
 
 function months() {
@@ -25,7 +27,7 @@ function months() {
     return out;
 }
 
-export default function PaymentsIndex({ payments, filters, totals }: Props) {
+export default function PaymentsIndex({ payments, filters, totals, dunning }: Props) {
     const [adding, setAdding] = useState(false);
     const [q, setQ] = useState(filters.q ?? '');
     const apply = (patch: Record<string, unknown>) => router.get('/paiements', { ...filters, page: undefined, ...patch }, { preserveState: true, preserveScroll: true, replace: true });
@@ -47,6 +49,7 @@ export default function PaymentsIndex({ payments, filters, totals }: Props) {
                     </>
                 }
             />
+            <Tabs tabs={paymentTabs} current="payments" />
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat label="Encaissé" value={euros(totals.paid)} tone="volt" />
                 <Stat label="À encaisser" value={euros(totals.pending)} tone={totals.pending ? 'warn' : undefined} />
@@ -121,11 +124,13 @@ export default function PaymentsIndex({ payments, filters, totals }: Props) {
                                         <td>
                                             {p.label}
                                             {p.failure_reason && <div className="text-xs text-danger">{p.failure_reason}</div>}
+                                            <InvoiceLinks payment={p} />
                                         </td>
                                         <td className="whitespace-nowrap text-muted">{methodLabel[p.method] ?? (p.method || '—')}</td>
                                         <td className="text-right font-semibold whitespace-nowrap">{euros(p.amount_cents)}</td>
                                         <td>
                                             <Badge tone={statusTone[p.status]}>{p.status === 'pending' && p.provider_ref ? 'Prélèvement en cours' : paymentStatusLabel[p.status]}</Badge>
+                                            <DunningStage payment={p} steps={dunning.steps ?? []} suspendDays={dunning.suspend_days} />
                                         </td>
                                         <td className="text-right whitespace-nowrap">
                                             {p.status === 'failed' && p.method === 'sepa' && (
@@ -143,11 +148,7 @@ export default function PaymentsIndex({ payments, filters, totals }: Props) {
                                                     </button>
                                                 </>
                                             )}
-                                            {p.status === 'paid' && (
-                                                <button className="btn btn-sm" onClick={() => confirm('Marquer ce paiement comme remboursé ?') && router.patch(`/paiements/${p.id}`, { status: 'refunded' }, { preserveScroll: true })}>
-                                                    Rembourser
-                                                </button>
-                                            )}
+                                            {p.status === 'paid' && <RefundButton payment={p} />}
                                         </td>
                                     </tr>
                                 ))}

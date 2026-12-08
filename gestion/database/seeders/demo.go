@@ -62,6 +62,8 @@ func demo(ctx context.Context) error {
 		"address":     "12 quai des Docks", "zip": "69009", "city": "Lyon",
 		"phone": "04 78 00 00 00", "email": "contact@lesdocks-crossfit.example", "website": "https://lesdocks-crossfit.example",
 		"instagram": "@lesdocks.crossfit", "planning_visible_days": 14,
+		"legal_name": "Les Docks Fitness SAS", "legal_form": "SAS au capital de 10 000 € · RCS Lyon 912 345 678",
+		"siret": "91234567800014", "vat_number": "FR32912345678", "dunning_suspend_days": 14,
 		"notifications": db.NewJSON(models.Notifications{BookingConfirmation: true, BookingCancelled: true, WaitlistPromoted: true,
 			ClassCancelled: true, ClassMoved: true, SubscriptionExpiry: true, PaymentFailed: true, NewFeedPost: true, Welcome: true, LowStockAlert: true}),
 	}); err != nil {
@@ -390,6 +392,7 @@ func demo(ctx context.Context) error {
 			}
 			if due.AddMonths(1).After(today) && (s.Status == models.PastDue) {
 				p.Status, p.PaidAt, p.FailureReason = "failed", nil, "Prélèvement SEPA rejeté (provision insuffisante)"
+				p.FailedAt = &at
 			} else if due.AddMonths(1).After(today) && i%7 == 2 && s.PaymentMethod == "transfer" {
 				p.Status, p.PaidAt = "pending", nil
 			}
@@ -515,6 +518,10 @@ func demo(ctx context.Context) error {
 		}
 	}
 	if err := model.CreateMany(ctx, entries); err != nil {
+		return err
+	}
+	// Invoices come once the whole history is there, numbered in the order it was paid...
+	if _, err := actions.BackfillInvoices(ctx); err != nil {
 		return err
 	}
 	return media(ctx)
