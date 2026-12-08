@@ -21,6 +21,7 @@ const nav: NavItem[] = [
     { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
     { href: '/galerie', label: 'Galerie', icon: 'image' },
     { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },
+    { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true },
     { href: '/formules', label: 'Formules', icon: 'tag', admin: true },
     { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
     { href: '/feed', label: 'Feed', icon: 'megaphone' },
