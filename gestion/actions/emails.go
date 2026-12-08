@@ -112,6 +112,22 @@ var DefaultTemplates = []DefaultTemplate{
 		Subject:     "{{sujet}}",
 		Body:        "Bonjour {{prenom}},\n\n{{message}}",
 		Placeholder: []string{"prenom", "sujet", "message", "box"}},
+	{Key: "invoice", Label: "Facture ou avoir (PDF joint)", Setting: "",
+		Subject:     "Ta {{document}} {{numero}}",
+		Body:        "Bonjour {{prenom}},\n\nTu trouveras ci-joint ta {{document}} {{numero}} d'un montant de {{montant}}.\n\nMerci et à bientôt à la box !",
+		Placeholder: []string{"prenom", "document", "numero", "montant", "box"}},
+	{Key: "payment_reminder_1", Label: "Relance impayé : premier rappel", Setting: "",
+		Subject:     "Rappel : ton paiement de {{montant}} est en attente",
+		Body:        "Bonjour {{prenom}},\n\nLe paiement de {{montant}} pour {{libelle}} a été refusé le {{date}} et n'est pas encore réglé. Passe à l'accueil ou mets à jour ton moyen de paiement pour le régulariser.\n\n{{suspension}}",
+		Placeholder: []string{"prenom", "montant", "libelle", "date", "jours", "suspension", "box"}},
+	{Key: "payment_reminder_2", Label: "Relance impayé : deuxième rappel", Setting: "",
+		Subject:     "Deuxième rappel : paiement de {{montant}} à régulariser",
+		Body:        "Bonjour {{prenom}},\n\nSauf erreur de notre part, le paiement de {{montant}} pour {{libelle}}, refusé le {{date}}, est toujours en attente. Merci de le régler rapidement à l'accueil ou en mettant à jour ton moyen de paiement.\n\n{{suspension}}",
+		Placeholder: []string{"prenom", "montant", "libelle", "date", "jours", "suspension", "box"}},
+	{Key: "payment_reminder_3", Label: "Relance impayé : dernier rappel", Setting: "",
+		Subject:     "Dernier rappel : paiement de {{montant}} à régulariser",
+		Body:        "Bonjour {{prenom}},\n\nLe paiement de {{montant}} pour {{libelle}} est impayé depuis le {{date}} ({{jours}} jours). Sans règlement de ta part, nous devrons suspendre ton accès aux réservations.\n\n{{suspension}}",
+		Placeholder: []string{"prenom", "montant", "libelle", "date", "jours", "suspension", "box"}},
 	{Key: "low_stock", Label: "Alerte stock bas (équipe)", Setting: "low_stock_alert",
 		Subject:     "Stock bas : {{produit}}",
 		Body:        "Il ne reste que {{stock}} {{produit}} en stock. Pense à recommander.",
@@ -216,6 +232,11 @@ func templateFor(ctx context.Context, key string) (models.EmailTemplate, error) 
 }
 
 func queueEmail(ctx context.Context, box models.BoxSettings, tpl models.EmailTemplate, userID *int64, email, firstName string, vars map[string]string) error {
+	return queueEmailWith(ctx, box, tpl, userID, email, firstName, vars, 0)
+}
+
+// queueEmailWith queues the email with the PDF of an invoice attached, when invoiceID is set...
+func queueEmailWith(ctx context.Context, box models.BoxSettings, tpl models.EmailTemplate, userID *int64, email, firstName string, vars map[string]string, invoiceID int64) error {
 	values := map[string]string{"prenom": firstName, "box": box.Name}
 	secrets := map[string]string{}
 	for k, v := range vars {
@@ -237,7 +258,7 @@ func queueEmail(ctx context.Context, box models.BoxSettings, tpl models.EmailTem
 		return err
 	}
 
-	job := SendEmailJob{SentEmailID: sent.ID}
+	job := SendEmailJob{SentEmailID: sent.ID, InvoiceID: invoiceID}
 	if len(secrets) > 0 {
 		var err error
 		if job.Secrets, err = crypt.Encrypt(ctx, secrets); err != nil {
@@ -310,6 +331,7 @@ func notificationOn(box models.BoxSettings, key string) bool {
 type SendEmailJob struct {
 	SentEmailID int64
 	Secrets     string
+	InvoiceID   int64
 }
 
 func (SendEmailJob) JobOptions() queue.Options {
@@ -345,6 +367,13 @@ func (j SendEmailJob) Handle(ctx context.Context) error {
 		Paragraphs: strings.Split(strings.ReplaceAll(body, "\r\n", "\n"), "\n\n"),
 		BoxName:    box.Name,
 		Footer:     strings.TrimSpace(box.Name + " · " + box.Address + " " + box.Zip + " " + box.City),
+	}
+	if j.InvoiceID != 0 {
+		inv, err := model.Query[models.Invoice]().With("credited_invoice").Find(ctx, j.InvoiceID)
+		if err != nil {
+			return err
+		}
+		message.Attachments = []mail.Attachment{mail.AttachData(InvoicePDF(inv, box.Location()), inv.FileName())}
 	}
 	if err := mail.To(mail.Addr(sent.ToEmail)).Send(ctx, message); err != nil {
 		slog.WarnContext(ctx, "Email could not be sent.", "sent_email_id", sent.ID, "template", sent.TemplateKey, "error", err)

@@ -25,6 +25,26 @@ var All = []any{
 	BroadcastFeedPost{},
 	MarkMissedClasses{},
 	CreateFollowUpTasks{},
+	FollowUpFailedPayments{},
+	IssueMissingInvoices{},
+}
+
+// FollowUpFailedPayments sends the follow-up emails of the refused payments, step by step...
+type FollowUpFailedPayments struct{}
+
+func (FollowUpFailedPayments) Handle(ctx context.Context) error {
+	sent, err := actions.RunDunning(ctx)
+	slog.InfoContext(ctx, "Refused payments followed up.", "sent", sent)
+	return err
+}
+
+// IssueMissingInvoices invoices the recently paid payments that slipped through without one...
+type IssueMissingInvoices struct{}
+
+func (IssueMissingInvoices) Handle(ctx context.Context) error {
+	issued, err := actions.IssueMissingInvoices(ctx)
+	slog.InfoContext(ctx, "Missing invoices issued.", "issued", issued)
+	return err
 }
 
 // GenerateClasses keeps the planning filled from the weekly template a few weeks ahead...

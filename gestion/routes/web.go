@@ -11,6 +11,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/account"
+	"app/handlers/billingsettings"
 	"app/handlers/bookings"
 	"app/handlers/campaigns"
 	"app/handlers/checkinposters"
@@ -33,6 +34,9 @@ import (
 	"app/handlers/history"
 	"app/handlers/hours"
 	"app/handlers/hoursexports"
+	"app/handlers/invoiceemails"
+	"app/handlers/invoiceexports"
+	"app/handlers/invoices"
 	"app/handlers/media"
 	"app/handlers/mediapositions"
 	"app/handlers/mediatags"
@@ -48,6 +52,7 @@ import (
 	"app/handlers/myclasses"
 	"app/handlers/myfeed"
 	"app/handlers/mygallery"
+	"app/handlers/myinvoices"
 	"app/handlers/myoffers"
 	"app/handlers/myperformances"
 	"app/handlers/myphotos"
@@ -60,6 +65,7 @@ import (
 	"app/handlers/offerversions"
 	"app/handlers/passwords"
 	"app/handlers/paymentexports"
+	"app/handlers/paymentrefunds"
 	"app/handlers/payments"
 	"app/handlers/planning"
 	"app/handlers/productrestorations"
@@ -142,6 +148,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Get("/espace/compte", myaccount.Show)
 		route.Put("/espace/compte", myaccount.Update)
 		route.Put("/espace/mot-de-passe", passwords.Update)
+		route.Get("/espace/factures", myinvoices.Index)
+		route.Get("/espace/factures/{invoice}", myinvoices.Show)
 	})
 
 	route.Middleware(auth.Authenticate{}, team.Staff{}).Group(func(route *routing.Router) {
@@ -256,6 +264,11 @@ func managerRoutes(route *routing.Router) {
 	route.Get("/paiements/export", paymentexports.Show)
 	route.Post("/paiements", payments.Store)
 	route.Patch("/paiements/{payment}", payments.Update)
+	route.Post("/paiements/{payment}/remboursements", paymentrefunds.Store)
+	route.Get("/factures", invoices.Index)
+	route.Get("/factures/export", invoiceexports.Show)
+	route.Get("/factures/{invoice}", invoices.Show)
+	route.Post("/factures/{invoice}/envoi", invoiceemails.Store)
 
 	route.Get("/formules", offers.Index)
 	route.Post("/formules", offers.Store)
@@ -297,4 +310,6 @@ func managerRoutes(route *routing.Router) {
 	route.Get("/statistiques/export/{table}", statisticsexports.Show)
 	route.Get("/parametres", settings.Show)
 	route.Post("/parametres", settings.Update)
+	route.Get("/parametres/facturation", billingsettings.Show)
+	route.Put("/parametres/facturation", billingsettings.Update)
 }

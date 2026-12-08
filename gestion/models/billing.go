@@ -1,9 +1,11 @@
 package models
 
 import (
+	"context"
 	"time"
 
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 )
 
 type OfferKind string
@@ -151,12 +153,36 @@ type Payment struct {
 	DueDate       *date.Date `json:"due_date"`
 	PaidAt        *time.Time `json:"paid_at"`
 	FailureReason string     `json:"failure_reason" db:",default"`
+	FailedAt      *time.Time `json:"failed_at"`
+	DunningStage  int64      `json:"dunning_stage" db:",default"`
 	CreatedAt     time.Time  `json:"created_at"`
 	UpdatedAt     time.Time  `json:"updated_at"`
 
 	User         *User         `json:"user,omitzero" model:"belongs_to"`
 	Subscription *Subscription `json:"subscription,omitzero" model:"belongs_to"`
 	Sale         *Sale         `json:"sale,omitzero" model:"belongs_to"`
+	Invoices     []Invoice     `json:"invoices,omitzero" model:"has_many"`
 }
 
 func (p Payment) AuditLabel() string { return "Paiement " + p.Label }
+
+// Creating and Updating date a refusal, which the follow-up of refused payments counts from, and
+// start that follow-up over each time the payment is refused again...
+func (p *Payment) Creating(ctx context.Context) error {
+	if p.Status == "failed" && p.FailedAt == nil {
+		p.FailedAt = new(date.Now(ctx))
+	}
+	return nil
+}
+
+func (p *Payment) Updating(ctx context.Context, values db.Values) error {
+	status, ok := values["status"].(string)
+	if !ok || status == p.Status {
+		return nil
+	}
+	if status == "failed" {
+		values["failed_at"] = date.Now(ctx)
+	}
+	values["dunning_stage"] = 0
+	return nil
+}

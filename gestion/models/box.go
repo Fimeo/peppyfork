@@ -68,6 +68,17 @@ type BoxSettings struct {
 	CheckinClosesMinutes   int64                  `json:"checkin_closes_minutes"`
 	PrimaryColor           string                 `json:"primary_color" db:",default"`
 	SecondaryColor         string                 `json:"secondary_color" db:",default"`
+	LegalName              string                 `json:"legal_name" db:",default"`
+	LegalForm              string                 `json:"legal_form" db:",default"`
+	Siret                  string                 `json:"siret" db:",default"`
+	VatNumber              string                 `json:"vat_number" db:",default"`
+	VatExempt              bool                   `json:"vat_exempt" db:",default"`
+	VatRateServices        int64                  `json:"vat_rate_services" db:",default"`
+	VatRateGoods           int64                  `json:"vat_rate_goods" db:",default"`
+	InvoiceFooter          string                 `json:"invoice_footer" db:",default"`
+	InvoiceEmail           bool                   `json:"invoice_email" db:",default"`
+	DunningSteps           db.JSON[[]DunningStep] `json:"dunning_steps" db:",default"`
+	DunningSuspendDays     int64                  `json:"dunning_suspend_days" db:",default"`
 	CreatedAt              time.Time              `json:"created_at"`
 	UpdatedAt              time.Time              `json:"updated_at"`
 }

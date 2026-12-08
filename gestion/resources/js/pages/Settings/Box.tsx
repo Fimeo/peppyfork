@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
 import type { BoxSettings, BoxTheme } from '@/lib/types';
-import { applyTheme, Card, Field, Icon, luminance, PageHeader, themeOf, Toggle } from '@/lib/ui';
+import { applyTheme, Card, Field, Icon, luminance, PageHeader, settingsTabs, Tabs, themeOf, Toggle } from '@/lib/ui';
 
 const notificationLabels: [string, string][] = [
     ['welcome', 'Bienvenue à la création de compte'],
@@ -166,6 +166,7 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                         </button>
                     }
                 />
+                <Tabs tabs={settingsTabs} current="box" />
                 <div className="grid gap-5 lg:grid-cols-3">
                     <div className="space-y-5 lg:col-span-2">
                         <Card title="Identité">

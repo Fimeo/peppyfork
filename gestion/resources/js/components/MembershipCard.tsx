@@ -5,6 +5,20 @@ import type { Membership } from '@/lib/types';
 
 // MembershipCard sums up the member's formula and how much of it they have used...
 export default function MembershipCard({ membership }: { membership: Membership }) {
+    if (membership.suspension) {
+        return (
+            <div className="space-y-3">
+                <div role="alert" className="card border-danger/40 bg-danger/10 p-4 text-sm text-danger">
+                    {membership.suspension}
+                </div>
+                <MembershipSummary membership={membership} />
+            </div>
+        );
+    }
+    return <MembershipSummary membership={membership} />;
+}
+
+function MembershipSummary({ membership }: { membership: Membership }) {
     const offer = membership.subscription?.offer;
     const absences = <NoShowNotice membership={membership} />;
     if (!offer) {

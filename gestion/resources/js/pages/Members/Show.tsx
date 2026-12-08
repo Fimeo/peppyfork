@@ -3,6 +3,7 @@ import { useState } from 'react';
 
 import CollectPayment from '@/components/CollectPayment';
 import { MemberNotes, MemberTasks, NoShowList } from '@/components/FollowUp';
+import { InvoiceLinks } from '@/components/PaymentInvoices';
 import MemberForm from '@/components/MemberForm';
 import { deletePerformance, PerformanceBoard, PerformanceForm } from '@/components/Performances';
 import AppLayout from '@/layouts/AppLayout';
@@ -460,6 +461,7 @@ export default function MemberShow({
                                                     <span className="text-danger"> · {p.failure_reason}</span>
                                                 )}
                                             </span>
+                                            <InvoiceLinks payment={p} />
                                         </span>
                                         <span className="flex items-center gap-2">
                                             <span className="font-semibold">{euros(p.amount_cents)}</span>

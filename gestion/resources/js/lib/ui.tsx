@@ -303,6 +303,16 @@ export function Toggle({
     );
 }
 
+export const settingsTabs = [
+    { key: 'box', href: '/parametres', label: 'La box' },
+    { key: 'billing', href: '/parametres/facturation', label: 'Facturation & relances' },
+];
+
+export const paymentTabs = [
+    { key: 'payments', href: '/paiements', label: 'Paiements' },
+    { key: 'invoices', href: '/factures', label: 'Factures & avoirs' },
+];
+
 export function Tabs({ tabs, current }: { tabs: { href: string; label: string; key: string }[]; current: string }) {
     return (
         <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-line">

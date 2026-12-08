@@ -202,8 +202,45 @@ export interface Payment {
     due_date: string | null;
     paid_at: string | null;
     failure_reason: string;
+    failed_at: string | null;
+    dunning_stage: number;
     created_at: string;
     user?: User;
+    invoices?: Invoice[];
+}
+
+export interface InvoiceLine {
+    label: string;
+    quantity: number;
+    unit_incl_cents: number;
+    vat_rate: number;
+    total_excl_cents: number;
+    total_vat_cents: number;
+    total_incl_cents: number;
+}
+
+export interface Invoice {
+    id: number;
+    kind: 'invoice' | 'credit_note';
+    number: string;
+    payment_id: number | null;
+    credited_invoice_id: number | null;
+    user_id: number | null;
+    issued_at: string;
+    customer_name: string;
+    customer_email: string;
+    lines: InvoiceLine[];
+    total_excl_cents: number;
+    total_vat_cents: number;
+    total_incl_cents: number;
+    payment_method: string;
+    reason: string;
+    credited_invoice?: Invoice;
+}
+
+export interface DunningStep {
+    days: number;
+    template: string;
 }
 
 export interface Product {
@@ -354,6 +391,17 @@ export interface Paginated<T> {
 }
 
 export interface BoxSettings {
+    legal_name: string;
+    legal_form: string;
+    siret: string;
+    vat_number: string;
+    vat_exempt: boolean;
+    vat_rate_services: number;
+    vat_rate_goods: number;
+    invoice_footer: string;
+    invoice_email: boolean;
+    dunning_steps: DunningStep[];
+    dunning_suspend_days: number;
     primary_color: string;
     secondary_color: string;
     id: number;
@@ -433,6 +481,7 @@ export interface Membership {
     no_show_window_days: number;
     no_show_ban_after: number;
     banned_until: string | null;
+    suspension: string;
 }
 
 export interface BookingRules {

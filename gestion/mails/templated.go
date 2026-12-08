@@ -12,6 +12,8 @@ type Templated struct {
 	ButtonURL  string
 	BoxName    string
 	Footer     string
+	// Attachments are files sent with the email, such as an invoice.
+	Attachments []mail.Attachment
 }
 
 func (m Templated) Build() mail.Message {
@@ -19,5 +21,7 @@ func (m Templated) Build() mail.Message {
 		Subject: m.Subject,
 		View:    "mails.templated",
 		Data:    m,
+
+		Attachments: m.Attachments,
 	}
 }

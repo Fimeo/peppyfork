@@ -21,7 +21,7 @@ const nav: NavItem[] = [
     { href: '/taches', label: 'Tâches', icon: 'check' },
     { href: '/mouvements', label: 'Mouvements', icon: 'trophy' },
     { href: '/galerie', label: 'Galerie', icon: 'image' },
-    { href: '/paiements', label: 'Paiements', icon: 'card', admin: true },
+    { href: '/paiements', label: 'Paiements', icon: 'card', admin: true, match: ['/paiements', '/factures'] },
     { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true },
     { href: '/formules', label: 'Formules', icon: 'tag', admin: true },
     { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
