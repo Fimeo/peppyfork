@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"regexp"
+	"slices"
 	"strings"
 
 	"go.laravel.com/config"
@@ -149,12 +150,18 @@ func DefaultTemplateFor(key string) (DefaultTemplate, bool) {
 
 // EnsureTemplates creates the box's editable copy of every default email that is missing...
 func EnsureTemplates(ctx context.Context) error {
+	existing, err := model.Query[models.EmailTemplate]().Pluck[string](ctx, "key")
+	if err != nil {
+		return err
+	}
 	for _, t := range DefaultTemplates {
-		_, _, err := model.FirstOrCreate[models.EmailTemplate](ctx,
+		if slices.Contains(existing, t.Key) {
+			continue
+		}
+		if _, _, err := model.FirstOrCreate[models.EmailTemplate](ctx,
 			db.Values{"key": t.Key},
 			db.Values{"subject": t.Subject, "body": t.Body, "enabled": true},
-		)
-		if err != nil {
+		); err != nil {
 			return err
 		}
 	}

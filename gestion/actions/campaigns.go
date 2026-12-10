@@ -35,15 +35,27 @@ func (a Audience) Members(ctx context.Context) ([]models.User, error) {
 
 // SendCampaign queues the same message to everyone in the audience...
 func SendCampaign(ctx context.Context, audience Audience, subject, message string) (int, error) {
-	if err := RequireTemplate(ctx, "message"); err != nil {
+	tpl, err := templateFor(ctx, "message")
+	if err != nil {
+		return 0, err
+	}
+	if !tpl.Enabled {
+		return 0, templateOff("message")
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
 		return 0, err
 	}
 	members, err := audience.Members(ctx)
 	if err != nil {
 		return 0, err
 	}
+	vars := map[string]string{"sujet": subject, "message": message}
 	for _, m := range members {
-		if err := Notify(ctx, "message", m, map[string]string{"sujet": subject, "message": message}); err != nil {
+		if m.Email == "" {
+			continue
+		}
+		if err := queueEmail(ctx, box, tpl, &m.ID, m.Email, m.FirstName, vars); err != nil {
 			return 0, err
 		}
 	}

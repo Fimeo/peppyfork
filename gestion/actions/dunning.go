@@ -114,7 +114,7 @@ func BookingSuspension(ctx context.Context, memberID int64) (*models.Payment, er
 
 // SuspensionMessage explains a suspension to the member, or to the team booking for them.
 func SuspensionMessage(ctx context.Context, p models.Payment, member models.User, self bool) string {
-	when := dayMonth(p.FailedAt.In(paris()))
+	when := dayMonth(p.FailedAt.In(timeZone(ctx)))
 	if box, err := models.Box(ctx); err == nil {
 		when = dayMonth(p.FailedAt.In(box.Location()))
 	}

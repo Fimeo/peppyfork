@@ -68,9 +68,3 @@ func Outcome(r *web.Request, err error, message string) *web.Response {
 	}
 	return web.Fail(err)
 }
-
-// Paris is the default timezone, for code that runs before the box settings matter.
-func Paris() *time.Location {
-	loc, _ := time.LoadLocation("Europe/Paris")
-	return loc
-}

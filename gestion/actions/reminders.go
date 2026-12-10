@@ -102,7 +102,7 @@ func Targets(ctx context.Context, rule models.ReminderRule) ([]Target, error) {
 			end := "bientôt"
 			reason := "Plus qu'une séance"
 			if s.EndDate != nil {
-				end = FrenchDate(s.EndDate.In(paris()))
+				end = FrenchDate(s.EndDate.In(timeZone(ctx)))
 				reason = "Se termine le " + end
 			}
 			targets = append(targets, Target{User: models.User{ID: s.UserID}, Reason: s.Offer.Name + " · " + reason,
@@ -127,7 +127,7 @@ func Targets(ctx context.Context, rule models.ReminderRule) ([]Target, error) {
 
 	case models.BirthdayGreets:
 		ids, err := db.Select[int64](ctx, `select id from users where role = 'member' and status = 'active' and birthdate is not null
-			and extract(month from birthdate) = ? and extract(day from birthdate) = ?`, int(today.In(paris()).Month()), today.In(paris()).Day())
+			and extract(month from birthdate) = ? and extract(day from birthdate) = ?`, int(today.In(timeZone(ctx)).Month()), today.In(timeZone(ctx)).Day())
 		if err != nil {
 			return nil, err
 		}

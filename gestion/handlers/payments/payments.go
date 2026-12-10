@@ -32,7 +32,7 @@ func (f Filters) Query(r *web.Request) *model.Builder[models.Payment] {
 	if f.Method != "" {
 		q = q.WhereEq("method", f.Method)
 	}
-	if start, ok := monthStart(f.Month); ok {
+	if start, ok := monthStart(f.Month, support.Location(r)); ok {
 		q = q.WhereRaw("coalesce(paid_at, due_date::timestamptz, created_at) >= ? and coalesce(paid_at, due_date::timestamptz, created_at) < ?",
 			start, start.AddDate(0, 1, 0))
 	}
@@ -44,8 +44,8 @@ func (f Filters) Query(r *web.Request) *model.Builder[models.Payment] {
 	return q
 }
 
-func monthStart(month string) (time.Time, bool) {
-	t, err := time.ParseInLocation("2006-01", month, support.Paris())
+func monthStart(month string, loc *time.Location) (time.Time, bool) {
+	t, err := time.ParseInLocation("2006-01", month, loc)
 	return t, err == nil
 }
 
@@ -68,21 +68,13 @@ func Index(r *web.Request) *web.Response {
 	var totals Totals
 	month := filters
 	month.Status = ""
-	sums, err := month.Query(r).Get(r)
+	err = month.Query(r).Select("id").Reselect().SelectRaw(`
+		coalesce(sum(amount_cents) filter (where status = 'paid'), 0)::bigint as paid,
+		coalesce(sum(amount_cents) filter (where status = 'pending'), 0)::bigint as pending,
+		coalesce(sum(amount_cents) filter (where status = 'failed'), 0)::bigint as failed,
+		coalesce(sum(amount_cents) filter (where status = 'refunded'), 0)::bigint as refunded`).FirstInto(r, &totals)
 	if err != nil {
 		return web.Fail(err)
-	}
-	for _, p := range sums {
-		switch p.Status {
-		case "paid":
-			totals.Paid += p.AmountCents
-		case "pending":
-			totals.Pending += p.AmountCents
-		case "failed":
-			totals.Failed += p.AmountCents
-		case "refunded":
-			totals.Refunded += p.AmountCents
-		}
 	}
 	box, err := models.Box(r)
 	if err != nil {

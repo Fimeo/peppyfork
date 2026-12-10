@@ -56,19 +56,14 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	all, err := filters.Query(r).Get(r)
+	var totals Totals
+	err = filters.Query(r).Select("id").Reselect().SelectRaw(`
+		coalesce(sum(total_incl_cents) filter (where kind <> ?), 0)::bigint as invoiced,
+		coalesce(sum(total_incl_cents) filter (where kind = ?), 0)::bigint as credited,
+		coalesce(sum(case when kind = ? then -total_vat_cents else total_vat_cents end), 0)::bigint as vat`,
+		models.CreditNoteKind, models.CreditNoteKind, models.CreditNoteKind).FirstInto(r, &totals)
 	if err != nil {
 		return web.Fail(err)
-	}
-	var totals Totals
-	for _, inv := range all {
-		if inv.IsCreditNote() {
-			totals.Credited += inv.TotalInclCents
-			totals.Vat -= inv.TotalVatCents
-			continue
-		}
-		totals.Invoiced += inv.TotalInclCents
-		totals.Vat += inv.TotalVatCents
 	}
 	return inertia.Render("Invoices/Index", inertia.Props{"invoices": page, "filters": filters, "totals": totals})
 }

@@ -397,7 +397,7 @@ func ExpireSubscriptions(ctx context.Context) error {
 	}
 	for _, sub := range ending {
 		if err := Notify(ctx, "subscription_expiring", *sub.User, map[string]string{
-			"formule": sub.Offer.Name, "fin": FrenchDate(sub.EndDate.In(paris())),
+			"formule": sub.Offer.Name, "fin": FrenchDate(sub.EndDate.In(timeZone(ctx))),
 		}); err != nil {
 			return err
 		}
@@ -427,7 +427,7 @@ func BillMemberships(ctx context.Context) (int, error) {
 		if !dueOn(sub, today) {
 			continue
 		}
-		label := fmt.Sprintf("%s · %s %d", sub.Offer.Name, frenchMonths[today.In(paris()).Month()], today.In(paris()).Year())
+		label := fmt.Sprintf("%s · %s %d", sub.Offer.Name, frenchMonths[today.In(timeZone(ctx)).Month()], today.In(timeZone(ctx)).Year())
 		exists, err := model.Query[models.Payment]().WhereEq("subscription_id", sub.ID).WhereEq("due_date", today).Exists(ctx)
 		if err != nil {
 			return created, err
@@ -455,9 +455,13 @@ func Euros(cents int64) string {
 	return s
 }
 
-var parisLoc, _ = time.LoadLocation("Europe/Paris")
-
-func paris() *time.Location { return parisLoc }
+// timeZone is the box's own time zone, where its days and months start.
+func timeZone(ctx context.Context) *time.Location {
+	if loc, err := boxLocation(ctx); err == nil {
+		return loc
+	}
+	return time.UTC
+}
 
 // dueOn tells whether a running membership owes a month on today: never on its first day, which
 // Subscribe billed already...
