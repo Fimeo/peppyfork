@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/model"
 
 	"app/actions"
+	"app/features"
 	"app/models"
 )
 
@@ -46,6 +47,13 @@ var lastNames = []string{"Martin", "Bernard", "Dubois", "Thomas", "Robert", "Ric
 // screen has something to show...
 func demo(ctx context.Context) error {
 	if err := essentials(ctx); err != nil {
+		return err
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return err
+	}
+	if err := features.EnableAll(ctx, &box); err != nil {
 		return err
 	}
 	if n, err := model.Query[models.User]().Count(ctx); err != nil || n > 0 {

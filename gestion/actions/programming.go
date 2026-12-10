@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
@@ -21,6 +22,9 @@ func ClassWorkouts(ctx context.Context, classes []models.Class) (map[int64]model
 	found := map[int64]models.Workout{}
 	if len(classes) == 0 {
 		return found, nil
+	}
+	if on, err := features.On(ctx, features.Programming); err != nil || !on {
+		return found, err
 	}
 	box, err := models.Box(ctx)
 	if err != nil {

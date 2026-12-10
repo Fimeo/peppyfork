@@ -154,9 +154,66 @@ Sans prestataire, le lien de paiement ouvre une page `/paiement-demo/{id}`, sign
 
 Les formules récurrentes deviennent des abonnements Stripe, et les cartes et formules à durée deviennent des paiements uniques. Un code promo devient un coupon Stripe valable une fois, sur le premier paiement. Un drop-in ou un essai payant est un paiement unique par carte, rattaché au paiement de la box : le cours est réservé à la réception de `payment_intent.succeeded`. Un IBAN saisi à l'accueil est enregistré chez Stripe comme mandat SEPA, et ses échéances sont prélevées chaque matin : le paiement reste « Prélèvement en cours » jusqu'à la réponse de Stripe (quelques jours en SEPA). Un prélèvement refusé peut être relancé avec « Prélever à nouveau ». Un paiement refusé passe l'abonnement en « impayé » et envoie l'e-mail correspondant. Une résiliation laisse Stripe prélever jusqu'au dernier jour. Une pause suspend les prélèvements dès son premier jour, et la reprise les relance.
 
+## Fonctionnalités activables (feature flags)
+
+Chaque box a une base toujours active :
+
+- planning, cours, planning type et types de cours ;
+- réservations, invités (drop-in et essai réservés par l'équipe) ;
+- adhérents, abonnements, formules, paiements ;
+- e-mails et modèles, équipe, historique, paramètres, espace adhérent (planning, réservations, compte).
+
+Tout le reste s'active box par box, une fonctionnalité à la fois :
+
+| Nom | Fonctionnalité |
+| --- | --- |
+| `programming` | Programmation : séances du jour par type de cours, tableau, WOD montré aux adhérents |
+| `performances` | Mouvements & perfs : catalogue de mouvements, records des adhérents, scores et classement des WOD |
+| `checkin` | Pointage : les adhérents valident leur présence par QR code ou position, affiche de l'entrée |
+| `gallery` | Galerie photos : photos des cours et des WOD, identifications |
+| `feed` | Actus : fil d'actus de la box, envoyé par e-mail aux adhérents |
+| `shop` | Boutique & stock : produits, ventes à l'accueil, stock |
+| `online_sales` | Vente en ligne : achat de formules, drop-ins et essais depuis l'espace adhérent, codes promo |
+| `prospects` | Prospects : suivi des prospects et formulaire d'essai public `/essai` |
+| `invoices` | Factures : factures et avoirs numérotés, PDF, export comptable |
+| `dunning` | Relances d'impayés : e-mails de relance et suspension des réservations après un paiement refusé |
+| `no_shows` | Pénalités d'absence : séance décomptée, frais et suspension après des absences |
+| `member_notes` | Notes adhérent : notes de l'équipe sur la fiche, rappels épinglés aux cours |
+| `tasks` | Tâches : tâches de l'équipe et relances de suivi automatiques |
+| `statistics` | Statistiques : tableaux de bord, exports CSV |
+| `reminders` | Campagnes & relances : e-mails à un groupe d'adhérents, relances d'inactivité et anniversaires |
+| `time_tracking` | Temps de travail : heures des coachs et export |
+| `member_api` | API adhérent & Peppy+ : API REST `/api/v1` et interface Peppy+ `/plus/` |
+| `login_codes` | Connexion par code : code reçu par e-mail ou SMS pour se connecter à l'API (avec l'API adhérent) |
+
+Une fonctionnalité éteinte disparaît des menus et des pages, ses adresses répondent 404 (web et API), et ses tâches planifiées ne font rien.
+
+- Une box existante au moment de la migration garde tout allumé.
+- Une box créée ensuite démarre avec la base seule.
+- Les données d'une fonctionnalité éteinte restent en base et reviennent quand on la rallume.
+
+Les valeurs sont dans la table `features` : une ligne par fonctionnalité et par box, avec la portée `Box|<id>`. Pour les changer :
+
+```sh
+go run . features                    # liste, avec l'état pour la box
+go run . features:on feed shop       # allume
+go run . features:off feed           # éteint
+go run . features:on --all           # tout allumer (comme la démo)
+go run . features:off --all          # revenir à la base
+```
+
+Le seeder `demo` allume tout. Dans les tests, `newBox` allume tout. `tests.New` seul démarre avec la base.
+
+Pour ajouter une fonctionnalité :
+
+1. Déclarez-la dans `features/features.go`, avec son libellé dans `Catalogue`.
+2. Rangez ses routes dans un groupe `optional(route, features.X, …)` de `routes/web.go` ou `routes/api.go`.
+3. Arrêtez ses effets de fond avec `features.On`.
+4. Masquez son interface avec `useFeatures()` (`resources/js/lib/features.ts`). Les valeurs arrivent dans la prop partagée `features`.
+
 ## API adhérent et Peppy+
 
-Les adhérents peuvent utiliser une interface externe, comme Peppy+, grâce à une API REST sous `/api/v1`. Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
+Les adhérents peuvent utiliser une interface externe, comme Peppy+, grâce à une API REST sous `/api/v1` (fonctionnalité `member_api`). Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
 
 Une copie de Peppy+ branchée sur cette API est servie à `/plus/` (fichiers dans `public/plus/`). Elle prend le nom, le logo et les couleurs de la box. Le Peppy+ d'origine, à la racine du dépôt, reste branché sur Peppy. Pour héberger la copie ailleurs, définissez `window.PEPPY_API` avec l'adresse de l'API : `/api/*` accepte toutes les origines.
 

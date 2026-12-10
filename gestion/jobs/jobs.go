@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/queue"
 
 	"app/actions"
+	"app/features"
 	"app/models"
 )
 
@@ -107,6 +108,9 @@ func (BroadcastFeedPost) JobOptions() queue.Options {
 }
 
 func (j BroadcastFeedPost) Handle(ctx context.Context) error {
+	if on, err := features.On(ctx, features.Feed); err != nil || !on {
+		return err
+	}
 	post, err := model.Find[models.FeedPost](ctx, j.PostID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return queue.Delete()

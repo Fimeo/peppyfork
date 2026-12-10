@@ -12,6 +12,7 @@ Elle couvre les mêmes règles que l'espace adhérent `/espace`, car elle appell
 ## Généralités
 
 - **Adresse** : `/api/v1/...`.
+- **Activation** : l'API répond 404 tant que la box n'a pas la fonctionnalité `member_api` (voir le README). Les routes d'une fonctionnalité éteinte répondent aussi 404 : `programming` pour les WOD, `performances` pour les scores, mouvements et performances, `checkin`, `invoices`, `feed`, et `login_codes` pour la connexion par code.
 - **Format** : JSON en entrée (`Content-Type: application/json`) et en sortie.
 - **Dates** : les instants sont en RFC 3339, en UTC (`2026-12-14T17:30:00Z`). Les jours sont au format `AAAA-MM-JJ`, dans le fuseau de la box.
 - **Montants** : en centimes (`price_cents`).

@@ -1,7 +1,8 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { SharedProps } from '@/lib/types';
+import { useFeatures } from '@/lib/features';
+import type { Feature, SharedProps } from '@/lib/types';
 import { Icon, useBoxTheme } from '@/lib/ui';
 
 interface NavItem {
@@ -10,6 +11,9 @@ interface NavItem {
     icon: string;
     admin?: boolean;
     match?: string[];
+    // feature hides the item while the box has it off; without, the label drops what it brings...
+    feature?: Feature;
+    without?: [Feature, string];
 }
 
 const groups: { title?: string; items: NavItem[] }[] = [
@@ -17,44 +21,43 @@ const groups: { title?: string; items: NavItem[] }[] = [
         items: [
             { href: '/', label: "Aujourd'hui", icon: 'home' },
             { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
-            { href: '/programmation', label: 'Programmation', icon: 'dumbbell' },
-            { href: '/taches', label: 'Tâches', icon: 'check' },
+            { href: '/programmation', label: 'Programmation', icon: 'dumbbell', feature: 'programming' },
+            { href: '/taches', label: 'Tâches', icon: 'check', feature: 'tasks' },
         ],
     },
     {
         title: 'Communauté',
         items: [
             { href: '/adherents', label: 'Adhérents', icon: 'users' },
-            { href: '/prospects', label: 'Prospects', icon: 'user' },
-            { href: '/feed', label: 'Feed', icon: 'megaphone' },
-            { href: '/galerie', label: 'Galerie', icon: 'image' },
-            { href: '/mouvements', label: 'Mouvements & perfs', icon: 'trophy' },
+            { href: '/prospects', label: 'Prospects', icon: 'user', feature: 'prospects' },
+            { href: '/feed', label: 'Feed', icon: 'megaphone', feature: 'feed' },
+            { href: '/galerie', label: 'Galerie', icon: 'image', feature: 'gallery' },
+            { href: '/mouvements', label: 'Mouvements & perfs', icon: 'trophy', feature: 'performances' },
         ],
     },
     {
         title: 'Ventes',
         items: [
-            { href: '/paiements', label: 'Paiements & factures', icon: 'card', admin: true, match: ['/paiements', '/factures'] },
-            { href: '/formules', label: 'Formules & codes promo', icon: 'tag', admin: true },
-            { href: '/boutique', label: 'Boutique & stock', icon: 'bag' },
+            { href: '/paiements', label: 'Paiements & factures', icon: 'card', admin: true, match: ['/paiements', '/factures'], without: ['invoices', 'Paiements'] },
+            { href: '/formules', label: 'Formules & codes promo', icon: 'tag', admin: true, without: ['online_sales', 'Formules'] },
+            { href: '/boutique', label: 'Boutique & stock', icon: 'bag', feature: 'shop' },
         ],
     },
     {
         title: 'Pilotage',
         items: [
-            { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true },
-            { href: '/emails', label: 'E-mails & relances', icon: 'mail', admin: true, match: ['/emails', '/relances'] },
+            { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true, feature: 'statistics' },
+            { href: '/emails', label: 'E-mails & relances', icon: 'mail', admin: true, match: ['/emails', '/relances'], without: ['reminders', 'E-mails'] },
             { href: '/equipe', label: 'Équipe', icon: 'team', admin: true },
-            { href: '/heures', label: 'Temps de travail', icon: 'clock' },
+            { href: '/heures', label: 'Temps de travail', icon: 'clock', feature: 'time_tracking' },
             { href: '/historique', label: 'Historique', icon: 'history', admin: true },
             { href: '/parametres', label: 'Paramètres', icon: 'settings', admin: true },
         ],
     },
 ];
 
-const nav = groups.flatMap((g) => g.items);
-
-const mobileMain = ['/', '/planning', '/adherents', '/boutique'];
+// The phone's bottom bar shows the first four of these that the box and the user have...
+const mobilePreferred = ['/', '/planning', '/adherents', '/boutique', '/programmation', '/feed', '/paiements'];
 
 function isActive(item: NavItem, url: string) {
     const path = url.split('?')[0];
@@ -69,7 +72,13 @@ export default function AppLayout({ title, children }: { title: string; children
     const counter = (item: NavItem) => (item.href === '/taches' && tasksDue > 0 ? tasksDue : 0);
     const flash = page.flash as { toast?: string; error?: string } | undefined;
     const user = auth.user!;
-    const items = nav.filter((i) => !i.admin || user.is_admin);
+    const has = useFeatures();
+    const shown = (items: NavItem[]) =>
+        items
+            .filter((i) => (!i.admin || user.is_admin) && (!i.feature || has(i.feature)))
+            .map((i) => (i.without && !has(i.without[0]) ? { ...i, label: i.without[1] } : i));
+    const items = shown(groups.flatMap((g) => g.items));
+    const mobileMain = mobilePreferred.filter((href) => items.some((i) => i.href === href)).slice(0, 4);
     const [more, setMore] = useState(false);
     const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
 
@@ -107,7 +116,7 @@ export default function AppLayout({ title, children }: { title: string; children
                 </Link>
                 <nav aria-label="Menu principal" className="flex-1 space-y-4 overflow-y-auto px-3 py-2">
                     {groups.map((group, g) => {
-                        const visible = group.items.filter((i) => !i.admin || user.is_admin);
+                        const visible = shown(group.items);
                         if (!visible.length) return null;
                         return (
                             <div key={g} className="space-y-0.5">
@@ -189,9 +198,12 @@ export default function AppLayout({ title, children }: { title: string; children
             </main>
 
             {/* Bottom navigation on phones */}
-            <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-surface/95 backdrop-blur md:hidden">
+            <nav
+                className="safe-bottom fixed inset-x-0 bottom-0 z-40 grid border-t border-line bg-surface/95 backdrop-blur md:hidden"
+                style={{ gridTemplateColumns: `repeat(${mobileMain.length + 1}, minmax(0, 1fr))` }}
+            >
                 {mobileMain.map((href) => {
-                    const item = nav.find((i) => i.href === href)!;
+                    const item = items.find((i) => i.href === href)!;
                     const active = isActive(item, page.url);
                     return (
                         <Link

@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 
 import AppLayout from '@/layouts/AppLayout';
+import { useFeatures } from '@/lib/features';
 import type { BoxSettings, DunningStep } from '@/lib/types';
 import { Card, Field, Icon, PageHeader, settingsTabs, Tabs, Toggle } from '@/lib/ui';
 
@@ -20,6 +21,7 @@ const rates = [
 ] as const;
 
 export default function BillingSettings({ box, templates, vatExemptMention }: Props) {
+    const has = useFeatures();
     const form = useForm({
         legal_name: box.legal_name,
         legal_form: box.legal_form,
@@ -108,74 +110,76 @@ export default function BillingSettings({ box, templates, vatExemptMention }: Pr
                             <p className="text-xs text-muted">Avec le modèle « Facture ou avoir », PDF en pièce jointe. On peut aussi l'envoyer à la main depuis Factures & avoirs.</p>
                         </div>
                     </Card>
-                    <Card title="Relance des paiements refusés" className="lg:col-span-2">
-                        <p className="mb-3 text-sm text-muted">
-                            Chaque étape envoie son e-mail une seule fois, le nombre de jours indiqué après le refus. Un paiement réglé ou remis en attente
-                            sort des relances. Les textes se modifient (ou se désactivent) dans E-mails & relances.
-                        </p>
-                        <div className="space-y-2">
-                            {steps.map((s, i) => (
-                                <div key={i} className="flex flex-wrap items-end gap-2">
-                                    <Field label={`Étape ${i + 1} : J +`} error={errors[`dunning_steps.${i}.days`]} className="w-28">
-                                        <input type="number" min={1} max={120} className="field" value={s.days} onChange={(e) => setStep(i, { days: Number(e.target.value) })} />
-                                    </Field>
-                                    <Field label="E-mail" error={errors[`dunning_steps.${i}.template`]} className="min-w-56 flex-1">
-                                        <select className="field" value={s.template} onChange={(e) => setStep(i, { template: e.target.value })}>
-                                            {templates.map((t) => (
-                                                <option key={t.key} value={t.key}>
-                                                    {t.label}
-                                                </option>
-                                            ))}
-                                        </select>
-                                    </Field>
+                    {has('dunning') && (
+                        <Card title="Relance des paiements refusés" className="lg:col-span-2">
+                            <p className="mb-3 text-sm text-muted">
+                                Chaque étape envoie son e-mail une seule fois, le nombre de jours indiqué après le refus. Un paiement réglé ou remis en attente
+                                sort des relances. Les textes se modifient (ou se désactivent) dans E-mails & relances.
+                            </p>
+                            <div className="space-y-2">
+                                {steps.map((s, i) => (
+                                    <div key={i} className="flex flex-wrap items-end gap-2">
+                                        <Field label={`Étape ${i + 1} : J +`} error={errors[`dunning_steps.${i}.days`]} className="w-28">
+                                            <input type="number" min={1} max={120} className="field" value={s.days} onChange={(e) => setStep(i, { days: Number(e.target.value) })} />
+                                        </Field>
+                                        <Field label="E-mail" error={errors[`dunning_steps.${i}.template`]} className="min-w-56 flex-1">
+                                            <select className="field" value={s.template} onChange={(e) => setStep(i, { template: e.target.value })}>
+                                                {templates.map((t) => (
+                                                    <option key={t.key} value={t.key}>
+                                                        {t.label}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </Field>
+                                        <button
+                                            type="button"
+                                            className="btn mb-0.5"
+                                            aria-label="Retirer l'étape"
+                                            onClick={() =>
+                                                form.setData(
+                                                    'dunning_steps',
+                                                    steps.filter((_, j) => j !== i),
+                                                )
+                                            }
+                                        >
+                                            <Icon name="trash" className="size-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                                {steps.length < 5 && (
                                     <button
                                         type="button"
-                                        className="btn mb-0.5"
-                                        aria-label="Retirer l'étape"
+                                        className="btn btn-sm"
                                         onClick={() =>
-                                            form.setData(
-                                                'dunning_steps',
-                                                steps.filter((_, j) => j !== i),
-                                            )
+                                            form.setData('dunning_steps', [
+                                                ...steps,
+                                                { days: (steps.at(-1)?.days ?? 0) + 7, template: templates[Math.min(steps.length, templates.length - 1)]?.key ?? '' },
+                                            ])
                                         }
                                     >
-                                        <Icon name="trash" className="size-4" />
+                                        <Icon name="plus" className="size-4" /> Ajouter une étape
                                     </button>
-                                </div>
-                            ))}
-                            {steps.length < 5 && (
-                                <button
-                                    type="button"
-                                    className="btn btn-sm"
-                                    onClick={() =>
-                                        form.setData('dunning_steps', [
-                                            ...steps,
-                                            { days: (steps.at(-1)?.days ?? 0) + 7, template: templates[Math.min(steps.length, templates.length - 1)]?.key ?? '' },
-                                        ])
-                                    }
+                                )}
+                            </div>
+                            <div className="mt-4 border-t border-line pt-3">
+                                <Field
+                                    label="Suspendre les nouvelles réservations après (jours)"
+                                    error={errors.dunning_suspend_days}
+                                    hint="0 pour ne jamais suspendre. L'adhérent voit pourquoi dans son espace, la suspension se lève dès que le paiement est réglé, et l'accueil peut toujours forcer une inscription."
+                                    className="max-w-md"
                                 >
-                                    <Icon name="plus" className="size-4" /> Ajouter une étape
-                                </button>
-                            )}
-                        </div>
-                        <div className="mt-4 border-t border-line pt-3">
-                            <Field
-                                label="Suspendre les nouvelles réservations après (jours)"
-                                error={errors.dunning_suspend_days}
-                                hint="0 pour ne jamais suspendre. L'adhérent voit pourquoi dans son espace, la suspension se lève dès que le paiement est réglé, et l'accueil peut toujours forcer une inscription."
-                                className="max-w-md"
-                            >
-                                <input
-                                    type="number"
-                                    min={0}
-                                    max={120}
-                                    className="field"
-                                    value={form.data.dunning_suspend_days}
-                                    onChange={(e) => form.setData('dunning_suspend_days', Number(e.target.value))}
-                                />
-                            </Field>
-                        </div>
-                    </Card>
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={120}
+                                        className="field"
+                                        value={form.data.dunning_suspend_days}
+                                        onChange={(e) => form.setData('dunning_suspend_days', Number(e.target.value))}
+                                    />
+                                </Field>
+                            </div>
+                        </Card>
+                    )}
                 </div>
             </form>
         </AppLayout>

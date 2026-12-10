@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
@@ -274,6 +275,11 @@ var creditReasons = map[string]string{
 // it becomes paid, a credit note when it stops being paid...
 func SettleInvoicing(ctx context.Context, p models.Payment, oldStatus string) error {
 	if p.Status == "paid" {
+		// Without invoicing a paid payment gets no invoice, while one already issued is still
+		// credited below if the payment stops being paid...
+		if on, err := features.On(ctx, features.Invoices); err != nil || !on {
+			return err
+		}
 		return InvoicePayment(ctx, p.ID)
 	}
 	if oldStatus == "paid" {
@@ -309,6 +315,9 @@ func BackfillInvoices(ctx context.Context) (int, error) {
 // IssueMissingInvoices invoices the payments paid in the last days that still have no invoice,
 // such as one marked paid by a bulk update that no event follows...
 func IssueMissingInvoices(ctx context.Context) (int, error) {
+	if on, err := features.On(ctx, features.Invoices); err != nil || !on {
+		return 0, err
+	}
 	ids, err := db.Select[int64](ctx, `select id from payments p where status = 'paid' and amount_cents > 0 and paid_at >= ?
 		and not exists (select 1 from invoices i where i.payment_id = p.id and i.kind = 'invoice') order by paid_at, id`,
 		date.Now(ctx).AddDate(0, 0, -7))

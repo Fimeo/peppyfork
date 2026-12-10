@@ -22,6 +22,7 @@ func newBox(t *testing.T, with ...laraveltest.Option) (*laraveltest.Client, mode
 	if err := model.Create(client.Context(), &box); err != nil {
 		t.Fatal(err)
 	}
+	tests.EveryFeature(t, client)
 	manager := client.Create(factories.Manager)
 	return client.ActingAs(&manager), manager
 }

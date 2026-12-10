@@ -16,6 +16,7 @@ import (
 
 	"app/actions"
 	"app/handlers/support"
+	"app/features"
 	"app/models"
 )
 
@@ -116,13 +117,21 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	alerts, err := pinnedNotes(r, bookings, me)
+	on, err := features.Of(r)
 	if err != nil {
 		return web.Fail(err)
 	}
-	noShows, err := model.Query[models.NoShow]().WhereEq("class_id", class.ID).Get(r)
-	if err != nil {
-		return web.Fail(err)
+	alerts := map[int64][]models.MemberNote{}
+	if on[features.MemberNotes.Name()] {
+		if alerts, err = pinnedNotes(r, bookings, me); err != nil {
+			return web.Fail(err)
+		}
+	}
+	noShows := []models.NoShow{}
+	if on[features.NoShows.Name()] {
+		if noShows, err = model.Query[models.NoShow]().WhereEq("class_id", class.ID).Get(r); err != nil {
+			return web.Fail(err)
+		}
 	}
 
 	return inertia.Render("Classes/Show", inertia.Props{

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import CollectPayment from '@/components/CollectPayment';
 import { MemberNotes, MemberTasks, NoShowList, PinnedNotes } from '@/components/FollowUp';
 import { InvoiceLinks } from '@/components/PaymentInvoices';
+import { useFeatures } from '@/lib/features';
 import MemberForm from '@/components/MemberForm';
 import { deletePerformance, PerformanceBoard, PerformanceForm } from '@/components/Performances';
 import AppLayout from '@/layouts/AppLayout';
@@ -99,6 +100,7 @@ export default function MemberShow({
 }: Props) {
     const { auth, online_payments: online } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
+    const has = useFeatures();
     const [dialog, setDialog] = useState<Dialog>(null);
     const [tab, setTab] = useState<'payments' | 'purchases' | 'bookings' | 'performances' | 'emails' | 'history'>(
         'bookings',
@@ -177,7 +179,7 @@ export default function MemberShow({
                 )}
             </div>
 
-            <PinnedNotes notes={notes} />
+            {has('member_notes') && <PinnedNotes notes={notes} />}
 
             <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
                 <Stat
@@ -190,7 +192,9 @@ export default function MemberShow({
                     value={stats.visits_30}
                     tone={stats.visits_30 === 0 ? 'warn' : 'volt'}
                 />
-                <Stat label="Absences" value={stats.no_shows} tone={stats.no_shows > 2 ? 'danger' : undefined} />
+                {has('no_shows') && (
+                    <Stat label="Absences" value={stats.no_shows} tone={stats.no_shows > 2 ? 'danger' : undefined} />
+                )}
                 <Stat label="Annul. tardives" value={stats.late_cancels} />
                 {isAdmin && (
                     <>
@@ -333,9 +337,11 @@ export default function MemberShow({
                                 {(
                                     [
                                         ['bookings', `Réservations (${bookings.length})`],
-                                        ['performances', `Performances (${performances.length})`],
+                                        ...(has('performances')
+                                            ? ([['performances', `Performances (${performances.length})`]] as const)
+                                            : []),
                                         ...(isAdmin ? ([['payments', `Paiements (${payments.length})`]] as const) : []),
-                                        ['purchases', `Boutique (${purchases.length})`],
+                                        ...(has('shop') ? ([['purchases', `Boutique (${purchases.length})`]] as const) : []),
                                         ['emails', `E-mails (${emails.length})`],
                                         ...(isAdmin ? ([['history', 'Historique']] as const) : []),
                                     ] as const
@@ -512,9 +518,9 @@ export default function MemberShow({
                 </div>
 
                 <div className="space-y-5">
-                    <MemberNotes memberId={member.id} notes={notes} />
-                    <MemberTasks member={member} tasks={tasks} staff={staff} />
-                    <NoShowList noShows={noShows} penalties={penalties} />
+                    {has('member_notes') && <MemberNotes memberId={member.id} notes={notes} />}
+                    {has('tasks') && <MemberTasks member={member} tasks={tasks} staff={staff} />}
+                    {has('no_shows') && <NoShowList noShows={noShows} penalties={penalties} />}
                     <Card title="Coordonnées">
                         <dl className="space-y-2 text-sm">
                             <Row

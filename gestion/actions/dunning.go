@@ -12,12 +12,16 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
 // RunDunning follows up the refused payments: each one gets the email of the last step it has
 // reached, once. A payment found late by several steps gets only the latest of them...
 func RunDunning(ctx context.Context) (int, error) {
+	if on, err := features.On(ctx, features.Dunning); err != nil || !on {
+		return 0, err
+	}
 	box, err := models.Box(ctx)
 	if err != nil {
 		return 0, err
@@ -88,6 +92,9 @@ func dayMonth(t time.Time) string {
 // BookingSuspension is the refused payment that keeps a member from booking, when the box
 // suspends bookings after a payment stays refused for some days. Paying it lifts the suspension...
 func BookingSuspension(ctx context.Context, memberID int64) (*models.Payment, error) {
+	if on, err := features.On(ctx, features.Dunning); err != nil || !on {
+		return nil, err
+	}
 	box, err := models.Box(ctx)
 	if err != nil || box.DunningSuspendDays <= 0 {
 		return nil, err

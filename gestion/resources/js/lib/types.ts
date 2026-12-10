@@ -453,6 +453,27 @@ export interface BoxTheme {
     secondary: string;
 }
 
+// Optional features a box turns on one by one (features/features.go), beyond the core...
+export type Feature =
+    | 'programming'
+    | 'performances'
+    | 'checkin'
+    | 'gallery'
+    | 'feed'
+    | 'shop'
+    | 'online_sales'
+    | 'prospects'
+    | 'invoices'
+    | 'dunning'
+    | 'no_shows'
+    | 'member_notes'
+    | 'tasks'
+    | 'statistics'
+    | 'reminders'
+    | 'time_tracking'
+    | 'member_api'
+    | 'login_codes';
+
 export interface SharedProps {
     name: string;
     status: string | null;
@@ -470,6 +491,7 @@ export interface SharedProps {
     box: { name: string; logo_url: string; checkin: boolean } | null;
     theme?: BoxTheme;
     tasks_due?: number;
+    features?: Partial<Record<Feature, boolean>>;
     [key: string]: unknown;
 }
 

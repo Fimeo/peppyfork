@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react';
 
 import MembershipCard from '@/components/MembershipCard';
 import MemberLayout from '@/layouts/MemberLayout';
+import { useFeatures } from '@/lib/features';
 import { bookingRules, date, day, euros, subStatusLabel, time } from '@/lib/format';
 import type { Booking, Membership, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, statusTone, Toggle } from '@/lib/ui';
@@ -14,14 +15,17 @@ interface Props {
 }
 
 export default function MemberAccount({ me, subscriptions, upcoming, membership }: Props) {
+    const has = useFeatures();
     return (
         <MemberLayout title="Mon compte">
             <h1 className="h-display mb-4 text-4xl">Mon compte</h1>
             <div className="space-y-4">
                 <MembershipCard membership={membership} />
-                <Link href="/espace/factures" className="card flex items-center justify-between p-4 text-sm font-semibold hover:border-volt-text">
-                    Mes factures et avoirs <span className="text-muted">→</span>
-                </Link>
+                {has('invoices') && (
+                    <Link href="/espace/factures" className="card flex items-center justify-between p-4 text-sm font-semibold hover:border-volt-text">
+                        Mes factures et avoirs <span className="text-muted">→</span>
+                    </Link>
+                )}
 
                 <Card title={`Mes prochains cours (${upcoming.length})`} padded={false}>
                     {upcoming.length === 0 ? (
@@ -112,26 +116,28 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                     </p>
                 </Card>
 
-                <Card title="Photos">
-                    <Toggle
-                        label="Ne pas m'identifier sur les photos"
-                        checked={me.photo_tags_refused}
-                        onChange={(refused) =>
-                            (!refused ||
-                                confirm(
-                                    'Ton nom sera retiré de toutes les photos où tu es identifié(e). Continuer ?',
-                                )) &&
-                            router.put('/espace/compte', { photo_tags_refused: refused }, { preserveScroll: true })
-                        }
-                    />
-                    <p className="mt-1 text-xs text-faint">
-                        Activé, personne ne peut t'identifier sur les photos de la box et ton nom est retiré de celles
-                        où tu apparais.{' '}
-                        <Link href="/espace/galerie?mes=1" className="text-volt-text">
-                            Mes photos →
-                        </Link>
-                    </p>
-                </Card>
+                {has('gallery') && (
+                    <Card title="Photos">
+                        <Toggle
+                            label="Ne pas m'identifier sur les photos"
+                            checked={me.photo_tags_refused}
+                            onChange={(refused) =>
+                                (!refused ||
+                                    confirm(
+                                        'Ton nom sera retiré de toutes les photos où tu es identifié(e). Continuer ?',
+                                    )) &&
+                                router.put('/espace/compte', { photo_tags_refused: refused }, { preserveScroll: true })
+                            }
+                        />
+                        <p className="mt-1 text-xs text-faint">
+                            Activé, personne ne peut t'identifier sur les photos de la box et ton nom est retiré de celles
+                            où tu apparais.{' '}
+                            <Link href="/espace/galerie?mes=1" className="text-volt-text">
+                                Mes photos →
+                            </Link>
+                        </p>
+                    </Card>
+                )}
 
                 <PasswordForm />
             </div>

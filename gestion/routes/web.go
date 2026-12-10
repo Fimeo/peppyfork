@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/routing"
 	"go.laravel.com/web"
 
+	"app/features"
 	"app/handlers/account"
 	"app/handlers/billingsettings"
 	"app/handlers/bookings"
@@ -119,38 +120,13 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/paiement-merci", demopayments.Thanks)
 
 	// The public trial form, linked from the box's website and social networks...
-	route.Get("/essai", trialrequests.Create)
-	route.Post("/essai", trialrequests.Store)
+	route.Middleware(features.Require(features.Prospects)).Group(func(route *routing.Router) {
+		route.Get("/essai", trialrequests.Create)
+		route.Post("/essai", trialrequests.Store)
+	})
 
 	// The members' own space: their planning, bookings and account...
-	route.Middleware(auth.Authenticate{}, team.Members{}).Group(func(route *routing.Router) {
-		route.Get("/espace", myclasses.Index)
-		route.Get("/espace/cours/{class}", myclasses.Show)
-		route.Post("/espace/cours/{class}/reservations", mybookings.Store)
-		route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
-		route.Get("/espace/checkin", checkins.Index).Name("checkin")
-		route.Post("/espace/checkin", checkins.Store)
-		route.Get("/espace/actus", myfeed.Index)
-		route.Get("/espace/actus/{post}", myfeed.Show)
-		route.Get("/espace/performances", myperformances.Index)
-		route.Post("/espace/performances", myperformances.Store)
-		route.Put("/espace/performances/{performance}", myperformances.Update)
-		route.Delete("/espace/performances/{performance}", myperformances.Destroy)
-		route.Get("/espace/wods/{workout}", mywods.Show)
-		route.Post("/espace/wods/{workout}/scores", mywodscores.Store)
-		route.Post("/espace/cours/{class}/photos", myphotos.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
-		route.Delete("/espace/photos/{media}", myphotos.Destroy)
-		route.Post("/espace/photos/{media}/identifications", myphototags.Store)
-		route.Delete("/espace/identifications/{tag}", myphototags.Destroy)
-		route.Get("/espace/galerie", mygallery.Index)
-		route.Get("/espace/formules", myoffers.Index)
-		route.Post("/espace/achats", mypurchases.Store)
-		route.Get("/espace/compte", myaccount.Show)
-		route.Put("/espace/compte", myaccount.Update)
-		route.Put("/espace/mot-de-passe", passwords.Update)
-		route.Get("/espace/factures", myinvoices.Index)
-		route.Get("/espace/factures/{invoice}", myinvoices.Show)
-	})
+	route.Middleware(auth.Authenticate{}, team.Members{}).Group(memberRoutes)
 
 	route.Middleware(auth.Authenticate{}, team.Staff{}).Group(func(route *routing.Router) {
 		staffRoutes(route)
@@ -159,6 +135,49 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 	route.Fallback(func(*web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
+	})
+}
+
+// memberRoutes are the members' own space: the core, then each optional feature's pages.
+func memberRoutes(route *routing.Router) {
+	route.Get("/espace", myclasses.Index)
+	route.Get("/espace/cours/{class}", myclasses.Show)
+	route.Post("/espace/cours/{class}/reservations", mybookings.Store)
+	route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
+	route.Get("/espace/compte", myaccount.Show)
+	route.Put("/espace/compte", myaccount.Update)
+	route.Put("/espace/mot-de-passe", passwords.Update)
+
+	optional(route, features.Checkin, func(route *routing.Router) {
+		route.Get("/espace/checkin", checkins.Index).Name("checkin")
+		route.Post("/espace/checkin", checkins.Store)
+	})
+	optional(route, features.Feed, func(route *routing.Router) {
+		route.Get("/espace/actus", myfeed.Index)
+		route.Get("/espace/actus/{post}", myfeed.Show)
+	})
+	optional(route, features.Performances, func(route *routing.Router) {
+		route.Get("/espace/performances", myperformances.Index)
+		route.Post("/espace/performances", myperformances.Store)
+		route.Put("/espace/performances/{performance}", myperformances.Update)
+		route.Delete("/espace/performances/{performance}", myperformances.Destroy)
+		route.Get("/espace/wods/{workout}", mywods.Show)
+		route.Post("/espace/wods/{workout}/scores", mywodscores.Store)
+	})
+	optional(route, features.Gallery, func(route *routing.Router) {
+		route.Post("/espace/cours/{class}/photos", myphotos.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
+		route.Delete("/espace/photos/{media}", myphotos.Destroy)
+		route.Post("/espace/photos/{media}/identifications", myphototags.Store)
+		route.Delete("/espace/identifications/{tag}", myphototags.Destroy)
+		route.Get("/espace/galerie", mygallery.Index)
+	})
+	optional(route, features.OnlineSales, func(route *routing.Router) {
+		route.Get("/espace/formules", myoffers.Index)
+		route.Post("/espace/achats", mypurchases.Store)
+	})
+	optional(route, features.Invoices, func(route *routing.Router) {
+		route.Get("/espace/factures", myinvoices.Index)
+		route.Get("/espace/factures/{invoice}", myinvoices.Show)
 	})
 }
 
@@ -171,69 +190,83 @@ func staffRoutes(route *routing.Router) {
 	route.Put("/cours/{class}", classes.Update)
 	route.Post("/cours/{class}/inscriptions", bookings.Store)
 	route.Post("/cours/{class}/invites", guests.Store)
-	route.Post("/cours/{class}/seance", classworkouts.Store)
 	route.Patch("/inscriptions/{booking}", bookings.Update)
 	route.Delete("/inscriptions/{booking}", bookings.Destroy)
-	route.Get("/checkin/affiche", checkinposters.Show)
-
-	route.Get("/programmation", workouts.Index)
-	route.Get("/programmation/tableau", whiteboards.Show)
-	route.Get("/programmation/jours/{day}", workoutdays.Show)
-	route.Post("/programmation/copies", workoutcopies.Store)
-	route.Post("/programmation", workouts.Store)
-	route.Put("/programmation/{workout}", workouts.Update)
-	route.Delete("/programmation/{workout}", workouts.Destroy)
-
-	route.Get("/galerie", gallery.Index)
-	route.Post("/medias", media.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
-	route.Put("/medias/{media}", media.Update)
-	route.Delete("/medias/{media}", media.Destroy)
-	route.Put("/medias/{media}/position", mediapositions.Update)
-	route.Post("/medias/{media}/identifications", mediatags.Store)
-	route.Delete("/identifications/{tag}", mediatags.Destroy)
 
 	route.Get("/adherents", members.Index)
 	route.Get("/adherents/{member}", members.Show)
-	route.Post("/adherents/{member}/performances", memberperformances.Store)
-	route.Delete("/performances/{performance}", memberperformances.Destroy)
-	route.Post("/adherents/{member}/notes", membernotes.Store)
-	route.Put("/notes/{note}", membernotes.Update)
-	route.Delete("/notes/{note}", membernotes.Destroy)
-	route.Post("/absences/{absence}/levee", noshowwaivers.Store)
-
-	route.Get("/taches", tasks.Index)
-	route.Post("/taches", tasks.Store)
-	route.Put("/taches/{task}", tasks.Update)
-	route.Delete("/taches/{task}", tasks.Destroy)
-	route.Post("/taches/{task}/fait", taskcompletions.Store)
-	route.Delete("/taches/{task}/fait", taskcompletions.Destroy)
-
-	route.Get("/mouvements", exercises.Index)
-	route.Post("/mouvements", exercises.Store)
-
-	route.Get("/boutique", shop.Index)
-	route.Post("/ventes", sales.Store)
-	route.Put("/ventes/{sale}/client", salecustomers.Update)
-
-	route.Get("/feed", feedposts.Index)
-	route.Post("/feed", feedposts.Store)
-	route.Put("/feed/{post}", feedposts.Update)
-	route.Delete("/feed/{post}", feedposts.Destroy)
-
-	route.Get("/prospects", prospects.Index)
-
-	route.Get("/heures", hours.Index)
-	route.Get("/heures/export", hoursexports.Show)
-	route.Post("/heures", timeentries.Store)
-	route.Delete("/heures/{entry}", timeentries.Destroy)
 
 	route.Get("/compte", account.Show)
 	route.Put("/compte/mot-de-passe", passwords.Update)
+
+	optional(route, features.Checkin, func(route *routing.Router) {
+		route.Get("/checkin/affiche", checkinposters.Show)
+	})
+	optional(route, features.Programming, func(route *routing.Router) {
+		route.Post("/cours/{class}/seance", classworkouts.Store)
+		route.Get("/programmation", workouts.Index)
+		route.Get("/programmation/tableau", whiteboards.Show)
+		route.Get("/programmation/jours/{day}", workoutdays.Show)
+		route.Post("/programmation/copies", workoutcopies.Store)
+		route.Post("/programmation", workouts.Store)
+		route.Put("/programmation/{workout}", workouts.Update)
+		route.Delete("/programmation/{workout}", workouts.Destroy)
+	})
+	optional(route, features.Gallery, func(route *routing.Router) {
+		route.Get("/galerie", gallery.Index)
+		route.Post("/medias", media.Store).Limits(support.PhotoLimits).Timeout(5 * time.Minute)
+		route.Put("/medias/{media}", media.Update)
+		route.Delete("/medias/{media}", media.Destroy)
+		route.Put("/medias/{media}/position", mediapositions.Update)
+		route.Post("/medias/{media}/identifications", mediatags.Store)
+		route.Delete("/identifications/{tag}", mediatags.Destroy)
+	})
+	optional(route, features.Performances, func(route *routing.Router) {
+		route.Post("/adherents/{member}/performances", memberperformances.Store)
+		route.Delete("/performances/{performance}", memberperformances.Destroy)
+		route.Get("/mouvements", exercises.Index)
+		route.Post("/mouvements", exercises.Store)
+	})
+	optional(route, features.MemberNotes, func(route *routing.Router) {
+		route.Post("/adherents/{member}/notes", membernotes.Store)
+		route.Put("/notes/{note}", membernotes.Update)
+		route.Delete("/notes/{note}", membernotes.Destroy)
+	})
+	optional(route, features.NoShows, func(route *routing.Router) {
+		route.Post("/absences/{absence}/levee", noshowwaivers.Store)
+	})
+	optional(route, features.Tasks, func(route *routing.Router) {
+		route.Get("/taches", tasks.Index)
+		route.Post("/taches", tasks.Store)
+		route.Put("/taches/{task}", tasks.Update)
+		route.Delete("/taches/{task}", tasks.Destroy)
+		route.Post("/taches/{task}/fait", taskcompletions.Store)
+		route.Delete("/taches/{task}/fait", taskcompletions.Destroy)
+	})
+	optional(route, features.Shop, func(route *routing.Router) {
+		route.Get("/boutique", shop.Index)
+		route.Post("/ventes", sales.Store)
+		route.Put("/ventes/{sale}/client", salecustomers.Update)
+	})
+	optional(route, features.Feed, func(route *routing.Router) {
+		route.Get("/feed", feedposts.Index)
+		route.Post("/feed", feedposts.Store)
+		route.Put("/feed/{post}", feedposts.Update)
+		route.Delete("/feed/{post}", feedposts.Destroy)
+	})
+	optional(route, features.Prospects, func(route *routing.Router) {
+		route.Get("/prospects", prospects.Index)
+	})
+	optional(route, features.TimeTracking, func(route *routing.Router) {
+		route.Get("/heures", hours.Index)
+		route.Get("/heures/export", hoursexports.Show)
+		route.Post("/heures", timeentries.Store)
+		route.Delete("/heures/{entry}", timeentries.Destroy)
+	})
 }
 
 // managerRoutes change the box's business: members, money, team, settings.
 func managerRoutes(route *routing.Router) {
-	route.Put("/programmation/semaine/publication", workoutpublications.Update)
 	route.Post("/cours", classes.Store)
 	route.Post("/cours/{class}/annulation", classcancellations.Store)
 	route.Get("/planning/modeles", scheduletemplates.Index)
@@ -242,8 +275,6 @@ func managerRoutes(route *routing.Router) {
 	route.Delete("/planning/modeles/{template}", scheduletemplates.Destroy)
 	route.Post("/planning/generation", classgenerations.Store)
 	route.Post("/types-cours", classtypes.Store)
-	route.Put("/mouvements/{exercise}", exercises.Update)
-	route.Delete("/mouvements/{exercise}", exercises.Destroy)
 	route.Put("/types-cours/{type}", classtypes.Update)
 
 	route.Post("/adherents", members.Store)
@@ -265,51 +296,74 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/paiements", payments.Store)
 	route.Patch("/paiements/{payment}", payments.Update)
 	route.Post("/paiements/{payment}/remboursements", paymentrefunds.Store)
-	route.Get("/factures", invoices.Index)
-	route.Get("/factures/export", invoiceexports.Show)
-	route.Get("/factures/{invoice}", invoices.Show)
-	route.Post("/factures/{invoice}/envoi", invoiceemails.Store)
 
 	route.Get("/formules", offers.Index)
 	route.Post("/formules", offers.Store)
 	route.Put("/formules/{offer}", offers.Update)
 	route.Post("/formules/{offer}/versions", offerversions.Store)
-	route.Get("/formules/codes-promo", promocodes.Index)
-	route.Post("/formules/codes-promo", promocodes.Store)
-	route.Put("/formules/codes-promo/{promo}", promocodes.Update)
-
-	route.Post("/produits", products.Store)
-	route.Put("/produits/{product}", products.Update)
-	route.Delete("/produits/{product}", products.Destroy)
-	route.Post("/produits/{product}/restauration", productrestorations.Store)
-	route.Post("/produits/{product}/stock", stockmovements.Store)
-	route.Post("/ventes/{sale}/annulation", salecancellations.Store)
 
 	route.Get("/emails", emails.Index)
 	route.Put("/emails/modeles/{template}", emailtemplates.Update)
 	route.Post("/emails/test", testemails.Store)
-	route.Post("/emails/campagnes", campaigns.Store)
-	route.Get("/relances", reminders.Index)
-	route.Post("/relances", reminders.Store)
-	route.Put("/relances/{reminder}", reminders.Update)
-	route.Post("/relances/{reminder}/envoi", reminderruns.Store)
 
 	route.Get("/equipe", staff.Index)
 	route.Post("/equipe", staff.Store)
 	route.Put("/equipe/{member}", staff.Update)
 	route.Post("/equipe/{member}/mot-de-passe", memberpasswords.Store)
 
-	route.Post("/prospects", prospects.Store)
-	route.Put("/prospects/{prospect}", prospects.Update)
-	route.Delete("/prospects/{prospect}", prospects.Destroy)
-	route.Post("/prospects/{prospect}/essai", prospecttrials.Store)
-	route.Post("/prospects/{prospect}/compte", prospectaccounts.Store)
-
 	route.Get("/historique", history.Index)
-	route.Get("/statistiques", statistics.Index)
-	route.Get("/statistiques/export/{table}", statisticsexports.Show)
 	route.Get("/parametres", settings.Show)
 	route.Post("/parametres", settings.Update)
 	route.Get("/parametres/facturation", billingsettings.Show)
 	route.Put("/parametres/facturation", billingsettings.Update)
+
+	optional(route, features.Programming, func(route *routing.Router) {
+		route.Put("/programmation/semaine/publication", workoutpublications.Update)
+	})
+	optional(route, features.Performances, func(route *routing.Router) {
+		route.Put("/mouvements/{exercise}", exercises.Update)
+		route.Delete("/mouvements/{exercise}", exercises.Destroy)
+	})
+	optional(route, features.Invoices, func(route *routing.Router) {
+		route.Get("/factures", invoices.Index)
+		route.Get("/factures/export", invoiceexports.Show)
+		route.Get("/factures/{invoice}", invoices.Show)
+		route.Post("/factures/{invoice}/envoi", invoiceemails.Store)
+	})
+	optional(route, features.OnlineSales, func(route *routing.Router) {
+		route.Get("/formules/codes-promo", promocodes.Index)
+		route.Post("/formules/codes-promo", promocodes.Store)
+		route.Put("/formules/codes-promo/{promo}", promocodes.Update)
+	})
+	optional(route, features.Shop, func(route *routing.Router) {
+		route.Post("/produits", products.Store)
+		route.Put("/produits/{product}", products.Update)
+		route.Delete("/produits/{product}", products.Destroy)
+		route.Post("/produits/{product}/restauration", productrestorations.Store)
+		route.Post("/produits/{product}/stock", stockmovements.Store)
+		route.Post("/ventes/{sale}/annulation", salecancellations.Store)
+	})
+	optional(route, features.Reminders, func(route *routing.Router) {
+		route.Post("/emails/campagnes", campaigns.Store)
+		route.Get("/relances", reminders.Index)
+		route.Post("/relances", reminders.Store)
+		route.Put("/relances/{reminder}", reminders.Update)
+		route.Post("/relances/{reminder}/envoi", reminderruns.Store)
+	})
+	optional(route, features.Prospects, func(route *routing.Router) {
+		route.Post("/prospects", prospects.Store)
+		route.Put("/prospects/{prospect}", prospects.Update)
+		route.Delete("/prospects/{prospect}", prospects.Destroy)
+		route.Post("/prospects/{prospect}/essai", prospecttrials.Store)
+		route.Post("/prospects/{prospect}/compte", prospectaccounts.Store)
+	})
+	optional(route, features.Statistics, func(route *routing.Router) {
+		route.Get("/statistiques", statistics.Index)
+		route.Get("/statistiques/export/{table}", statisticsexports.Show)
+	})
+}
+
+// optional registers the routes of a feature the box may have off: they answer 404 then.
+func optional(route *routing.Router, flag features.Flag, routes func(*routing.Router)) {
+	route.Middleware(features.Require(flag)).Group(routes)
 }

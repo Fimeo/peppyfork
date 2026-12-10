@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
@@ -52,6 +53,9 @@ func MarkAttendance(ctx context.Context, booking models.Booking, attendance *str
 func RecordNoShow(ctx context.Context, booking models.Booking, source string) error {
 	if booking.Kind != "member" || booking.UserID == nil || booking.Status != models.Booked {
 		return nil
+	}
+	if on, err := features.On(ctx, features.NoShows); err != nil || !on {
+		return err
 	}
 	return db.Transaction(ctx, func(ctx context.Context) error {
 		exists, err := model.Query[models.NoShow]().WhereEq("booking_id", booking.ID).Exists(ctx)
@@ -194,6 +198,9 @@ func ClearNoShow(ctx context.Context, bookingID int64) error {
 // MarkMissedClasses marks absent, with the box's penalties, the members who booked a class that
 // ended without them checking in, when the box asks members to check in every time...
 func MarkMissedClasses(ctx context.Context) (int, error) {
+	if on, err := allOn(ctx, features.Checkin, features.NoShows); err != nil || !on {
+		return 0, err
+	}
 	box, err := models.Box(ctx)
 	if err != nil || !box.CheckinEnabled || !box.CheckinRequired {
 		return 0, err
@@ -232,6 +239,9 @@ func BannedUntil(ctx context.Context, userID int64) (*time.Time, error) {
 
 // checkBan refuses a booking while the member's bookings are suspended...
 func checkBan(ctx context.Context, member models.User, box models.BoxSettings, self bool) error {
+	if on, err := features.On(ctx, features.NoShows); err != nil || !on {
+		return err
+	}
 	until, err := BannedUntil(ctx, member.ID)
 	if err != nil || until == nil {
 		return err
@@ -312,3 +322,12 @@ func cancelFee(ctx context.Context, noShow models.NoShow) error {
 
 // sessionKept leaves out of the quota the bookings whose absence gave the session back...
 const sessionKept = "not exists (select 1 from no_shows where no_shows.booking_id = bookings.id and not no_shows.session_used)"
+
+func allOn(ctx context.Context, flags ...features.Flag) (bool, error) {
+	for _, flag := range flags {
+		if on, err := features.On(ctx, flag); err != nil || !on {
+			return false, err
+		}
+	}
+	return true, nil
+}

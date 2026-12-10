@@ -4,6 +4,7 @@ import { MediaGrid, PhotoUploader, memberMediaActions } from '@/components/Media
 import MembershipCard from '@/components/MembershipCard';
 import WorkoutView from '@/components/WorkoutView';
 import MemberLayout from '@/layouts/MemberLayout';
+import { useFeatures } from '@/lib/features';
 import { longDay, time } from '@/lib/format';
 import type {
     Booking,
@@ -39,6 +40,7 @@ export default function MemberClass({
     photos,
 }: Props) {
     const me = usePage<SharedProps>().props.auth.user?.id;
+    const has = useFeatures();
     const actions = memberMediaActions(me, photos.taggable);
     const left = session.capacity - (session.bookings_count ?? 0);
     const past = new Date(session.starts_at).getTime() < Date.now();
@@ -114,34 +116,36 @@ export default function MemberClass({
 
             <div className="grid gap-4 md:grid-cols-5">
                 <div className="md:col-span-3">
-                    <Card title="Séance">
-                        {!membership.show_workout ? (
-                            <p className="text-sm text-muted">
-                                Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !
-                            </p>
-                        ) : workouts.length === 0 ? (
-                            <p className="text-sm text-muted">Le WOD n'est pas encore dévoilé.</p>
-                        ) : (
-                            <div className="space-y-6">
-                                {workouts.map((w) => (
-                                    <div key={w.id}>
-                                        <WorkoutView workout={w} coachNotes={false} />
-                                        <div className="mt-3">
-                                            <MediaGrid
-                                                media={photos.workout.filter((m) => m.workout_id === w.id)}
-                                                actions={actions}
-                                            />
+                    {has('programming') && (
+                        <Card title="Séance">
+                            {!membership.show_workout ? (
+                                <p className="text-sm text-muted">
+                                    Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !
+                                </p>
+                            ) : workouts.length === 0 ? (
+                                <p className="text-sm text-muted">Le WOD n'est pas encore dévoilé.</p>
+                            ) : (
+                                <div className="space-y-6">
+                                    {workouts.map((w) => (
+                                        <div key={w.id}>
+                                            <WorkoutView workout={w} coachNotes={false} />
+                                            <div className="mt-3">
+                                                <MediaGrid
+                                                    media={photos.workout.filter((m) => m.workout_id === w.id)}
+                                                    actions={actions}
+                                                />
+                                            </div>
+                                            {w.score_type && past && booking?.status === 'booked' && has('performances') && (
+                                                <Link href={`/espace/wods/${w.id}`} className="btn btn-primary mt-3">
+                                                    <Icon name="trophy" className="size-4" /> Mon score et le classement
+                                                </Link>
+                                            )}
                                         </div>
-                                        {w.score_type && past && booking?.status === 'booked' && (
-                                            <Link href={`/espace/wods/${w.id}`} className="btn btn-primary mt-3">
-                                                <Icon name="trophy" className="size-4" /> Mon score et le classement
-                                            </Link>
-                                        )}
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-                    </Card>
+                                    ))}
+                                </div>
+                            )}
+                        </Card>
+                    )}
                 </div>
                 <div className="md:col-span-2">
                     <Card title={`Inscrits (${session.bookings_count ?? 0})`}>

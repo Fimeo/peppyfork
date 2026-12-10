@@ -27,6 +27,7 @@ func newPublicBox(t *testing.T) (visitor, staff *laraveltest.Client, manager mod
 	if err := model.Create(visitor.Context(), &box); err != nil {
 		t.Fatal(err)
 	}
+	tests.EveryFeature(t, visitor)
 	manager = visitor.Create(factories.Manager)
 	return visitor, visitor.ActingAs(&manager), manager
 }

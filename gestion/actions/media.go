@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"context"
 	"io"
 	"slices"
@@ -12,6 +13,7 @@ import (
 	"go.laravel.com/storage"
 	"go.laravel.com/str"
 
+	"app/features"
 	"app/models"
 )
 
@@ -71,6 +73,9 @@ func MediaItems(media []models.Media, viewer *models.User) []MediaItem {
 
 // ListMedia reads the photos of q, as arranged, as viewer sees them.
 func ListMedia(ctx context.Context, q *model.Builder[models.Media], viewer *models.User) ([]MediaItem, error) {
+	if on, err := features.On(ctx, features.Gallery); err != nil || !on {
+		return []MediaItem{}, err
+	}
 	media, err := Ordered(q).Get(ctx)
 	if err != nil {
 		return nil, err
@@ -285,6 +290,9 @@ const MaxMemberPhotos = 10
 // CheckMemberPhotos lets a member add count photos to a class they came to, from the day it
 // takes place, up to MaxMemberPhotos.
 func CheckMemberPhotos(ctx context.Context, memberID int64, class models.Class, count int) error {
+	if on, err := features.On(ctx, features.Gallery); err != nil || !on {
+		return cmp.Or(err, refuse("La galerie photo n'est pas activée pour la box"))
+	}
 	came, err := CameTo(ctx, class.ID, memberID)
 	if err != nil {
 		return err

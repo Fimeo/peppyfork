@@ -39,4 +39,5 @@ var All = []db.Migration{
 	{Name: "2026_12_11_520000_create_staff_tasks_table", Run: createStaffTasksTable},
 	{Name: "2026_12_12_100000_add_checkin_required", Run: addCheckinRequired},
 	{Name: "2026_12_13_100000_create_api_tokens_and_login_codes", Run: createAPITokensAndLoginCodes},
+	{Name: "2026_12_14_100000_create_features_table", Run: createFeaturesTable},
 }

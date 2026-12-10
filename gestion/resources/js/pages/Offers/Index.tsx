@@ -2,6 +2,7 @@ import { Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
+import { useFeatures } from '@/lib/features';
 import { bookingRules, euros, offerKindLabel } from '@/lib/format';
 import type { Offer } from '@/lib/types';
 import { Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
@@ -13,6 +14,7 @@ export default function OffersIndex({
     offers: Offer[];
     prices: { dropin: number; trial: number };
 }) {
+    const has = useFeatures();
     const [editing, setEditing] = useState<Offer | 'new' | null>(null);
     const name = (id: number | null) => {
         const o = offers.find((x) => x.id === id);
@@ -38,9 +40,11 @@ export default function OffersIndex({
                 subtitle={`Abonnements, cartes et offres d'essai. Prix par défaut hors formule : drop-in ${euros(prices.dropin)}, essai ${euros(prices.trial)} (dans Paramètres).`}
                 actions={
                     <>
-                        <Link href="/formules/codes-promo" className="btn">
-                            <Icon name="euro" className="size-4" /> Codes promo
-                        </Link>
+                        {has('online_sales') && (
+                            <Link href="/formules/codes-promo" className="btn">
+                                <Icon name="euro" className="size-4" /> Codes promo
+                            </Link>
+                        )}
                         <button className="btn btn-primary" onClick={() => setEditing('new')}>
                             <Icon name="plus" className="size-4" /> Formule
                         </button>

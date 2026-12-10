@@ -5,6 +5,7 @@ import ClassForm from '@/components/ClassForm';
 import { NoteAlerts } from '@/components/FollowUp';
 import { MediaGrid } from '@/components/Media';
 import MediaManager from '@/components/MediaManager';
+import { useFeatures } from '@/lib/features';
 import MemberPicker, { type MemberOption } from '@/components/MemberPicker';
 import WorkoutView from '@/components/WorkoutView';
 import AppLayout from '@/layouts/AppLayout';
@@ -97,6 +98,7 @@ export default function ClassShow({
     );
     const { auth } = usePage<SharedProps>().props;
     const isAdmin = auth.user!.is_admin;
+    const has = useFeatures();
     const [editing, setEditing] = useState(false);
     const [guest, setGuest] = useState<'dropin' | 'trial' | null>(null);
     const [cancelling, setCancelling] = useState(false);
@@ -406,41 +408,45 @@ export default function ClassShow({
                     )}
                 </div>
 
-                <Card
-                    title={workouts[0]?.class_id ? 'Séance de ce cours' : 'WOD du jour'}
-                    actions={
-                        <div className="flex gap-3">
-                            <Link
-                                href={`/programmation/jours/${sessionDay}?${workouts[0]?.class_id ? `cours=${session.id}` : `type=${session.class_type_id}`}`}
-                                className="text-xs font-semibold text-volt-text"
-                            >
-                                Programmer →
-                            </Link>
-                            <Link
-                                href={`/programmation/tableau?jour=${sessionDay}`}
-                                className="text-xs font-semibold text-volt-text"
-                            >
-                                Tableau →
-                            </Link>
-                        </div>
-                    }
-                >
-                    {workouts.length === 0 ? (
-                        <p className="text-sm text-muted">Pas de séance programmée pour ce cours.</p>
-                    ) : (
-                        workouts.map((w) => (
-                            <div key={w.id} className="space-y-3">
-                                <WorkoutView workout={w} />
-                                <MediaGrid media={workoutMedia.filter((m) => m.workout_id === w.id)} staff />
+                {has('programming') && (
+                    <Card
+                        title={workouts[0]?.class_id ? 'Séance de ce cours' : 'WOD du jour'}
+                        actions={
+                            <div className="flex gap-3">
+                                <Link
+                                    href={`/programmation/jours/${sessionDay}?${workouts[0]?.class_id ? `cours=${session.id}` : `type=${session.class_type_id}`}`}
+                                    className="text-xs font-semibold text-volt-text"
+                                >
+                                    Programmer →
+                                </Link>
+                                <Link
+                                    href={`/programmation/tableau?jour=${sessionDay}`}
+                                    className="text-xs font-semibold text-volt-text"
+                                >
+                                    Tableau →
+                                </Link>
                             </div>
-                        ))
-                    )}
-                </Card>
+                        }
+                    >
+                        {workouts.length === 0 ? (
+                            <p className="text-sm text-muted">Pas de séance programmée pour ce cours.</p>
+                        ) : (
+                            workouts.map((w) => (
+                                <div key={w.id} className="space-y-3">
+                                    <WorkoutView workout={w} />
+                                    <MediaGrid media={workoutMedia.filter((m) => m.workout_id === w.id)} staff />
+                                </div>
+                            ))
+                        )}
+                    </Card>
+                )}
             </div>
 
-            <Card title={`Photos du cours (${media.length})`} className="mt-5">
-                <MediaManager owner={{ class_id: session.id }} media={media} people={taggable} />
-            </Card>
+            {has('gallery') && (
+                <Card title={`Photos du cours (${media.length})`} className="mt-5">
+                    <MediaManager owner={{ class_id: session.id }} media={media} people={taggable} />
+                </Card>
+            )}
 
             <Modal open={editing} onClose={() => setEditing(false)} title="Modifier le cours">
                 <ClassForm session={session} types={types} coaches={coaches} onDone={() => setEditing(false)} />

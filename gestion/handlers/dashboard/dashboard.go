@@ -12,6 +12,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/features"
 	"app/models"
 )
 
@@ -39,6 +40,10 @@ func Show(r *web.Request) *web.Response {
 	}
 	now := date.Now(r).In(box.Location())
 	dayStart := date.StartOfDay(now)
+	on, err := features.Of(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 
 	today, err := model.Query[models.Class]().With("class_type", "coach").
 		WithCountQuery("bookings", booked).
@@ -51,21 +56,29 @@ func Show(r *web.Request) *web.Response {
 		today[i].Coach = today[i].Coach.Card()
 	}
 
-	alerts, err := classAlerts(r, today, user)
-	if err != nil {
-		return web.Fail(err)
+	alerts := map[int64][]Alert{}
+	if on[features.MemberNotes.Name()] {
+		if alerts, err = classAlerts(r, today, user); err != nil {
+			return web.Fail(err)
+		}
 	}
-	tasks, err := model.Query[models.Task]().With("member").Scope(models.OpenTasksOf(user)).
-		OrderByRaw("due_on asc nulls last, id").Limit(3).Get(r)
-	if err != nil {
-		return web.Fail(err)
-	}
-	for i := range tasks {
-		tasks[i].Member = tasks[i].Member.Card()
+	tasks := []models.Task{}
+	if on[features.Tasks.Name()] {
+		tasks, err = model.Query[models.Task]().With("member").Scope(models.OpenTasksOf(user)).
+			OrderByRaw("due_on asc nulls last, id").Limit(3).Get(r)
+		if err != nil {
+			return web.Fail(err)
+		}
+		for i := range tasks {
+			tasks[i].Member = tasks[i].Member.Card()
+		}
 	}
 	props := inertia.Props{"today": today, "now": now, "alerts": alerts, "tasks": tasks}
 
 	if !user.IsAdmin() {
+		if !on[features.TimeTracking.Name()] {
+			return inertia.Render("Dashboard", props)
+		}
 		monthStart := date.FirstOfMonth(dayStart)
 		hours, err := actions.HoursReport(r, monthStart, monthStart.AddDate(0, 1, 0), user.ID)
 		if err != nil {
@@ -111,10 +124,14 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	props["failed"] = failed
-	props["followUps"] = followUps
+	if on[features.Prospects.Name()] {
+		props["followUps"] = followUps
+	}
 	props["stats"] = stats
 	props["expiring"] = expiring
-	props["lowStock"] = lowStock
+	if on[features.Shop.Name()] {
+		props["lowStock"] = lowStock
+	}
 	props["activity"] = activity
 
 	return inertia.Render("Dashboard", props)

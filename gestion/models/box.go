@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/cache"
 	"go.laravel.com/date"
 	"go.laravel.com/db"
+	"go.laravel.com/feature"
 	"go.laravel.com/model"
 )
 
@@ -270,3 +271,6 @@ func luminance(hex string) float64 {
 	}
 	return 0.2126*channel(n>>16&0xff) + 0.7152*channel(n>>8&0xff) + 0.0722*channel(n&0xff)
 }
+
+// FeatureScope keys the box's optional features (see package features).
+func (b *BoxSettings) FeatureScope() string { return feature.KeyOf("Box", b.ID) }

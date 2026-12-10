@@ -1,16 +1,17 @@
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { SharedProps } from '@/lib/types';
+import { useFeatures } from '@/lib/features';
+import type { Feature, SharedProps } from '@/lib/types';
 import { Icon, useBoxTheme } from '@/lib/ui';
 
-const nav = [
+const nav: { href: string; label: string; icon: string; match: string[]; checkin?: boolean; feature?: Feature }[] = [
     { href: '/espace', label: 'Planning', icon: 'calendar', match: ['/espace', '/espace/cours'] },
     { href: '/espace/checkin', label: 'Pointer', icon: 'qr', match: ['/espace/checkin'], checkin: true },
-    { href: '/espace/performances', label: 'Perfs', icon: 'trophy', match: ['/espace/performances', '/espace/wods'] },
-    { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'] },
-    { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'] },
-    { href: '/espace/formules', label: 'Formules', icon: 'tag', match: ['/espace/formules'] },
+    { href: '/espace/performances', label: 'Perfs', icon: 'trophy', match: ['/espace/performances', '/espace/wods'], feature: 'performances' },
+    { href: '/espace/actus', label: 'Actus', icon: 'megaphone', match: ['/espace/actus'], feature: 'feed' },
+    { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'], feature: 'gallery' },
+    { href: '/espace/formules', label: 'Formules', icon: 'tag', match: ['/espace/formules'], feature: 'online_sales' },
     { href: '/espace/compte', label: 'Compte & factures', icon: 'user', match: ['/espace/compte', '/espace/factures'] },
 ];
 
@@ -22,12 +23,14 @@ export default function MemberLayout({ title, children }: { title: string; child
     const flash = page.flash as { toast?: string; error?: string } | undefined;
     const [toast, setToast] = useState<{ text: string; error?: boolean } | null>(null);
     const path = page.url.split('?')[0];
-    const tabs = nav.filter((n) => !n.checkin || box?.checkin);
-    // On phones: four tabs and "Plus", with check-in as the round button in the middle when the box uses it.
-    const main = box?.checkin
-        ? ['/espace', '/espace/performances', '/espace/checkin', '/espace/actus']
-        : ['/espace', '/espace/performances', '/espace/actus', '/espace/galerie'];
-    const bar = main.map((href) => tabs.find((t) => t.href === href)!).filter(Boolean);
+    const has = useFeatures();
+    const tabs = nav
+        .filter((n) => (!n.checkin || box?.checkin) && (!n.feature || has(n.feature)))
+        .map((n) => (n.href === '/espace/compte' && !has('invoices') ? { ...n, label: 'Compte' } : n));
+    // On phones: up to four tabs and "Plus", with check-in as the round button in the middle when the box uses it.
+    const others = tabs.filter((t) => !t.checkin).map((t) => t.href);
+    const main = box?.checkin ? [...others.slice(0, 2), '/espace/checkin', ...others.slice(2, 3)] : others.slice(0, 4);
+    const bar = main.map((href) => tabs.find((t) => t.href === href)!);
     const rest = tabs.filter((t) => !main.includes(t.href));
     const [more, setMore] = useState(false);
     useEffect(() => router.on('navigate', () => setMore(false)), []);
@@ -84,7 +87,8 @@ export default function MemberLayout({ title, children }: { title: string; child
             </main>
             <nav
                 aria-label="Navigation"
-                className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-surface md:hidden"
+                className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid border-t border-line bg-surface md:hidden"
+                style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}
             >
                 {bar.map((n) =>
                     n.checkin ? (

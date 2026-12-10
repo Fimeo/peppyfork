@@ -10,6 +10,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
@@ -201,6 +202,9 @@ func RunReminder(ctx context.Context, rule models.ReminderRule) (int, error) {
 }
 
 func RunAllReminders(ctx context.Context) error {
+	if on, err := features.On(ctx, features.Reminders); err != nil || !on {
+		return err
+	}
 	rules, err := model.Query[models.ReminderRule]().WhereEq("active", true).Get(ctx)
 	if err != nil {
 		return err

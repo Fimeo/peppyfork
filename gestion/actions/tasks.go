@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/model"
 
+	"app/features"
 	"app/models"
 )
 
@@ -39,6 +40,9 @@ type endingSubscription struct {
 // coming, a formula ending with no renewal. Each is created once, done or not: a member who comes
 // back and stops again gets a new one...
 func CreateFollowUpTasks(ctx context.Context) (int, error) {
+	if on, err := features.On(ctx, features.Tasks); err != nil || !on {
+		return 0, err
+	}
 	box, err := models.Box(ctx)
 	if err != nil {
 		return 0, err

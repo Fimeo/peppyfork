@@ -2,6 +2,7 @@ import { Link, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
+import { useFeatures } from '@/lib/features';
 import type { BoxSettings, BoxTheme } from '@/lib/types';
 import { applyTheme, Card, Field, Icon, luminance, PageHeader, settingsTabs, Tabs, themeOf, Toggle } from '@/lib/ui';
 
@@ -20,6 +21,7 @@ const notificationLabels: [string, string][] = [
 ];
 
 export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSettings; logoUrl: string; trialUrl: string }) {
+    const has = useFeatures();
     const form = useForm({
         name: box.name,
         description: box.description,
@@ -420,23 +422,25 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                     'En deçà : annulation tardive',
                                 )}
                                 {num('booking_closes_minutes', 'Clôture (min avant)')}
-                                <Field
-                                    label="Les adhérents voient le WOD"
-                                    error={form.errors.wod_reveal}
-                                    className="col-span-2 sm:col-span-3"
-                                >
-                                    <select
-                                        className="field"
-                                        value={form.data.wod_reveal}
-                                        onChange={(e) =>
-                                            form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)
-                                        }
+                                {has('programming') && (
+                                    <Field
+                                        label="Les adhérents voient le WOD"
+                                        error={form.errors.wod_reveal}
+                                        className="col-span-2 sm:col-span-3"
                                     >
-                                        <option value="immediate">Dès qu'il est publié aux adhérents</option>
-                                        <option value="day_before">La veille à 18 h</option>
-                                        <option value="same_day">Le jour même</option>
-                                    </select>
-                                </Field>
+                                        <select
+                                            className="field"
+                                            value={form.data.wod_reveal}
+                                            onChange={(e) =>
+                                                form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)
+                                            }
+                                        >
+                                            <option value="immediate">Dès qu'il est publié aux adhérents</option>
+                                            <option value="day_before">La veille à 18 h</option>
+                                            <option value="same_day">Le jour même</option>
+                                        </select>
+                                    </Field>
+                                )}
                                 <Field label="Prix drop-in (€)" error={form.errors.dropin_price_cents}>
                                     <input
                                         type="number"
@@ -493,119 +497,123 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                 />
                             </div>
                         </Card>
-                        <Card title="Absences">
-                            <p className="mb-3 text-sm text-muted">
-                                Un adhérent inscrit qui ne vient pas : marqué absent par le coach sur le cours, ou pas pointé
-                                à la fin du cours si la box demande de valider sa présence à chaque fois. Il reçoit un e-mail (modèle « Absence à un cours
-                                réservé », désactivable), et l'équipe peut lever la pénalité depuis sa fiche.
-                            </p>
-                            <div className="divide-y divide-line">
-                                <Toggle
-                                    checked={form.data.no_show_uses_session}
-                                    onChange={(v) => form.setData('no_show_uses_session', v)}
-                                    label="Une absence décompte la séance (carte et quota)"
-                                />
-                            </div>
-                            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                                <Field
-                                    label="Frais d'absence (€)"
-                                    error={form.errors.no_show_fee_cents}
-                                    hint="0 : pas de frais"
-                                >
-                                    <input
-                                        type="number"
-                                        step="0.5"
-                                        min={0}
-                                        className="field"
-                                        value={form.data.no_show_fee_cents / 100}
-                                        onChange={(e) =>
-                                            form.setData('no_show_fee_cents', Math.round(Number(e.target.value) * 100))
-                                        }
+                        {has('no_shows') && (
+                            <Card title="Absences">
+                                <p className="mb-3 text-sm text-muted">
+                                    Un adhérent inscrit qui ne vient pas : marqué absent par le coach sur le cours, ou pas pointé
+                                    à la fin du cours si la box demande de valider sa présence à chaque fois. Il reçoit un e-mail (modèle « Absence à un cours
+                                    réservé », désactivable), et l'équipe peut lever la pénalité depuis sa fiche.
+                                </p>
+                                <div className="divide-y divide-line">
+                                    <Toggle
+                                        checked={form.data.no_show_uses_session}
+                                        onChange={(v) => form.setData('no_show_uses_session', v)}
+                                        label="Une absence décompte la séance (carte et quota)"
                                     />
-                                </Field>
-                                {num('no_show_ban_after', 'Suspendre après (absences)', '0 : jamais')}
-                                {num('no_show_ban_window_days', 'Sur (jours)')}
-                                {num('no_show_ban_days', 'Suspension (jours)')}
-                            </div>
-                        </Card>
-                        <Card title="Pointage des adhérents">
-                            <p className="mb-3 text-sm text-muted">
-                                Les adhérents valident eux-mêmes leur présence depuis leur espace, en scannant le QR
-                                code affiché à l'entrée ou avec la position de leur téléphone. Ils peuvent pointer au
-                                cours suivant même si le précédent n'est pas fini.
-                            </p>
-                            <div className="divide-y divide-line">
-                                <Toggle
-                                    checked={form.data.checkin_enabled}
-                                    onChange={(v) => form.setData('checkin_enabled', v)}
-                                    label="Activer le pointage en autonomie"
-                                />
-                                {form.data.checkin_enabled && (
-                                    <>
-                                        <Toggle
-                                            checked={form.data.checkin_qr}
-                                            onChange={(v) => form.setData('checkin_qr', v)}
-                                            label="Par QR code (à afficher sur un écran ou une tablette à l'entrée)"
+                                </div>
+                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                                    <Field
+                                        label="Frais d'absence (€)"
+                                        error={form.errors.no_show_fee_cents}
+                                        hint="0 : pas de frais"
+                                    >
+                                        <input
+                                            type="number"
+                                            step="0.5"
+                                            min={0}
+                                            className="field"
+                                            value={form.data.no_show_fee_cents / 100}
+                                            onChange={(e) =>
+                                                form.setData('no_show_fee_cents', Math.round(Number(e.target.value) * 100))
+                                            }
                                         />
-                                        <Toggle
-                                            checked={form.data.checkin_geo}
-                                            onChange={(v) => form.setData('checkin_geo', v)}
-                                            label="Par géolocalisation (« Je suis à la box »)"
-                                        />
-                                        <Toggle
-                                            checked={form.data.checkin_required}
-                                            onChange={(v) => form.setData('checkin_required', v)}
-                                            label="Les adhérents valident leur présence à chaque cours : sans pointage, ils sont marqués absents à la fin du cours"
-                                        />
-                                    </>
-                                )}
-                            </div>
-                            {form.errors.checkin_qr && (
-                                <p className="mt-1 text-xs text-danger">{form.errors.checkin_qr}</p>
-                            )}
-                            {form.data.checkin_enabled && (
-                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                    {minutes(
-                                        'checkin_opens_minutes',
-                                        'Ouverture (min avant)',
-                                        'Avant le début du cours',
-                                    )}
-                                    {minutes(
-                                        'checkin_closes_minutes',
-                                        'Fermeture (min après)',
-                                        'Après le début du cours',
-                                    )}
-                                    {form.data.checkin_geo && (
+                                    </Field>
+                                    {num('no_show_ban_after', 'Suspendre après (absences)', '0 : jamais')}
+                                    {num('no_show_ban_window_days', 'Sur (jours)')}
+                                    {num('no_show_ban_days', 'Suspension (jours)')}
+                                </div>
+                            </Card>
+                        )}
+                        {has('checkin') && (
+                            <Card title="Pointage des adhérents">
+                                <p className="mb-3 text-sm text-muted">
+                                    Les adhérents valident eux-mêmes leur présence depuis leur espace, en scannant le QR
+                                    code affiché à l'entrée ou avec la position de leur téléphone. Ils peuvent pointer au
+                                    cours suivant même si le précédent n'est pas fini.
+                                </p>
+                                <div className="divide-y divide-line">
+                                    <Toggle
+                                        checked={form.data.checkin_enabled}
+                                        onChange={(v) => form.setData('checkin_enabled', v)}
+                                        label="Activer le pointage en autonomie"
+                                    />
+                                    {form.data.checkin_enabled && (
                                         <>
-                                            {minutes('checkin_radius_m', 'Rayon (mètres)', 'Autour de la box')}
-                                            {coordinate('latitude', 'Latitude')}
-                                            {coordinate('longitude', 'Longitude')}
-                                            <div className="col-span-2 flex flex-col justify-end gap-1 sm:col-span-1">
-                                                <button type="button" className="btn btn-sm" onClick={useMyPosition}>
-                                                    <Icon name="pin" className="size-4" /> Utiliser ma position actuelle
-                                                </button>
-                                            </div>
-                                            {locating && (
-                                                <p className="col-span-2 text-xs text-muted sm:col-span-3">
-                                                    {locating}
-                                                </p>
-                                            )}
+                                            <Toggle
+                                                checked={form.data.checkin_qr}
+                                                onChange={(v) => form.setData('checkin_qr', v)}
+                                                label="Par QR code (à afficher sur un écran ou une tablette à l'entrée)"
+                                            />
+                                            <Toggle
+                                                checked={form.data.checkin_geo}
+                                                onChange={(v) => form.setData('checkin_geo', v)}
+                                                label="Par géolocalisation (« Je suis à la box »)"
+                                            />
+                                            <Toggle
+                                                checked={form.data.checkin_required}
+                                                onChange={(v) => form.setData('checkin_required', v)}
+                                                label="Les adhérents valident leur présence à chaque cours : sans pointage, ils sont marqués absents à la fin du cours"
+                                            />
                                         </>
                                     )}
                                 </div>
-                            )}
-                            {form.data.checkin_enabled &&
-                                form.data.checkin_qr &&
-                                box.checkin_enabled &&
-                                box.checkin_qr && (
-                                    <Link href="/checkin/affiche" className="btn btn-sm mt-3">
-                                        <Icon name="qr" className="size-4" /> Ouvrir le QR code à afficher
-                                    </Link>
+                                {form.errors.checkin_qr && (
+                                    <p className="mt-1 text-xs text-danger">{form.errors.checkin_qr}</p>
                                 )}
-                        </Card>
+                                {form.data.checkin_enabled && (
+                                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                        {minutes(
+                                            'checkin_opens_minutes',
+                                            'Ouverture (min avant)',
+                                            'Avant le début du cours',
+                                        )}
+                                        {minutes(
+                                            'checkin_closes_minutes',
+                                            'Fermeture (min après)',
+                                            'Après le début du cours',
+                                        )}
+                                        {form.data.checkin_geo && (
+                                            <>
+                                                {minutes('checkin_radius_m', 'Rayon (mètres)', 'Autour de la box')}
+                                                {coordinate('latitude', 'Latitude')}
+                                                {coordinate('longitude', 'Longitude')}
+                                                <div className="col-span-2 flex flex-col justify-end gap-1 sm:col-span-1">
+                                                    <button type="button" className="btn btn-sm" onClick={useMyPosition}>
+                                                        <Icon name="pin" className="size-4" /> Utiliser ma position actuelle
+                                                    </button>
+                                                </div>
+                                                {locating && (
+                                                    <p className="col-span-2 text-xs text-muted sm:col-span-3">
+                                                        {locating}
+                                                    </p>
+                                                )}
+                                            </>
+                                        )}
+                                    </div>
+                                )}
+                                {form.data.checkin_enabled &&
+                                    form.data.checkin_qr &&
+                                    box.checkin_enabled &&
+                                    box.checkin_qr && (
+                                        <Link href="/checkin/affiche" className="btn btn-sm mt-3">
+                                            <Icon name="qr" className="size-4" /> Ouvrir le QR code à afficher
+                                        </Link>
+                                    )}
+                            </Card>
+                        )}
                     </div>
                     <div className="space-y-5">
-                    <TrialLink url={trialUrl} boxName={box.name} />
+                    {has('prospects') && <TrialLink url={trialUrl} boxName={box.name} />}
                     <Card title="Notifications e-mail" className="h-fit">
                         <p className="mb-3 text-xs text-muted">Les textes se modifient dans E-mails & relances.</p>
                         <div className="divide-y divide-line">

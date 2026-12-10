@@ -1,7 +1,8 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useEffect, type ReactNode } from 'react';
 
-import type { BoxTheme, Paginated } from './types';
+import { useFeatures } from './features';
+import type { BoxTheme, Feature, Paginated } from './types';
 
 const paths: Record<string, string> = {
     home: 'M3 10.5 12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z',
@@ -310,13 +311,22 @@ export const settingsTabs = [
 
 export const paymentTabs = [
     { key: 'payments', href: '/paiements', label: 'Paiements' },
-    { key: 'invoices', href: '/factures', label: 'Factures & avoirs' },
+    { key: 'invoices', href: '/factures', label: 'Factures & avoirs', feature: 'invoices' as Feature },
 ];
 
-export function Tabs({ tabs, current }: { tabs: { href: string; label: string; key: string }[]; current: string }) {
+export function Tabs({
+    tabs,
+    current,
+}: {
+    tabs: { href: string; label: string; key: string; feature?: Feature }[];
+    current: string;
+}) {
+    const has = useFeatures();
+    const shown = tabs.filter((t) => !t.feature || has(t.feature));
+    if (shown.length < 2) return null;
     return (
         <nav className="mb-4 flex gap-1 overflow-x-auto border-b border-line">
-            {tabs.map((t) => (
+            {shown.map((t) => (
                 <Link
                     key={t.key}
                     href={t.href}

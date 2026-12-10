@@ -1,6 +1,7 @@
 import { Link, usePage } from '@inertiajs/react';
 
 import AppLayout from '@/layouts/AppLayout';
+import { useFeatures } from '@/lib/features';
 import { euros, fullName, hours, longDay, relative, time, date } from '@/lib/format';
 import type { AuditLog, ClassSession, CoachHours, Payment, Product, SharedProps, Subscription } from '@/lib/types';
 import { Badge, Card, Empty, Icon, PageHeader, Stat } from '@/lib/ui';
@@ -79,6 +80,7 @@ function Todo({ tone, title, detail, href, action }: { tone: string; title: stri
 export default function Dashboard({ today, now, alerts, tasks, stats, failed, followUps, expiring, lowStock, activity, hours: coachHours }: Props) {
     const { auth } = usePage<SharedProps>().props;
     const user = auth.user!;
+    const has = useFeatures();
     const nowDate = new Date(now);
     const todos = [
         failed && failed.length > 0 && (
@@ -114,7 +116,7 @@ export default function Dashboard({ today, now, alerts, tasks, stats, failed, fo
                 action="Voir"
             />
         ),
-        stats && stats.inactive_members > 0 && (
+        stats && stats.inactive_members > 0 && has('reminders') && (
             <Todo
                 key="inactive"
                 tone="bg-faint"
@@ -173,9 +175,13 @@ export default function Dashboard({ today, now, alerts, tasks, stats, failed, fo
             {stats && (
                 <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     <Stat label="Adhérents actifs" value={stats.active_members} hint={`+${stats.new_members} ce mois-ci`} />
-                    <Link href="/statistiques">
+                    {has('statistics') ? (
+                        <Link href="/statistiques">
+                            <Stat label="Revenu récurrent" value={euros(stats.mrr)} hint={`${stats.departures} départ(s) prévu(s) sous 30 j`} />
+                        </Link>
+                    ) : (
                         <Stat label="Revenu récurrent" value={euros(stats.mrr)} hint={`${stats.departures} départ(s) prévu(s) sous 30 j`} />
-                    </Link>
+                    )}
                     <Stat label="Remplissage semaine" value={`${stats.fill_rate_week} %`} hint={`${stats.visits_week} réservations`} />
                     <Link href="/paiements?status=pending">
                         <Stat

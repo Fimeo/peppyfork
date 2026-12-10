@@ -6,6 +6,8 @@ import (
 	"go.laravel.com/laraveltest"
 
 	"app/bootstrap"
+	"app/features"
+	"app/models"
 )
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
@@ -30,4 +32,16 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 	}, with...)
 
 	return laraveltest.New(t, bootstrap.Options(), with...)
+}
+
+// EveryFeature turns every optional feature on for the box, as tests of those features expect...
+func EveryFeature(t testing.TB, client *laraveltest.Client) {
+	t.Helper()
+	box, err := models.Box(client.Context())
+	if err == nil {
+		err = features.EnableAll(client.Context(), &box)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
 }

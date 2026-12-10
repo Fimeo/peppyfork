@@ -18,6 +18,7 @@ import (
 	"app/database/migrations"
 	"app/database/schema"
 	"app/database/seeders"
+	"app/features"
 	"app/jobs"
 	"app/listeners"
 	"app/mails"
@@ -60,6 +61,8 @@ func Options() laravel.Options {
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 		Seeders:    seeders.All,
+
+		Features: features.All(),
 
 		Commands:  commands.All,
 		Schedule:  commands.Schedule,
@@ -107,8 +110,13 @@ func share(r *web.Request) (inertia.Props, error) {
 		if err != nil {
 			return nil, err
 		}
-		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: box.CheckinEnabled}
-		if user.IsStaff() {
+		on, err := features.Of(r)
+		if err != nil {
+			return nil, err
+		}
+		props["features"] = on
+		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: box.CheckinEnabled && on[features.Checkin.Name()]}
+		if user.IsStaff() && on[features.Tasks.Name()] {
 			due, err := model.Query[models.Task]().Scope(models.OpenTasksOf(user)).Count(r)
 			if err != nil {
 				return nil, err

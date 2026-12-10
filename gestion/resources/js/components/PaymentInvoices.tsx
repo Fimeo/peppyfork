@@ -1,13 +1,15 @@
 import { router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
+import { useFeatures } from '@/lib/features';
 import { euros } from '@/lib/format';
 import type { DunningStep, Payment } from '@/lib/types';
 import { Badge, Field, Modal } from '@/lib/ui';
 
 // InvoiceLinks lists the invoice and credit notes of a payment, each opening its PDF...
 export function InvoiceLinks({ payment }: { payment: Payment }) {
-    if (!payment.invoices?.length) return null;
+    const has = useFeatures();
+    if (!payment.invoices?.length || !has('invoices')) return null;
     return (
         <div className="flex flex-wrap gap-x-2 text-xs">
             {payment.invoices.map((inv) => (
