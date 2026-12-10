@@ -69,12 +69,3 @@ type Prospect struct {
 func (p Prospect) Name() string { return User{FirstName: p.FirstName, LastName: p.LastName}.Name() }
 
 func (p Prospect) AuditLabel() string { return "Prospect " + p.Name() }
-
-func (p Prospect) IsOpen() bool {
-	for _, s := range OpenProspectStatuses {
-		if p.Status == s {
-			return true
-		}
-	}
-	return false
-}

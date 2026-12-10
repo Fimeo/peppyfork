@@ -3,6 +3,7 @@ package actions
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"go.laravel.com/date"
@@ -58,7 +59,11 @@ func AnonymiseMember(ctx context.Context, member models.User) error {
 		if err != nil {
 			return err
 		}
-		return Record(ctx, "updated", "member", member.ID, "Données personnelles effacées", nil)
+		if err := Record(ctx, "updated", "member", member.ID, "Données personnelles effacées", nil); err != nil {
+			return err
+		}
+		slog.InfoContext(ctx, "Member personal data erased.", "user_id", member.ID)
+		return nil
 	})
 }
 

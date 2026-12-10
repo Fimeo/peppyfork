@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 	"time"
 
@@ -400,5 +401,8 @@ func RefundPayment(ctx context.Context, payment models.Payment, amount int64, re
 		}
 		return model.Update(ctx, &p, db.Values{"status": "refunded"})
 	})
+	if err == nil {
+		slog.InfoContext(ctx, "Payment refunded.", "payment_id", payment.ID, "amount_cents", amount, "credit_note_id", note.ID)
+	}
 	return note, err
 }

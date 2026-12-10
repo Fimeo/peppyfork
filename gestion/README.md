@@ -28,6 +28,18 @@ go run . schedule:work                       # tâches planifiées (voir plus ba
 
 Les journaux passent par `log/slog`. Chaque message est une phrase fixe, suivie de champs `snake_case` (`event_type`, `subscription_id`…), et ne contient jamais d'e-mail, d'IBAN ni de jeton. Utilisez `LOG_FORMAT=json` en production. Les mots de passe provisoires ne sont jamais enregistrés dans l'historique des e-mails : ils partent chiffrés avec le message et ne sont ajoutés qu'au moment de l'envoi.
 
+### Supervision
+
+- `GET /up` répond 200 dès que le serveur a démarré ; `GET /ready` vérifie aussi PostgreSQL et Redis et répond 503 si l'un manque. Pointez le load balancer sur `/ready`.
+- Journaux : `LOG_FORMAT=json` en production, `LOG_LEVEL=info`. Les événements métier ont un message fixe : `Sign-in refused.`, `API sign-in refused.`, `API token issued.`, `API device signed out.`, `Login code sent.`, `Login code refused.`, `Payment refunded.`, `Payment event handled.`, `Member personal data erased.`, ainsi qu'un résumé par tâche planifiée.
+- Traces OpenTelemetry : renseignez `OTEL_SERVICE_NAME` (par ex. `gestion`) et `OTEL_EXPORTER_OTLP_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` et ses en-têtes pour Sentry, voir `.env.example`). `OTEL_TRACES_SAMPLER=parentbased_traceidratio` et `OTEL_TRACES_SAMPLER_ARG=0.1` limitent le volume ; `OTEL_SDK_DISABLED=true` coupe tout.
+
+### Données personnelles
+
+- Les jetons de l'API sont révoqués au changement ou à la réinitialisation du mot de passe et à l'archivage, et expirent après 90 jours sans usage. L'adhérent voit et déconnecte ses appareils (`/api/v1/devices`).
+- Depuis la fiche adhérent, un gérant exporte toutes ses données (JSON) et, une fois le compte archivé, efface ses données personnelles : factures et paiements restent, sans nom ni coordonnées.
+- Chaque nuit, les codes de connexion expirés et le texte des e-mails de plus de deux ans sont effacés. Les coachs ne voient ni les coordonnées bancaires ni les montants des adhérents.
+
 Avec `MAIL_MAILER=log`, les e-mails sont écrits dans la sortie du worker. Avec `MAIL_MAILER=smtp`, ils partent vers Mailpit, consultable sur http://localhost:8025.
 
 ### Comptes de démo

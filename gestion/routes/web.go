@@ -78,6 +78,7 @@ import (
 	"app/handlers/prospectaccounts"
 	"app/handlers/prospects"
 	"app/handlers/prospecttrials"
+	"app/handlers/readiness"
 	"app/handlers/reminderruns"
 	"app/handlers/reminders"
 	"app/handlers/salecancellations"
@@ -116,6 +117,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 	route.Post("/deconnexion", sessions.Destroy).Name("logout")
 
 	// The demo stand-in for the provider's payment page, opened by members from their payment email...
+	route.Get("/ready", readiness.Show)
 	route.Get("/paiement-demo/{subscription}", demopayments.Show).Name("demo-payment").Middleware(middleware.ValidateSignature{})
 	route.Post("/paiement-demo/{subscription}", demopayments.Store).Middleware(middleware.ValidateSignature{})
 	route.Get("/paiement-demo/paiements/{payment}", democharges.Show).Name("demo-charge").Middleware(middleware.ValidateSignature{})

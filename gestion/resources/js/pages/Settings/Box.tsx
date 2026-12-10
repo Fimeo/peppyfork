@@ -53,7 +53,6 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
         dropin_price_cents: box.dropin_price_cents,
         trial_price_cents: box.trial_price_cents,
         notifications: box.notifications ?? {},
-        checkin_enabled: box.checkin_enabled,
         checkin_qr: box.checkin_qr,
         checkin_geo: box.checkin_geo,
         latitude: box.latitude as number | null,
@@ -539,76 +538,63 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                 <p className="mb-3 text-sm text-muted">
                                     Les adhérents valident eux-mêmes leur présence depuis leur espace, en scannant le QR
                                     code affiché à l'entrée ou avec la position de leur téléphone. Ils peuvent pointer au
-                                    cours suivant même si le précédent n'est pas fini.
+                                    cours suivant même si le précédent n'est pas fini. Pour couper le pointage,
+                                    désactive-le dans Paramètres › Fonctionnalités.
                                 </p>
                                 <div className="divide-y divide-line">
                                     <Toggle
-                                        checked={form.data.checkin_enabled}
-                                        onChange={(v) => form.setData('checkin_enabled', v)}
-                                        label="Activer le pointage en autonomie"
+                                        checked={form.data.checkin_qr}
+                                        onChange={(v) => form.setData('checkin_qr', v)}
+                                        label="Par QR code (à afficher sur un écran ou une tablette à l'entrée)"
                                     />
-                                    {form.data.checkin_enabled && (
-                                        <>
-                                            <Toggle
-                                                checked={form.data.checkin_qr}
-                                                onChange={(v) => form.setData('checkin_qr', v)}
-                                                label="Par QR code (à afficher sur un écran ou une tablette à l'entrée)"
-                                            />
-                                            <Toggle
-                                                checked={form.data.checkin_geo}
-                                                onChange={(v) => form.setData('checkin_geo', v)}
-                                                label="Par géolocalisation (« Je suis à la box »)"
-                                            />
-                                            <Toggle
-                                                checked={form.data.checkin_required}
-                                                onChange={(v) => form.setData('checkin_required', v)}
-                                                label="Les adhérents valident leur présence à chaque cours : sans pointage, ils sont marqués absents à la fin du cours"
-                                            />
-                                        </>
-                                    )}
+                                    <Toggle
+                                        checked={form.data.checkin_geo}
+                                        onChange={(v) => form.setData('checkin_geo', v)}
+                                        label="Par géolocalisation (« Je suis à la box »)"
+                                    />
+                                    <Toggle
+                                        checked={form.data.checkin_required}
+                                        onChange={(v) => form.setData('checkin_required', v)}
+                                        label="Les adhérents valident leur présence à chaque cours : sans pointage, ils sont marqués absents à la fin du cours"
+                                    />
                                 </div>
                                 {form.errors.checkin_qr && (
                                     <p className="mt-1 text-xs text-danger">{form.errors.checkin_qr}</p>
                                 )}
-                                {form.data.checkin_enabled && (
-                                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                                        {minutes(
-                                            'checkin_opens_minutes',
-                                            'Ouverture (min avant)',
-                                            'Avant le début du cours',
-                                        )}
-                                        {minutes(
-                                            'checkin_closes_minutes',
-                                            'Fermeture (min après)',
-                                            'Après le début du cours',
-                                        )}
-                                        {form.data.checkin_geo && (
-                                            <>
-                                                {minutes('checkin_radius_m', 'Rayon (mètres)', 'Autour de la box')}
-                                                {coordinate('latitude', 'Latitude')}
-                                                {coordinate('longitude', 'Longitude')}
-                                                <div className="col-span-2 flex flex-col justify-end gap-1 sm:col-span-1">
-                                                    <button type="button" className="btn btn-sm" onClick={useMyPosition}>
-                                                        <Icon name="pin" className="size-4" /> Utiliser ma position actuelle
-                                                    </button>
-                                                </div>
-                                                {locating && (
-                                                    <p className="col-span-2 text-xs text-muted sm:col-span-3">
-                                                        {locating}
-                                                    </p>
-                                                )}
-                                            </>
-                                        )}
-                                    </div>
-                                )}
-                                {form.data.checkin_enabled &&
-                                    form.data.checkin_qr &&
-                                    box.checkin_enabled &&
-                                    box.checkin_qr && (
-                                        <Link href="/checkin/affiche" className="btn btn-sm mt-3">
-                                            <Icon name="qr" className="size-4" /> Ouvrir le QR code à afficher
-                                        </Link>
+                                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                                    {minutes(
+                                        'checkin_opens_minutes',
+                                        'Ouverture (min avant)',
+                                        'Avant le début du cours',
                                     )}
+                                    {minutes(
+                                        'checkin_closes_minutes',
+                                        'Fermeture (min après)',
+                                        'Après le début du cours',
+                                    )}
+                                    {form.data.checkin_geo && (
+                                        <>
+                                            {minutes('checkin_radius_m', 'Rayon (mètres)', 'Autour de la box')}
+                                            {coordinate('latitude', 'Latitude')}
+                                            {coordinate('longitude', 'Longitude')}
+                                            <div className="col-span-2 flex flex-col justify-end gap-1 sm:col-span-1">
+                                                <button type="button" className="btn btn-sm" onClick={useMyPosition}>
+                                                    <Icon name="pin" className="size-4" /> Utiliser ma position actuelle
+                                                </button>
+                                            </div>
+                                            {locating && (
+                                                <p className="col-span-2 text-xs text-muted sm:col-span-3">
+                                                    {locating}
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                                {form.data.checkin_qr && box.checkin_qr && (
+                                    <Link href="/checkin/affiche" className="btn btn-sm mt-3">
+                                        <Icon name="qr" className="size-4" /> Ouvrir le QR code à afficher
+                                    </Link>
+                                )}
                             </Card>
                         )}
                     </div>

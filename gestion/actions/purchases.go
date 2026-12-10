@@ -142,6 +142,12 @@ func BuyClass(ctx context.Context, member models.User, class models.Class, kind 
 	if err := checkBookingWindow(ctx, class, box); err != nil {
 		return "", err
 	}
+	if err := checkSuspension(ctx, member, true); err != nil {
+		return "", err
+	}
+	if err := checkBan(ctx, member, box, true); err != nil {
+		return "", err
+	}
 	taken, err := model.Query[models.Booking]().WhereEq("class_id", class.ID).WhereEq("user_id", member.ID).
 		WhereIn("status", []models.BookingStatus{models.Booked, models.Waitlisted}).Exists(ctx)
 	if err != nil {

@@ -3,6 +3,7 @@
 package devices
 
 import (
+	"log/slog"
 	"net/http"
 	"time"
 
@@ -42,5 +43,6 @@ func Destroy(r *web.Request) *web.Response {
 	if deleted == 0 {
 		return web.Abort(http.StatusNotFound)
 	}
+	slog.InfoContext(r, "API device signed out.", "user_id", models.CurrentUser(r).ID, "token_id", id)
 	return web.NoContent()
 }

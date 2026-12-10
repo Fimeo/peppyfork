@@ -26,7 +26,7 @@ const boxLat, boxLng = 45.7578, 4.8320
 func checkinBox(t *testing.T) (*laraveltest.Client, models.User) {
 	t.Helper()
 	client, manager := newBox(t)
-	_, err := db.Exec(client.Context(), `update box_settings set timezone = 'Europe/Paris', checkin_enabled = true, checkin_qr = true,
+	_, err := db.Exec(client.Context(), `update box_settings set timezone = 'Europe/Paris', checkin_qr = true,
 		checkin_geo = true, latitude = $1, longitude = $2, checkin_radius_m = 150, checkin_opens_minutes = 30, checkin_closes_minutes = 15`, boxLat, boxLng)
 	if err != nil {
 		t.Fatal(err)
@@ -313,7 +313,7 @@ func TestTheClassPageShowsWhoCheckedInAndHow(t *testing.T) {
 func TestCheckinSettingsAreValidated(t *testing.T) {
 	client, _ := newBox(t)
 	form := settingsForm("CrossFit Test")
-	form.Set("checkin_enabled", "1")
+	form.Set("checkin_qr", "0")
 	form.Set("checkin_geo", "1")
 	form.Set("latitude", "")
 
@@ -334,5 +334,5 @@ func TestCheckinSettingsAreValidated(t *testing.T) {
 
 	form.Set("checkin_radius_m", "200")
 	client.Post("/parametres", form).AssertFlash("toast", "Paramètres de la box enregistrés")
-	client.AssertDatabaseHas("box_settings", db.Values{"checkin_enabled": true, "checkin_geo": true, "checkin_radius_m": 200, "latitude": 45.7578})
+	client.AssertDatabaseHas("box_settings", db.Values{"checkin_geo": true, "checkin_radius_m": 200, "latitude": 45.7578})
 }

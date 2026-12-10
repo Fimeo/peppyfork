@@ -14,6 +14,7 @@ import (
 	"app/handlers/api/exercises"
 	"app/handlers/api/invoices"
 	"app/handlers/api/logincodes"
+	"app/handlers/api/openapi"
 	"app/handlers/api/performances"
 	"app/handlers/api/posts"
 	"app/handlers/api/profile"
@@ -32,6 +33,7 @@ func memberAPI(route *routing.Router) {
 	route.Post("/tokens", tokens.Store)
 	route.Middleware(features.Require(features.LoginCodes)).Post("/login-codes", logincodes.Store)
 	route.Get("/box", box.Show)
+	route.Get("/openapi.json", openapi.Show)
 
 	route.Middleware(auth.Via(tokens.User)).Group(func(route *routing.Router) {
 		route.Delete("/tokens/current", tokens.Destroy)

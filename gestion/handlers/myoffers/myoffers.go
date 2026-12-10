@@ -76,6 +76,9 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	for i := range classes {
+		classes[i] = classes[i].ForMembers()
+	}
 	hadTrial, err := actions.HadTrial(r, me.ID)
 	if err != nil {
 		return web.Fail(err)

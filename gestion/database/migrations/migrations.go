@@ -41,4 +41,5 @@ var All = []db.Migration{
 	{Name: "2026_12_13_100000_create_api_tokens_and_login_codes", Run: createAPITokensAndLoginCodes},
 	{Name: "2026_12_14_100000_create_features_table", Run: createFeaturesTable},
 	{Name: "2026_12_15_100000_index_foreign_keys_and_payment_dates", Run: indexForeignKeysAndPaymentDates},
+	{Name: "2026_12_15_200000_let_the_checkin_feature_alone_switch_checkin", Run: letTheCheckinFeatureAloneSwitchCheckin},
 }

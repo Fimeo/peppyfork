@@ -147,6 +147,9 @@ func TestTooManyAbsencesSuspendBookingsUntilOneIsWaived(t *testing.T) {
 	client.ActingAs(&member).Post(fmt.Sprintf("/espace/cours/%d/reservations", later.ID), nil).
 		AssertFlash("error", "Tes réservations sont suspendues jusqu'au mercredi 10 mars à 20h00, après 2 absences sans prévenir en 30 jours. Passe à l'accueil si c'est une erreur.")
 	client.AssertDatabaseMissing("bookings", db.Values{"class_id": later.ID})
+	buy(client, member, url.Values{"kind": {"dropin"}, "class_id": {fmt.Sprint(later.ID)}}).
+		AssertFlash("error", "Tes réservations sont suspendues jusqu'au mercredi 10 mars à 20h00, après 2 absences sans prévenir en 30 jours. Passe à l'accueil si c'est une erreur.")
+	client.AssertDatabaseMissing("payments", db.Values{"class_id": later.ID})
 
 	client.ActingAs(&manager)
 	bookAt(client, later, sub.UserID)

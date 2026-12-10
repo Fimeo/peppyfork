@@ -85,7 +85,12 @@ func (c Class) AuditLabel() string {
 
 func (c Class) IsCancelled() bool { return c.CancelledAt != nil }
 
-func (c Class) DurationMinutes() int64 { return int64(c.EndsAt.Sub(c.StartsAt).Minutes()) }
+// ForMembers is the class as members see it: without the team's notes, and the coach's name only.
+func (c Class) ForMembers() Class {
+	c.Notes = ""
+	c.Coach, c.Assistant = c.Coach.Card(), c.Assistant.Card()
+	return c
+}
 
 var paris, _ = time.LoadLocation("Europe/Paris")
 

@@ -63,7 +63,7 @@ func Index(r *web.Request) *web.Response {
 	}
 	return inertia.Render("MySpace/Checkin", inertia.Props{
 		"checkin": map[string]any{
-			"enabled": box.CheckinEnabled, "qr": box.CheckinQR, "geo": box.CheckinGeo && box.Latitude != nil,
+			"enabled": true, "qr": box.CheckinQR, "geo": box.CheckinGeo && box.Latitude != nil,
 			"opens_minutes": box.CheckinOpensMinutes, "closes_minutes": box.CheckinClosesMinutes,
 		},
 		"qr": qr, "qr_error": qrError, "slots": slots,

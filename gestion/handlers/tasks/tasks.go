@@ -73,7 +73,7 @@ func Index(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("Tasks/Index", inertia.Props{
-		"tasks": tasks, "filters": filters, "counts": counts, "staff": options.Coaches, "today": today,
+		"tasks": tasks, "filters": filters, "counts": counts, "staff": options.Coaches,
 	})
 }
 

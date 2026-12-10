@@ -5,8 +5,14 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 ## Project Layout
 
 - `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
-- `routes/` — Route definitions (`web.go`, `api.go`, `channels.go`).
+- `routes/` — Route definitions (`web.go`, `api.go`).
 - `handlers/` — Request handler packages organized by resource.
+- `actions/` — Business operations shared by the web back office, the member API, jobs and commands (booking, billing, dunning, privacy…). Handlers validate input and call an action; refusals meant for the user are `actions.Refusal` errors, shown by `support.Outcome`.
+- `billing/` — The payment provider interface (customers, payment pages, SEPA debits, webhooks) and its implementations; the rest of the app never calls a provider directly.
+- `features/` — Optional features flagged per box (`features.On`, `features.Require` middleware, `features.Requires` dependencies). Gate new optional routes with `optional(route, flag, …)` in `routes/web.go`.
+- `team/` — Middleware that guards the back office by role (`team.Staff`, `team.Managers`, `team.Members`).
+- `mails/` — Mailables; template texts the box can edit live in `actions/emails.go` (`DefaultTemplates`).
+- `handlers/api/` — The member REST API (`routes/api.go`, bearer tokens), documented in `API.md` and served as OpenAPI at `/api/v1/openapi.json`; presenters there keep internal fields (notes, prices for coaches) out of responses.
 - `models/` — Database models (and `CurrentUser`).
 - `services/` — Application services built in `services.New` and accessed via `services.From(ctx)`.
 - `commands/` — Console commands and scheduled tasks.

@@ -9,6 +9,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/features"
 	"app/handlers/api"
 	"app/handlers/api/tokens"
 	"app/models"
@@ -61,6 +62,10 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	checkin, err := features.On(r, features.Checkin)
+	if err != nil {
+		return web.Fail(err)
+	}
 	coaches, err := team(r)
 	if err != nil {
 		return web.Fail(err)
@@ -82,7 +87,7 @@ func Show(r *web.Request) *web.Response {
 			PlanningVisibleUntil: box.PlanningVisibleUntil(now).UTC(), NextPlanningPublication: utc(box.NextPlanningPublication(now)),
 		},
 		Checkin: Checkin{
-			Enabled: box.CheckinEnabled, QR: box.CheckinQR, Geo: box.CheckinGeo && box.Latitude != nil,
+			Enabled: checkin, QR: box.CheckinQR, Geo: box.CheckinGeo && box.Latitude != nil,
 			Required: box.CheckinRequired, OpensMinutes: box.CheckinOpensMinutes, ClosesMinutes: box.CheckinClosesMinutes,
 		},
 		Coaches: coaches,

@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"go.laravel.com/db"
 	"go.laravel.com/laraveltest"
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
@@ -77,4 +78,19 @@ func TestALoginCodeIsSpentAfterFiveWrongTriesEvenInParallel(t *testing.T) {
 	}
 	wg.Wait()
 	client.AssertDatabaseHas("login_codes", map[string]any{"user_id": member.ID, "attempts": 5})
+}
+
+func TestTheReadinessCheckReachesTheDatabaseAndCache(t *testing.T) {
+	client, _ := newBox(t)
+	client.NewBrowser().Get("/ready").AssertOK().AssertJSON(map[string]any{"database": "ok", "cache": "ok"})
+}
+
+func TestMembersNeverSeeTheTeamsNotesOnAClass(t *testing.T) {
+	client, _ := newBox(t)
+	class := client.Create(factories.Class.State(factories.StartingIn(26 * time.Hour)))
+	if _, err := db.Table("classes").WhereEq("id", class.ID).Update(client.Context(), db.Values{"notes": "Prévoir les clés"}); err != nil {
+		t.Fatal(err)
+	}
+	member := client.Create(factories.User)
+	client.ActingAs(&member).Get(fmt.Sprintf("/espace/cours/%d", class.ID)).AssertOK().AssertProp("session.notes", "")
 }

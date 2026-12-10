@@ -24,8 +24,14 @@ func HandlePaymentEvent(ctx context.Context, provider string, event billing.Even
 	case billing.ChargeSucceeded, billing.ChargeFailed:
 		return settleCharge(ctx, provider, event)
 	}
+	// Providers send events twice or out of order: one at a time per subscription, all or nothing.
+	return db.Transaction(ctx, func(ctx context.Context) error {
+		return subscriptionEvent(ctx, provider, event)
+	})
+}
 
-	sub, err := model.Query[models.Subscription]().With("offer", "user").Find(ctx, event.SubscriptionID)
+func subscriptionEvent(ctx context.Context, provider string, event billing.Event) error {
+	sub, err := model.Query[models.Subscription]().With("offer", "user").LockForUpdate().Find(ctx, event.SubscriptionID)
 	if errors.Is(err, sql.ErrNoRows) {
 		slog.InfoContext(ctx, "Payment event ignored: no matching subscription.",
 			"provider", provider, "event_id", event.ID, "event_type", event.Type, "subscription_id", event.SubscriptionID)

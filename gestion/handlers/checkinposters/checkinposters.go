@@ -44,7 +44,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("Checkin/Poster", inertia.Props{
-		"enabled": box.CheckinEnabled && box.CheckinQR, "qr": svg(code), "link": link,
+		"enabled": box.CheckinQR, "qr": svg(code), "link": link,
 		"expires_at": expires, "sessions": sessions,
 	})
 }

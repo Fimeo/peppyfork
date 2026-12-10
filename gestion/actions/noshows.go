@@ -202,7 +202,7 @@ func MarkMissedClasses(ctx context.Context) (int, error) {
 		return 0, err
 	}
 	box, err := models.Box(ctx)
-	if err != nil || !box.CheckinEnabled || !box.CheckinRequired {
+	if err != nil || !box.CheckinRequired {
 		return 0, err
 	}
 	now := date.Now(ctx)

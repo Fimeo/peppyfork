@@ -7,6 +7,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"math/big"
 	"strconv"
 	"strings"
@@ -61,6 +62,7 @@ func SendLoginCode(ctx context.Context, member models.User, channel string) erro
 		return err
 	}
 	minutes := strconv.Itoa(int(loginCodeLifetime.Minutes()))
+	slog.InfoContext(ctx, "Login code sent.", "user_id", member.ID, "channel", channel)
 	if channel == models.CodeBySMS {
 		return sms.To(phone).Queue(ctx, fmt.Sprintf("%s : ton code de connexion est %s. Il expire dans %s min.", box.Name, code, minutes))
 	}

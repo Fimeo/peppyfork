@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"context"
 	"database/sql"
 	"errors"
@@ -14,6 +15,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/urls"
 
+	"app/features"
 	"app/models"
 )
 
@@ -52,8 +54,8 @@ func VerifyQRCode(ctx context.Context, expires, signature string) error {
 	if err != nil {
 		return err
 	}
-	if !box.CheckinEnabled {
-		return ErrCheckinDisabled
+	if on, err := features.On(ctx, features.Checkin); err != nil || !on {
+		return cmp.Or(err, ErrCheckinDisabled)
 	}
 	if !box.CheckinQR {
 		return ErrQRDisabled
@@ -83,8 +85,8 @@ func VerifyPosition(ctx context.Context, lat, lng, accuracy float64) error {
 	if err != nil {
 		return err
 	}
-	if !box.CheckinEnabled {
-		return ErrCheckinDisabled
+	if on, err := features.On(ctx, features.Checkin); err != nil || !on {
+		return cmp.Or(err, ErrCheckinDisabled)
 	}
 	if !box.CheckinGeo {
 		return ErrGeoDisabled
@@ -109,8 +111,8 @@ func CheckIn(ctx context.Context, class models.Class, member models.User, method
 	if err != nil {
 		return booking, false, err
 	}
-	if !box.CheckinEnabled {
-		return booking, false, ErrCheckinDisabled
+	if on, err := features.On(ctx, features.Checkin); err != nil || !on {
+		return booking, false, cmp.Or(err, ErrCheckinDisabled)
 	}
 	if class.IsCancelled() {
 		return booking, false, ErrClassCancelled

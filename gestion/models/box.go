@@ -60,7 +60,6 @@ type BoxSettings struct {
 	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
 	TrialPriceCents        int64                  `json:"trial_price_cents" db:",default"`
 	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`
-	CheckinEnabled         bool                   `json:"checkin_enabled"`
 	CheckinQR              bool                   `json:"checkin_qr"`
 	// CheckinRequired makes members who never checked in absent once the class ends; otherwise
 	// the coach takes attendance.

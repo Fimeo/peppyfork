@@ -117,6 +117,7 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	slog.InfoContext(r, "API token issued.", "user_id", user.ID, "with_code", form.Code != "")
 	if err := model.Update(r, user, db.Values{"last_login_at": date.Now(r)}); err != nil {
 		slog.WarnContext(r, "Last login could not be recorded.", "user_id", user.ID, "error", err)
 	}

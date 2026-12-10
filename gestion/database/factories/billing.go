@@ -11,13 +11,6 @@ var Offer = factory.New(func(fake *factory.Faker) models.Offer {
 	return models.Offer{Name: "Illimité", Kind: models.Membership, PriceCents: 8900, Active: true, ShowWorkout: true, ShowAttendees: true}
 })
 
-func Weekly(n int64) func(*factory.Faker, *models.Offer) {
-	return func(_ *factory.Faker, o *models.Offer) {
-		o.Name = "Formule"
-		o.MaxSessions = &n
-	}
-}
-
 var PackOffer = Offer.State(func(_ *factory.Faker, o *models.Offer) {
 	o.Name, o.Kind, o.PriceCents = "Carte 10 séances", models.Pack, 18000
 	o.SessionsCount, o.ValidityDays = new(int64(10)), new(int64(180))

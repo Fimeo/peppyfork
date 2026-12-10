@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/actions"
+	"app/features"
 	"app/handlers/api"
 	"app/handlers/support"
 	"app/models"
@@ -123,8 +124,12 @@ func Show(r *web.Request) *web.Response {
 		opens := day.AddDays(-int(box.BookingWindowDays)).In(box.Location()).UTC()
 		detail.BookingOpensAt = &opens
 	}
+	checkin, err := features.On(r, features.Checkin)
+	if err != nil {
+		return web.Fail(err)
+	}
 	opens, closes := box.CheckinWindow(class)
-	detail.Checkin = Checkin{OpensAt: opens, ClosesAt: closes, Open: box.CheckinEnabled && !now.Before(opens) && !now.After(closes)}
+	detail.Checkin = Checkin{OpensAt: opens, ClosesAt: closes, Open: checkin && !now.Before(opens) && !now.After(closes)}
 	return web.JSON(detail)
 }
 

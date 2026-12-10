@@ -1,0 +1,1332 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "API adhérent",
+    "version": "1",
+    "description": "L'API REST qui permet à une interface externe, comme Peppy+, de proposer l'espace adhérent. Elle applique les mêmes règles que l'espace adhérent `/espace`. Le guide est dans API.md.\n\n- L'API répond 404 tant que la box n'a pas la fonctionnalité `member_api`. Une route dont la fonctionnalité est éteinte (voir `x-feature`) répond aussi 404.\n- Les instants sont en RFC 3339, en UTC. Les jours sont au format `AAAA-MM-JJ`, dans le fuseau de la box.\n- Les montants sont en centimes.\n- Chaque appel authentifié envoie `Authorization: Bearer <jeton>`. Le jeton s'obtient avec `POST /tokens`."
+  },
+  "servers": [
+    { "url": "/api/v1" }
+  ],
+  "security": [
+    { "bearerAuth": [] }
+  ],
+  "tags": [
+    { "name": "Session", "description": "Connexion, déconnexion et appareils connectés." },
+    { "name": "Profil et box" },
+    { "name": "Planning" },
+    { "name": "Réservations" },
+    { "name": "Programmation et scores", "description": "Fonctionnalité `programming` pour les WOD, `performances` pour les scores." },
+    { "name": "Performances", "description": "Fonctionnalité `performances`." },
+    { "name": "Formules et factures" },
+    { "name": "Actus", "description": "Fonctionnalité `feed`." },
+    { "name": "Documentation" }
+  ],
+  "paths": {
+    "/openapi.json": {
+      "get": {
+        "tags": ["Documentation"],
+        "summary": "Cette spécification OpenAPI",
+        "operationId": "openapi",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "La spécification, en JSON.",
+            "content": { "application/json": { "schema": { "type": "object" } } }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/tokens": {
+      "post": {
+        "tags": ["Session"],
+        "summary": "Se connecter et obtenir un jeton",
+        "description": "Avec le mot de passe, ou avec un code demandé juste avant via `POST /login-codes`. Seuls les comptes adhérents actifs obtiennent un jeton. Chaque appareil a son propre jeton ; il est révoqué à la déconnexion, au changement ou à la réinitialisation du mot de passe, à l'archivage du compte, et après 90 jours sans utilisation.\n\nLimites : 5 tentatives par minute pour un même e-mail depuis une même adresse IP, et 20 par heure pour un même compte.",
+        "operationId": "createToken",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Login" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Le jeton, à garder : il n'est montré qu'une fois.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Issued" } } }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": {
+            "description": "Validation, ou connexion refusée : `errors.email` si le mot de passe est faux ou si le compte est un compte de l'équipe, `errors.code` si le code est faux ou expiré.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } }
+          },
+          "429": {
+            "description": "Trop de tentatives.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Error" },
+                "example": { "message": "Trop de tentatives. Réessaie dans une minute." }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/login-codes": {
+      "post": {
+        "tags": ["Session"],
+        "summary": "Recevoir un code de connexion par e-mail ou SMS",
+        "description": "Envoie un code à 6 chiffres, valable 10 minutes et à usage unique, à l'adresse du compte ou à son portable. La réponse est toujours `202` avec un message générique, que l'e-mail ait un compte ou non, et même si l'envoi est refusé (pas de portable valide, modèle d'e-mail désactivé) : l'API ne révèle pas qui est adhérent.\n\nLimites : 1 demande par minute et 3 en 10 minutes pour un même e-mail, 20 par heure depuis une même adresse IP.",
+        "operationId": "createLoginCode",
+        "security": [],
+        "x-feature": "login_codes",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/LoginCodeRequest" } } }
+        },
+        "responses": {
+          "202": {
+            "description": "Demande prise en compte.",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/Message" },
+                "example": { "message": "Si un compte adhérent correspond à cet e-mail, un code vient de t'être envoyé par e-mail." }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/ValidationFailed" },
+          "429": { "$ref": "#/components/responses/TooManyRequests" }
+        }
+      }
+    },
+    "/tokens/current": {
+      "delete": {
+        "tags": ["Session"],
+        "summary": "Se déconnecter",
+        "description": "Révoque le jeton envoyé.",
+        "operationId": "deleteCurrentToken",
+        "responses": {
+          "204": { "description": "Jeton révoqué." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/devices": {
+      "get": {
+        "tags": ["Session"],
+        "summary": "Appareils connectés",
+        "description": "Les jetons de l'adhérent, du plus récent au plus ancien. `current` marque celui de l'appel.",
+        "operationId": "listDevices",
+        "responses": {
+          "200": {
+            "description": "Les appareils.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/DeviceList" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/devices/{device}": {
+      "delete": {
+        "tags": ["Session"],
+        "summary": "Déconnecter un appareil",
+        "description": "Révoque un jeton de l'adhérent, celui d'un téléphone perdu par exemple. Révoquer le jeton de l'appel déconnecte l'appareil courant.",
+        "operationId": "deleteDevice",
+        "parameters": [
+          { "name": "device", "in": "path", "required": true, "description": "`id` de l'appareil.", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "204": { "description": "Appareil déconnecté." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": ["Profil et box"],
+        "summary": "L'adhérent connecté et ce que permet sa formule aujourd'hui",
+        "operationId": "me",
+        "responses": {
+          "200": {
+            "description": "Le profil et la formule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["user", "membership"],
+                  "properties": {
+                    "user": { "$ref": "#/components/schemas/Profile" },
+                    "membership": { "$ref": "#/components/schemas/Membership" }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/box": {
+      "get": {
+        "tags": ["Profil et box"],
+        "summary": "La fiche de la box, ses règles et son thème",
+        "description": "Route publique : une interface l'appelle sans jeton pour afficher le nom, le logo et les couleurs de la box dès l'écran de connexion. Sans jeton valide, `coaches` est vide.",
+        "operationId": "box",
+        "security": [{}, { "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "La box.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Box" } } }
+          },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/classes": {
+      "get": {
+        "tags": ["Planning"],
+        "summary": "Les cours d'une période",
+        "description": "Les cours entre `from` et `to` inclus, par ordre de début. Par défaut, la semaine en cours ; la période fait au plus 42 jours. Seuls les cours publiés sont listés, plus ceux que l'adhérent a déjà réservés.",
+        "operationId": "listClasses",
+        "parameters": [
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les cours.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data", "visible_until"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Class" } },
+                    "visible_until": { "type": "string", "format": "date-time", "description": "Le planning est publié jusqu'à cet instant (exclu)." }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/InvalidPeriod" }
+        }
+      }
+    },
+    "/classes/{class}": {
+      "get": {
+        "tags": ["Planning"],
+        "summary": "Un cours, avec qui vient, sa séance et ses délais",
+        "operationId": "showClass",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClassID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le cours.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ClassDetail" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "Le cours n'existe pas, ou n'est pas encore publié et l'adhérent ne l'a pas réservé.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/classes/{class}/bookings": {
+      "post": {
+        "tags": ["Réservations"],
+        "summary": "Réserver un cours",
+        "description": "Réserve le cours, ou met l'adhérent en liste d'attente si le cours est complet. Pas de corps.",
+        "operationId": "createBooking",
+        "parameters": [
+          { "$ref": "#/components/parameters/ClassID" }
+        ],
+        "responses": {
+          "201": {
+            "description": "Réservé, ou en liste d'attente (`booking.status` vaut `waitlist`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["booking", "message"],
+                  "properties": {
+                    "booking": { "$ref": "#/components/schemas/Booking" },
+                    "message": { "type": "string", "examples": ["C'est réservé, à bientôt à la box !", "Cours complet : tu es sur la liste d'attente"] }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Refused" }
+        }
+      }
+    },
+    "/bookings": {
+      "get": {
+        "tags": ["Réservations"],
+        "summary": "Les réservations de l'adhérent",
+        "description": "Les réservations sur des cours entre `from` et `to` inclus, par ordre de début du cours. Par défaut, de 90 jours avant à 60 jours après aujourd'hui ; la période fait au plus 6 ans.",
+        "operationId": "listBookings",
+        "parameters": [
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" },
+          {
+            "name": "status", "in": "query", "required": false,
+            "description": "`active` (par défaut) : réservations `booked` et `waitlist`. `all` : avec les annulations.",
+            "schema": { "type": "string", "enum": ["active", "all"], "default": "active" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les réservations, chacune avec son cours. Les `class` incluses ont `booking` à `null`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/BookingEntry" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/InvalidPeriod" }
+        }
+      }
+    },
+    "/bookings/{booking}": {
+      "delete": {
+        "tags": ["Réservations"],
+        "summary": "Annuler une réservation",
+        "operationId": "cancelBooking",
+        "parameters": [
+          { "name": "booking", "in": "path", "required": true, "description": "`id` de la réservation.", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Réservation annulée.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["booking", "late", "message"],
+                  "properties": {
+                    "booking": { "$ref": "#/components/schemas/Booking" },
+                    "late": { "type": "boolean", "description": "Annulation hors délai : la séance est décomptée." },
+                    "message": { "type": "string", "examples": ["Réservation annulée", "Réservation annulée (hors délai : la séance est décomptée)"] }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "La réservation n'existe pas, n'est pas à l'adhérent ou n'est plus active.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "$ref": "#/components/responses/Refused" }
+        }
+      }
+    },
+    "/subscriptions": {
+      "get": {
+        "tags": ["Formules et factures"],
+        "summary": "Les formules de l'adhérent",
+        "description": "Les formules en cours (`active`, `past_due`, `paused`, `pending`) d'abord, puis les autres, chaque groupe de la plus récente à la plus ancienne.",
+        "operationId": "listSubscriptions",
+        "responses": {
+          "200": {
+            "description": "Les formules.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Subscription" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/workouts": {
+      "get": {
+        "tags": ["Programmation et scores"],
+        "summary": "Les séances révélées sur une période",
+        "description": "Les séances publiées aux adhérents, déjà révélées et montrées par la formule, plus celles que l'adhérent peut noter. Par défaut, la semaine en cours ; la période fait au plus 42 jours.",
+        "operationId": "listWorkouts",
+        "x-feature": "programming",
+        "parameters": [
+          { "$ref": "#/components/parameters/From" },
+          { "$ref": "#/components/parameters/To" }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les séances.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Workout" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/InvalidPeriod" }
+        }
+      }
+    },
+    "/workouts/{workout}": {
+      "get": {
+        "tags": ["Programmation et scores"],
+        "summary": "Une séance, avec son classement",
+        "operationId": "showWorkout",
+        "x-feature": "programming",
+        "parameters": [
+          { "$ref": "#/components/parameters/WorkoutID" }
+        ],
+        "responses": {
+          "200": {
+            "description": "La séance.",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/WorkoutDetail" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "La séance n'existe pas, ou n'est pas encore révélée à l'adhérent.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/workouts/{workout}/scores": {
+      "post": {
+        "tags": ["Programmation et scores"],
+        "summary": "Noter son score sur un WOD",
+        "description": "Possible quand l'adhérent est venu au cours ce jour-là. Le score se modifie ensuite avec `PUT /performances/{performance}`.",
+        "operationId": "createScore",
+        "x-feature": "performances",
+        "parameters": [
+          { "$ref": "#/components/parameters/WorkoutID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ScoreRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Score noté.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["performance", "message"],
+                  "properties": {
+                    "performance": { "$ref": "#/components/schemas/Performance" },
+                    "message": { "type": "string", "examples": ["Score enregistré, bravo !"] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "La séance n'existe pas, ou l'adhérent ne peut pas la noter.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/exercises": {
+      "get": {
+        "tags": ["Performances"],
+        "summary": "Le catalogue des mouvements",
+        "description": "Les mouvements de la box hors archivés, par nom.",
+        "operationId": "listExercises",
+        "x-feature": "performances",
+        "responses": {
+          "200": {
+            "description": "Les mouvements.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Exercise" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/performances": {
+      "get": {
+        "tags": ["Performances"],
+        "summary": "L'historique de l'adhérent",
+        "description": "Du plus ancien au plus récent : mouvements et scores de WOD. `is_record` marque le meilleur résultat sur chaque mouvement.",
+        "operationId": "listPerformances",
+        "x-feature": "performances",
+        "parameters": [
+          { "name": "exercise_id", "in": "query", "required": false, "description": "Ne garder que les résultats de ce mouvement.", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Les résultats.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Performance" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      },
+      "post": {
+        "tags": ["Performances"],
+        "summary": "Noter un résultat sur un mouvement",
+        "operationId": "createPerformance",
+        "x-feature": "performances",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "Résultat noté.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["performance", "record", "message"],
+                  "properties": {
+                    "performance": { "$ref": "#/components/schemas/Performance" },
+                    "record": { "type": "boolean", "description": "Nouveau record personnel sur ce mouvement." },
+                    "message": { "type": "string", "examples": ["Performance enregistrée", "Nouveau record personnel sur Back Squat !"] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/performances/{performance}": {
+      "put": {
+        "tags": ["Performances"],
+        "summary": "Modifier un résultat",
+        "description": "Le mouvement ne change pas : `exercise_id` est ignoré.",
+        "operationId": "updatePerformance",
+        "x-feature": "performances",
+        "parameters": [
+          { "$ref": "#/components/parameters/PerformanceID" }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PerformanceUpdate" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Résultat modifié.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["performance"],
+                  "properties": {
+                    "performance": { "$ref": "#/components/schemas/Performance" }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "Le résultat n'existe pas, ou n'est pas à l'adhérent.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      },
+      "delete": {
+        "tags": ["Performances"],
+        "summary": "Supprimer un résultat",
+        "operationId": "deletePerformance",
+        "x-feature": "performances",
+        "parameters": [
+          { "$ref": "#/components/parameters/PerformanceID" }
+        ],
+        "responses": {
+          "204": { "description": "Résultat supprimé." },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "Le résultat n'existe pas, ou n'est pas à l'adhérent.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/checkins": {
+      "post": {
+        "tags": ["Réservations"],
+        "summary": "Pointer à un cours",
+        "description": "Valide la présence avec le QR code de l'entrée ou la position du téléphone.",
+        "operationId": "createCheckin",
+        "x-feature": "checkin",
+        "requestBody": {
+          "required": true,
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CheckinRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "Présence validée, déjà notée, ou adhérent en liste d'attente.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["booking", "message"],
+                  "properties": {
+                    "booking": { "$ref": "#/components/schemas/Booking" },
+                    "message": { "type": "string", "examples": ["Présence validée, bonne séance !", "C'est déjà noté : tu as pointé à 18h02"] }
+                  }
+                }
+              }
+            }
+          },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "422": { "$ref": "#/components/responses/Unprocessable" }
+        }
+      }
+    },
+    "/invoices": {
+      "get": {
+        "tags": ["Formules et factures"],
+        "summary": "Factures et avoirs de l'adhérent",
+        "description": "Les 200 plus récents, du plus récent au plus ancien.",
+        "operationId": "listInvoices",
+        "x-feature": "invoices",
+        "responses": {
+          "200": {
+            "description": "Les factures.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Invoice" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
+    "/invoices/{invoice}/pdf": {
+      "get": {
+        "tags": ["Formules et factures"],
+        "summary": "Le PDF d'une facture ou d'un avoir",
+        "operationId": "invoicePDF",
+        "x-feature": "invoices",
+        "parameters": [
+          { "name": "invoice", "in": "path", "required": true, "description": "`id` de la facture.", "schema": { "type": "integer" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Le PDF.",
+            "content": { "application/pdf": { "schema": { "type": "string", "contentMediaType": "application/pdf" } } }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "description": "La facture n'existe pas, ou n'est pas à l'adhérent.", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+        }
+      }
+    },
+    "/posts": {
+      "get": {
+        "tags": ["Actus"],
+        "summary": "Les actus destinées à l'adhérent",
+        "description": "Les 50 dernières, les épinglées d'abord.",
+        "operationId": "listPosts",
+        "x-feature": "feed",
+        "responses": {
+          "200": {
+            "description": "Les actus.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["data"],
+                  "properties": {
+                    "data": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "bx_…",
+        "description": "Le jeton renvoyé par `POST /tokens`."
+      }
+    },
+    "parameters": {
+      "From": {
+        "name": "from", "in": "query", "required": false,
+        "description": "Premier jour de la période, inclus.",
+        "schema": { "type": "string", "format": "date" }
+      },
+      "To": {
+        "name": "to", "in": "query", "required": false,
+        "description": "Dernier jour de la période, inclus.",
+        "schema": { "type": "string", "format": "date" }
+      },
+      "ClassID": {
+        "name": "class", "in": "path", "required": true,
+        "description": "`id` du cours.",
+        "schema": { "type": "integer" }
+      },
+      "WorkoutID": {
+        "name": "workout", "in": "path", "required": true,
+        "description": "`id` de la séance.",
+        "schema": { "type": "integer" }
+      },
+      "PerformanceID": {
+        "name": "performance", "in": "path", "required": true,
+        "description": "`id` du résultat.",
+        "schema": { "type": "integer" }
+      }
+    },
+    "responses": {
+      "BadRequest": {
+        "description": "Le corps n'est pas du JSON valide.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "message": "The request body is not valid JSON." }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Jeton absent, inconnu, révoqué ou expiré, ou compte qui n'est plus un adhérent actif. Il faut se reconnecter.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "message": "Unauthenticated." }
+          }
+        }
+      },
+      "NotFound": {
+        "description": "La ressource n'existe pas ou n'est pas visible par l'adhérent, ou la fonctionnalité de la route est éteinte.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "message": "Not Found" }
+          }
+        }
+      },
+      "ValidationFailed": {
+        "description": "Validation : un message par champ dans `errors`.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ValidationError" } } }
+      },
+      "Refused": {
+        "description": "Une règle de la box refuse l'action, avec un message à afficher tel quel.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "message": "Ce cours a déjà commencé" }
+          }
+        }
+      },
+      "Unprocessable": {
+        "description": "Validation (avec `errors`), ou refus d'une règle de la box (sans `errors`), avec un message à afficher tel quel.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "oneOf": [
+                { "$ref": "#/components/schemas/ValidationError" },
+                { "$ref": "#/components/schemas/Error" }
+              ]
+            }
+          }
+        }
+      },
+      "InvalidPeriod": {
+        "description": "Période invalide : `to` précède `from`, ou la période est trop longue.",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ValidationError" },
+            "example": { "message": "La période est trop longue.", "errors": { "to": ["La période est trop longue."] } }
+          }
+        }
+      },
+      "TooManyRequests": {
+        "description": "Trop de demandes.",
+        "headers": {
+          "Retry-After": { "description": "Secondes à attendre.", "schema": { "type": "integer" } },
+          "X-RateLimit-Limit": { "schema": { "type": "integer" } },
+          "X-RateLimit-Remaining": { "schema": { "type": "integer" } },
+          "X-RateLimit-Reset": { "description": "Instant Unix où la limite se lève.", "schema": { "type": "integer" } }
+        },
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/Error" },
+            "example": { "message": "Too Many Attempts." }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "ValidationError": {
+        "type": "object",
+        "required": ["message", "errors"],
+        "properties": {
+          "message": { "type": "string", "description": "Le premier message, suivi de « (and N more error) » s'il y en a d'autres." },
+          "errors": {
+            "type": "object",
+            "description": "Les messages, par champ.",
+            "additionalProperties": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "example": { "message": "The email field is required.", "errors": { "email": ["The email field is required."] } }
+      },
+      "Message": {
+        "type": "object",
+        "required": ["message"],
+        "properties": {
+          "message": { "type": "string" }
+        }
+      },
+      "Login": {
+        "type": "object",
+        "required": ["email"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "password": { "type": "string", "description": "Obligatoire sans `code`." },
+          "code": { "type": "string", "maxLength": 10, "description": "Le code reçu via `POST /login-codes`, à la place du mot de passe." },
+          "device": { "type": "string", "maxLength": 100, "description": "Nom de l'appareil, pour reconnaître le jeton dans `GET /devices`." }
+        },
+        "examples": [
+          { "email": "lea@example.com", "password": "…", "device": "Peppy+ sur iPhone" },
+          { "email": "lea@example.com", "code": "482913", "device": "Peppy+ sur iPhone" }
+        ]
+      },
+      "Issued": {
+        "type": "object",
+        "required": ["token", "user"],
+        "properties": {
+          "token": { "type": "string", "examples": ["bx_…"] },
+          "user": { "$ref": "#/components/schemas/Profile" }
+        }
+      },
+      "LoginCodeRequest": {
+        "type": "object",
+        "required": ["email", "channel"],
+        "properties": {
+          "email": { "type": "string", "format": "email" },
+          "channel": { "type": "string", "enum": ["email", "sms"], "description": "`sms` envoie le code au portable enregistré sur la fiche." }
+        }
+      },
+      "Device": {
+        "type": "object",
+        "required": ["id", "name", "last_used_at", "created_at", "current"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string", "description": "Le `device` donné à la connexion, vide sinon." },
+          "last_used_at": { "type": ["string", "null"], "format": "date-time", "description": "Dernière utilisation, à l'heure près." },
+          "created_at": { "type": "string", "format": "date-time" },
+          "current": { "type": "boolean", "description": "C'est le jeton de cet appel." }
+        }
+      },
+      "DeviceList": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": { "type": "array", "items": { "$ref": "#/components/schemas/Device" } }
+        }
+      },
+      "Profile": {
+        "type": "object",
+        "description": "Le compte de l'adhérent, sans ce que l'équipe y note.",
+        "required": ["id", "first_name", "last_name", "email", "phone", "birthdate", "address", "zip", "city", "emergency_contact", "medical_certificate_until", "photo_tags_refused"],
+        "properties": {
+          "id": { "type": "integer" },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "birthdate": { "type": ["string", "null"], "format": "date" },
+          "address": { "type": "string" },
+          "zip": { "type": "string" },
+          "city": { "type": "string" },
+          "emergency_contact": { "type": "string" },
+          "medical_certificate_until": { "type": ["string", "null"], "format": "date" },
+          "photo_tags_refused": { "type": "boolean" }
+        }
+      },
+      "Membership": {
+        "type": "object",
+        "description": "Ce que permet la formule de l'adhérent aujourd'hui.",
+        "required": ["subscription", "used", "upcoming", "show_workout", "show_attendees", "no_shows", "no_show_window_days", "no_show_ban_after", "banned_until", "suspension"],
+        "properties": {
+          "subscription": {
+            "anyOf": [{ "$ref": "#/components/schemas/Subscription" }, { "type": "null" }],
+            "description": "La formule qui couvre aujourd'hui, `null` sans formule (drop-in, essai…)."
+          },
+          "used": { "type": "integer", "description": "Séances comptées dans la semaine ou le mois du quota, réservations à venir de cette période comprises." },
+          "upcoming": { "type": "integer", "description": "Réservations à venir." },
+          "show_workout": { "type": "boolean", "description": "La formule montre la séance du jour." },
+          "show_attendees": { "type": "boolean", "description": "La formule montre qui vient et le classement." },
+          "no_shows": { "type": "integer", "description": "Absences comptées sur la fenêtre de la box." },
+          "no_show_window_days": { "type": "integer" },
+          "no_show_ban_after": { "type": "integer", "description": "Nombre d'absences qui suspend les réservations, 0 si jamais." },
+          "banned_until": { "type": ["string", "null"], "format": "date-time", "description": "Fin de la suspension due aux absences, sinon `null`." },
+          "suspension": { "type": "string", "description": "Message à afficher quand les réservations sont bloquées pour un impayé, vide sinon." }
+        }
+      },
+      "Offer": {
+        "type": "object",
+        "required": ["id", "name", "kind", "description", "price_cents", "max_sessions", "quota_period", "max_future_bookings", "sessions_count", "validity_days", "commitment_months", "show_workout", "show_attendees"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "kind": { "type": "string", "enum": ["membership", "pack", "trial", "dropin"] },
+          "description": { "type": "string" },
+          "price_cents": { "type": "integer" },
+          "max_sessions": { "type": ["integer", "null"], "description": "Séances par période du quota, `null` si illimité." },
+          "quota_period": { "type": "string", "examples": ["week", "month"] },
+          "max_future_bookings": { "type": ["integer", "null"] },
+          "sessions_count": { "type": ["integer", "null"], "description": "Séances d'une carte." },
+          "validity_days": { "type": ["integer", "null"] },
+          "commitment_months": { "type": "integer" },
+          "show_workout": { "type": "boolean" },
+          "show_attendees": { "type": "boolean" }
+        }
+      },
+      "Subscription": {
+        "type": "object",
+        "description": "Une formule de l'adhérent, sans les notes, remises ni références de paiement de l'équipe.",
+        "required": ["id", "status", "start_date", "end_date", "commitment_until", "sessions_left", "price_cents", "payment_method", "paused_from", "paused_until", "offer"],
+        "properties": {
+          "id": { "type": "integer" },
+          "status": { "type": "string", "enum": ["pending", "active", "paused", "past_due", "cancelled", "expired"], "description": "`past_due` : paiement refusé." },
+          "start_date": { "type": "string", "format": "date" },
+          "end_date": { "type": ["string", "null"], "format": "date" },
+          "commitment_until": { "type": ["string", "null"], "format": "date" },
+          "sessions_left": { "type": ["integer", "null"], "description": "Séances restantes d'une carte, `null` pour un abonnement." },
+          "price_cents": { "type": "integer" },
+          "payment_method": { "type": "string", "examples": ["sepa"] },
+          "paused_from": { "type": ["string", "null"], "format": "date" },
+          "paused_until": { "type": ["string", "null"], "format": "date" },
+          "offer": { "anyOf": [{ "$ref": "#/components/schemas/Offer" }, { "type": "null" }] }
+        }
+      },
+      "Theme": {
+        "type": "object",
+        "required": ["primary", "primary_ink", "primary_text", "secondary"],
+        "properties": {
+          "primary": { "type": "string", "description": "La couleur de la box.", "examples": ["#1e40af"] },
+          "primary_ink": { "type": "string", "description": "Le texte posé sur `primary` (blanc ou noir)." },
+          "primary_text": { "type": "string", "description": "`primary` assez foncée pour du texte ou un lien sur fond blanc." },
+          "secondary": { "type": "string", "description": "La seconde couleur, déjà rendue lisible sur blanc." }
+        }
+      },
+      "Box": {
+        "type": "object",
+        "required": ["name", "description", "logo_url", "address", "zip", "city", "phone", "email", "website", "instagram", "latitude", "longitude", "timezone", "theme", "rules", "checkin", "coaches"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "logo_url": { "type": "string", "description": "URL absolue du logo, vide sans logo." },
+          "address": { "type": "string" },
+          "zip": { "type": "string" },
+          "city": { "type": "string" },
+          "phone": { "type": "string" },
+          "email": { "type": "string" },
+          "website": { "type": "string" },
+          "instagram": { "type": "string" },
+          "latitude": { "type": ["number", "null"] },
+          "longitude": { "type": ["number", "null"] },
+          "timezone": { "type": "string", "examples": ["Europe/Paris"] },
+          "theme": { "$ref": "#/components/schemas/Theme" },
+          "rules": {
+            "type": "object",
+            "required": ["booking_window_days", "booking_closes_minutes", "cancellation_hours", "waitlist_enabled", "late_cancel_uses_session", "no_show_uses_session", "no_show_fee_cents", "wod_reveal", "planning_visible_until", "next_planning_publication"],
+            "properties": {
+              "booking_window_days": { "type": "integer", "description": "Jours à l'avance où la réservation ouvre, 0 sans limite." },
+              "booking_closes_minutes": { "type": "integer", "description": "Minutes avant le début où la réservation ferme." },
+              "cancellation_hours": { "type": "integer", "description": "Heures avant le début en deçà desquelles une annulation est hors délai." },
+              "waitlist_enabled": { "type": "boolean" },
+              "late_cancel_uses_session": { "type": "boolean" },
+              "no_show_uses_session": { "type": "boolean" },
+              "no_show_fee_cents": { "type": "integer" },
+              "wod_reveal": { "type": "string", "description": "Quand la séance est révélée : `immediate`, `same_day`, sinon la veille à 18 h.", "examples": ["day_before", "same_day", "immediate"] },
+              "planning_visible_until": { "type": "string", "format": "date-time" },
+              "next_planning_publication": { "type": ["string", "null"], "format": "date-time", "description": "Prochaine publication du planning quand il est publié semaine par semaine, sinon `null`." }
+            }
+          },
+          "checkin": {
+            "type": "object",
+            "required": ["enabled", "qr", "geo", "required", "opens_minutes", "closes_minutes"],
+            "properties": {
+              "enabled": { "type": "boolean" },
+              "qr": { "type": "boolean", "description": "Pointage par QR code." },
+              "geo": { "type": "boolean", "description": "Pointage par position (la box a des coordonnées)." },
+              "required": { "type": "boolean" },
+              "opens_minutes": { "type": "integer", "description": "Minutes avant le début où le pointage ouvre." },
+              "closes_minutes": { "type": "integer", "description": "Minutes après le début où le pointage ferme." }
+            }
+          },
+          "coaches": {
+            "type": "array",
+            "description": "L'équipe, par prénom ; vide sans jeton valide.",
+            "items": { "$ref": "#/components/schemas/Person" }
+          }
+        }
+      },
+      "Person": {
+        "type": "object",
+        "description": "Quelqu'un d'autre que l'adhérent, sans coordonnées.",
+        "required": ["id", "first_name", "last_name", "color"],
+        "properties": {
+          "id": { "type": "integer" },
+          "first_name": { "type": "string" },
+          "last_name": { "type": "string" },
+          "color": { "type": "string" }
+        }
+      },
+      "ClassType": {
+        "type": "object",
+        "required": ["id", "name", "color"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "color": { "type": "string" }
+        }
+      },
+      "Booking": {
+        "type": "object",
+        "required": ["id", "class_id", "status", "waitlist_position", "attendance", "checked_in_at", "late", "created_at", "cancelled_at"],
+        "properties": {
+          "id": { "type": "integer" },
+          "class_id": { "type": "integer" },
+          "status": { "type": "string", "enum": ["booked", "waitlist", "cancelled", "late_cancel"], "description": "`late_cancel` : annulée hors délai." },
+          "waitlist_position": { "type": ["integer", "null"] },
+          "attendance": { "type": ["string", "null"], "enum": ["present", "absent", null], "description": "`null` tant que l'appel n'est pas fait." },
+          "checked_in_at": { "type": ["string", "null"], "format": "date-time" },
+          "late": { "type": "boolean", "description": "Annulation hors délai, comme le statut `late_cancel`." },
+          "created_at": { "type": "string", "format": "date-time" },
+          "cancelled_at": { "type": ["string", "null"], "format": "date-time" }
+        }
+      },
+      "Class": {
+        "type": "object",
+        "required": ["id", "title", "type", "starts_at", "ends_at", "capacity", "booked", "waitlisted", "coach", "cancelled", "cancel_reason", "booking"],
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string", "description": "Le titre propre du cours, sinon le nom de son type." },
+          "type": { "anyOf": [{ "$ref": "#/components/schemas/ClassType" }, { "type": "null" }] },
+          "starts_at": { "type": "string", "format": "date-time" },
+          "ends_at": { "type": "string", "format": "date-time" },
+          "capacity": { "type": "integer" },
+          "booked": { "type": "integer" },
+          "waitlisted": { "type": "integer" },
+          "coach": { "anyOf": [{ "$ref": "#/components/schemas/Person" }, { "type": "null" }] },
+          "cancelled": { "type": "boolean" },
+          "cancel_reason": { "type": "string" },
+          "booking": {
+            "anyOf": [{ "$ref": "#/components/schemas/Booking" }, { "type": "null" }],
+            "description": "La réservation active de l'adhérent sur ce cours (réservé ou en attente), sinon `null`."
+          }
+        }
+      },
+      "ClassDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Class" },
+          {
+            "type": "object",
+            "required": ["attendees", "workout", "late_cancellation", "cancellation_deadline", "booking_opens_at", "booking_closes_at", "checkin"],
+            "properties": {
+              "attendees": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Les inscrits par prénom et initiale ; `null` quand la formule ne montre pas qui vient.", "examples": [["Léa M.", "Tom D."]] },
+              "workout": {
+                "anyOf": [{ "$ref": "#/components/schemas/Workout" }, { "type": "null" }],
+                "description": "`null` tant que la séance n'est pas révélée, ou si la formule ne la montre pas."
+              },
+              "late_cancellation": { "type": "boolean", "description": "Annuler maintenant ferait perdre la séance." },
+              "cancellation_deadline": { "type": "string", "format": "date-time" },
+              "booking_opens_at": { "type": ["string", "null"], "format": "date-time", "description": "`null` quand la box n'a pas de fenêtre de réservation." },
+              "booking_closes_at": { "type": "string", "format": "date-time" },
+              "checkin": {
+                "type": "object",
+                "required": ["opens_at", "closes_at", "open"],
+                "properties": {
+                  "opens_at": { "type": "string", "format": "date-time" },
+                  "closes_at": { "type": "string", "format": "date-time" },
+                  "open": { "type": "boolean" }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "BookingEntry": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Booking" },
+          {
+            "type": "object",
+            "required": ["class"],
+            "properties": {
+              "class": { "$ref": "#/components/schemas/Class" }
+            }
+          }
+        ]
+      },
+      "CheckinRequest": {
+        "type": "object",
+        "required": ["class_id", "method"],
+        "properties": {
+          "class_id": { "type": "integer" },
+          "method": { "type": "string", "enum": ["qr", "geo"] },
+          "book": { "type": "boolean", "default": false, "description": "Réserve le cours au passage si ce n'était pas fait." },
+          "expires": { "type": "string", "description": "Avec `qr` : paramètre `expires` du lien du QR code de l'entrée." },
+          "signature": { "type": "string", "description": "Avec `qr`, obligatoire : paramètre `signature` du lien du QR code." },
+          "latitude": { "type": "number", "minimum": -90, "maximum": 90, "description": "Avec `geo`, obligatoire." },
+          "longitude": { "type": "number", "minimum": -180, "maximum": 180, "description": "Avec `geo`, obligatoire." },
+          "accuracy": { "type": "number", "minimum": 0, "description": "Avec `geo`, obligatoire : précision en mètres." }
+        }
+      },
+      "ScoreType": {
+        "type": "string",
+        "enum": ["load", "time", "reps", "distance", "rounds_reps", "calories"],
+        "description": "`load` en grammes, `time` en secondes, `reps`, `distance` en mètres, `rounds_reps` (`value` tours et `reps` répétitions en plus), `calories`."
+      },
+      "WorkoutBlock": {
+        "type": "object",
+        "required": ["title", "kind", "content"],
+        "properties": {
+          "title": { "type": "string" },
+          "kind": { "type": "string", "examples": ["warmup", "skill", "wod"] },
+          "format": { "type": "string", "description": "Absent s'il est vide.", "examples": ["For Time", "AMRAP", "EMOM"] },
+          "time_cap_min": { "type": "integer", "description": "Absent sans time cap." },
+          "content": { "type": "string", "description": "Texte brut, avec ses retours à la ligne." }
+        }
+      },
+      "Workout": {
+        "type": "object",
+        "required": ["id", "date", "title", "type", "class_id", "blocks", "score_type", "can_score", "my_score"],
+        "properties": {
+          "id": { "type": "integer" },
+          "date": { "type": "string", "format": "date" },
+          "title": { "type": "string" },
+          "type": { "anyOf": [{ "$ref": "#/components/schemas/ClassType" }, { "type": "null" }] },
+          "class_id": { "type": ["integer", "null"] },
+          "blocks": { "type": "array", "items": { "$ref": "#/components/schemas/WorkoutBlock" } },
+          "score_type": {
+            "anyOf": [{ "$ref": "#/components/schemas/ScoreType" }, { "type": "null" }],
+            "description": "`null` quand la séance ne se note pas."
+          },
+          "can_score": { "type": "boolean", "description": "L'adhérent peut noter son score, parce qu'il est venu au cours ce jour-là." },
+          "my_score": { "anyOf": [{ "$ref": "#/components/schemas/Performance" }, { "type": "null" }] }
+        }
+      },
+      "LeaderboardEntry": {
+        "type": "object",
+        "required": ["rank", "name", "score_type", "value", "reps", "rx", "mine"],
+        "properties": {
+          "rank": { "type": "integer" },
+          "name": { "type": "string", "description": "Prénom et initiale." },
+          "score_type": { "$ref": "#/components/schemas/ScoreType" },
+          "value": { "type": "integer" },
+          "reps": { "type": "integer" },
+          "rx": { "type": "boolean" },
+          "mine": { "type": "boolean" }
+        }
+      },
+      "WorkoutDetail": {
+        "allOf": [
+          { "$ref": "#/components/schemas/Workout" },
+          {
+            "type": "object",
+            "required": ["leaderboard"],
+            "properties": {
+              "leaderboard": {
+                "type": ["array", "null"],
+                "items": { "$ref": "#/components/schemas/LeaderboardEntry" },
+                "description": "`null` quand la formule ne montre pas qui vient."
+              }
+            }
+          }
+        ]
+      },
+      "ScoreRequest": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "integer", "minimum": 0, "maximum": 100000000, "description": "Dans l'unité du `score_type` de la séance." },
+          "reps": { "type": "integer", "minimum": 0, "maximum": 100000 },
+          "rx": { "type": "boolean" },
+          "note": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "Exercise": {
+        "type": "object",
+        "required": ["id", "name", "category", "score_type"],
+        "properties": {
+          "id": { "type": "integer" },
+          "name": { "type": "string" },
+          "category": { "type": "string", "enum": ["weightlifting", "strength", "gymnastics", "cardio", "benchmark", "other"] },
+          "score_type": { "$ref": "#/components/schemas/ScoreType" }
+        }
+      },
+      "Performance": {
+        "type": "object",
+        "required": ["id", "exercise_id", "workout_id", "date", "score_type", "value", "reps", "rx", "note", "is_record", "exercise", "workout"],
+        "properties": {
+          "id": { "type": "integer" },
+          "exercise_id": { "type": ["integer", "null"] },
+          "workout_id": { "type": ["integer", "null"] },
+          "date": { "type": "string", "format": "date" },
+          "score_type": { "$ref": "#/components/schemas/ScoreType" },
+          "value": { "type": "integer", "description": "Pour une charge, en grammes." },
+          "reps": { "type": "integer", "description": "Pour une charge, nombre de répétitions (1 pour un 1RM)." },
+          "rx": { "type": "boolean" },
+          "note": { "type": "string" },
+          "is_record": { "type": "boolean" },
+          "exercise": { "anyOf": [{ "$ref": "#/components/schemas/Exercise" }, { "type": "null" }] },
+          "workout": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["id", "title", "date"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "title": { "type": "string" },
+                  "date": { "type": "string", "format": "date" }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "PerformanceRequest": {
+        "type": "object",
+        "required": ["exercise_id", "date"],
+        "properties": {
+          "exercise_id": { "type": "integer", "description": "Un mouvement du catalogue, non archivé." },
+          "date": { "type": "string", "format": "date" },
+          "value": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+          "reps": { "type": "integer", "minimum": 0, "maximum": 100000 },
+          "rx": { "type": "boolean" },
+          "note": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "PerformanceUpdate": {
+        "type": "object",
+        "required": ["date"],
+        "properties": {
+          "date": { "type": "string", "format": "date" },
+          "value": { "type": "integer", "minimum": 0, "maximum": 100000000 },
+          "reps": { "type": "integer", "minimum": 0, "maximum": 100000 },
+          "rx": { "type": "boolean" },
+          "note": { "type": "string", "maxLength": 500 }
+        }
+      },
+      "InvoiceLine": {
+        "type": "object",
+        "required": ["label", "quantity", "unit_incl_cents", "vat_rate", "total_excl_cents", "total_vat_cents", "total_incl_cents"],
+        "properties": {
+          "label": { "type": "string" },
+          "quantity": { "type": "integer" },
+          "unit_incl_cents": { "type": "integer", "description": "Prix unitaire TTC." },
+          "vat_rate": { "type": "integer", "description": "Taux de TVA en centièmes de pour cent (2000 pour 20 %)." },
+          "total_excl_cents": { "type": "integer" },
+          "total_vat_cents": { "type": "integer" },
+          "total_incl_cents": { "type": "integer" }
+        }
+      },
+      "Invoice": {
+        "type": "object",
+        "required": ["id", "kind", "number", "issued_at", "total_incl_cents", "payment_method", "reason", "lines"],
+        "properties": {
+          "id": { "type": "integer" },
+          "kind": { "type": "string", "enum": ["invoice", "credit_note"] },
+          "number": { "type": "string", "examples": ["F2026-0031"] },
+          "issued_at": { "type": "string", "format": "date-time" },
+          "total_incl_cents": { "type": "integer" },
+          "payment_method": { "type": "string" },
+          "reason": { "type": "string", "description": "Motif d'un avoir, vide pour une facture." },
+          "lines": { "type": "array", "items": { "$ref": "#/components/schemas/InvoiceLine" } }
+        }
+      },
+      "Post": {
+        "type": "object",
+        "required": ["id", "title", "body", "pinned", "created_at", "author", "class"],
+        "properties": {
+          "id": { "type": "integer" },
+          "title": { "type": "string" },
+          "body": { "type": "string", "description": "Texte brut, avec ses retours à la ligne." },
+          "pinned": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "author": { "anyOf": [{ "$ref": "#/components/schemas/Person" }, { "type": "null" }] },
+          "class": {
+            "anyOf": [
+              {
+                "type": "object",
+                "required": ["id", "title", "starts_at"],
+                "properties": {
+                  "id": { "type": "integer" },
+                  "title": { "type": "string" },
+                  "starts_at": { "type": "string", "format": "date-time" }
+                }
+              },
+              { "type": "null" }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

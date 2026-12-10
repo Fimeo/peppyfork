@@ -436,7 +436,6 @@ export interface BoxSettings {
     dropin_price_cents: number;
     trial_price_cents: number;
     notifications: Record<string, boolean>;
-    checkin_enabled: boolean;
     checkin_qr: boolean;
     checkin_geo: boolean;
     latitude: number | null;

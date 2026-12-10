@@ -115,7 +115,7 @@ func share(r *web.Request) (inertia.Props, error) {
 			return nil, err
 		}
 		props["features"] = on
-		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: box.CheckinEnabled && on[features.Checkin.Name()]}
+		props["box"] = sharedBox{Name: box.Name, LogoURL: box.LogoURL(), Checkin: on[features.Checkin.Name()]}
 		if user.IsStaff() && on[features.Tasks.Name()] {
 			due, err := model.Query[models.Task]().Scope(models.OpenTasksOf(user)).Count(r)
 			if err != nil {

@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/features"
 	"app/handlers/support"
 	"app/models"
 )
@@ -56,7 +57,6 @@ type Form struct {
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
 	TrialPriceCents       int64                `json:"trial_price_cents"`
 	Notifications         models.Notifications `json:"notifications"`
-	CheckinEnabled        bool                 `json:"checkin_enabled"`
 	CheckinQR             bool                 `json:"checkin_qr"`
 	CheckinRequired       bool                 `json:"checkin_required"`
 	CheckinGeo            bool                 `json:"checkin_geo"`
@@ -118,7 +118,9 @@ func Update(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if form.CheckinEnabled && !form.CheckinQR && !form.CheckinGeo {
+	if checkin, err := features.On(r, features.Checkin); err != nil {
+		return web.Fail(err)
+	} else if checkin && !form.CheckinQR && !form.CheckinGeo {
 		return web.Invalid("checkin_qr", "Choisis au moins une façon de pointer : QR code ou géolocalisation.")
 	}
 	values := db.Values{"name": form.Name, "description": form.Description, "address": form.Address, "zip": form.Zip,
@@ -130,7 +132,7 @@ func Update(r *web.Request) *web.Response {
 		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
 		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications),
-		"checkin_enabled": form.CheckinEnabled, "checkin_required": form.CheckinEnabled && form.CheckinRequired, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
+		"checkin_required": form.CheckinRequired, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
 		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
 		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes,
 		"no_show_uses_session": form.NoShowUsesSession, "no_show_fee_cents": form.NoShowFeeCents, "no_show_ban_after": form.NoShowBanAfter,
