@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { dateTime, fullName, relative } from '@/lib/format';
 import type { ReminderRule, User } from '@/lib/types';
 import { Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface RuleView extends ReminderRule {
     targets: { user: User; reason: string }[];
@@ -60,7 +61,7 @@ export default function Reminders({ rules, templates }: { rules: RuleView[]; tem
                                 <button
                                     className="btn btn-sm btn-primary"
                                     disabled={r.targets.length === 0}
-                                    onClick={() => confirm(`Envoyer ${r.targets.length} e-mail(s) maintenant ?`) && router.post(`/relances/${r.id}/envoi`, {}, { preserveScroll: true })}
+                                    onClick={() => ask(`Envoyer ${r.targets.length} e-mail(s) maintenant ?`).then((ok) => ok && router.post(`/relances/${r.id}/envoi`, {}, { preserveScroll: true }))}
                                 >
                                     <Icon name="send" className="size-3.5" /> Envoyer
                                 </button>

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Lightbox, MediaThumb, PhotoUploader, type MediaActions } from '@/components/Media';
 import type { MediaItem, TaggablePerson } from '@/lib/types';
 import { Empty, Icon } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 // What the photos belong to: a class (photos of the session) or a WOD (demos, the whiteboard).
 export type MediaOwner = { class_id: number } | { workout_id: number };
@@ -38,8 +39,7 @@ export default function MediaManager({
     const move = (m: MediaItem, position: number) =>
         router.put(`/medias/${m.id}/position`, { position }, { preserveScroll: true, preserveState: true });
     const remove = (m: MediaItem) =>
-        confirm('Supprimer cette photo ?') &&
-        router.delete(`/medias/${m.id}`, { preserveScroll: true, preserveState: true });
+        ask('Supprimer cette photo ?').then((ok) => ok && router.delete(`/medias/${m.id}`, { preserveScroll: true, preserveState: true }));
 
     return (
         <div className="space-y-3">

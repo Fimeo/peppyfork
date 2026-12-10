@@ -5,6 +5,7 @@ import { compressImage } from '@/lib/compressImage';
 import { time } from '@/lib/format';
 import type { ClassType, MediaItem, MediaTag, TaggablePerson } from '@/lib/types';
 import { Icon } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 // The day of a photo ("2026-12-08"), as "mardi 8 décembre".
 export function mediaDay(d: string) {
@@ -153,8 +154,8 @@ export function Lightbox({
     if (!m) return null;
 
     const remove = () => {
-        if (actions.deleteUrl && confirm('Supprimer cette photo ?'))
-            router.delete(actions.deleteUrl(m), { preserveScroll: true, preserveState: true });
+        const url = actions.deleteUrl?.(m);
+        if (url) ask('Supprimer cette photo ?').then((ok) => ok && router.delete(url, { preserveScroll: true, preserveState: true }));
     };
     const untag = (tag: MediaTag) =>
         actions.untagUrl && router.delete(actions.untagUrl(tag), { preserveScroll: true, preserveState: true });

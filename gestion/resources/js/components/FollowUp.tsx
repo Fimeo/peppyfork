@@ -5,6 +5,7 @@ import MemberPicker from '@/components/MemberPicker';
 import { date, dateTime, day, euros, fullName, time, todayISO } from '@/lib/format';
 import type { MemberNote, NoShow, SharedProps, StaffTask, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Toggle } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 // NoteAlerts shows the pinned notes on a member where the team runs a class: an injury, a warning...
 export function NoteAlerts({ notes }: { notes?: MemberNote[] }) {
@@ -164,8 +165,7 @@ export function MemberNotes({ memberId, notes }: { memberId: number; notes: Memb
                                                 <button
                                                     className="btn btn-sm btn-danger"
                                                     onClick={() =>
-                                                        confirm('Supprimer cette note ?') &&
-                                                        router.delete(`/notes/${n.id}`, { preserveScroll: true })
+                                                        ask('Supprimer cette note ?').then((ok) => ok && router.delete(`/notes/${n.id}`, { preserveScroll: true }))
                                                     }
                                                 >
                                                     <Icon name="trash" className="size-3.5" />

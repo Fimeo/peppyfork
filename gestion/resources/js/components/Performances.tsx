@@ -5,6 +5,7 @@ import { date, todayISO } from '@/lib/format';
 import { categoryLabel, formatScore, lowerIsBetter, scoreOf, scoreTypes } from '@/lib/performance';
 import type { Exercise, Performance, ScoreType } from '@/lib/types';
 import { Badge, Empty, Field, Icon, Toggle } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 const num = (s: string) => (s === '' ? 0 : Math.max(0, Number(s.replace(',', '.')) || 0));
 
@@ -501,4 +502,4 @@ export function HistoryList({ list, onEdit, onDelete, entries }: ListProps & { l
 }
 
 export const deletePerformance = (url: string, onDone: () => void) =>
-    confirm('Supprimer cette performance ?') && router.delete(url, { preserveScroll: true, onSuccess: onDone });
+    ask('Supprimer cette performance ?').then((ok) => ok && router.delete(url, { preserveScroll: true, onSuccess: onDone }));

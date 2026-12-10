@@ -17,6 +17,7 @@ import type {
     Workout,
 } from '@/lib/types';
 import { Badge, Card, Icon } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     session: ClassSession;
@@ -51,8 +52,10 @@ export default function MemberClass({
             late_cancellation && booking?.status === 'booked'
                 ? `\n\nAttention : moins de ${rules.cancellation_hours} h avant le cours, la séance sera décomptée.`
                 : '';
-        if (booking && confirm('Annuler ta réservation ?' + warning))
-            router.delete(`/espace/reservations/${booking.id}`, { preserveScroll: true });
+        if (booking)
+            ask({ message: 'Annuler ta réservation ?' + warning, confirm: 'Annuler la réservation' }).then(
+                (ok) => ok && router.delete(`/espace/reservations/${booking.id}`, { preserveScroll: true }),
+            );
     };
 
     return (

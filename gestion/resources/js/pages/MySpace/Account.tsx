@@ -6,6 +6,7 @@ import { useFeatures } from '@/lib/features';
 import { bookingRules, date, day, euros, subStatusLabel, time } from '@/lib/format';
 import type { Booking, Membership, Subscription, User } from '@/lib/types';
 import { Badge, Card, Empty, Field, statusTone, Toggle } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     me: Pick<User, 'first_name' | 'last_name' | 'email' | 'phone'> & { photo_tags_refused: boolean };
@@ -53,8 +54,7 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                                     <button
                                         className="btn btn-sm"
                                         onClick={() =>
-                                            confirm('Annuler cette réservation ?') &&
-                                            router.delete(`/espace/reservations/${b.id}`, { preserveScroll: true })
+                                            ask('Annuler cette réservation ?').then((ok) => ok && router.delete(`/espace/reservations/${b.id}`, { preserveScroll: true }))
                                         }
                                     >
                                         Annuler
@@ -122,11 +122,14 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                             label="Ne pas m'identifier sur les photos"
                             checked={me.photo_tags_refused}
                             onChange={(refused) =>
-                                (!refused ||
-                                    confirm(
-                                        'Ton nom sera retiré de toutes les photos où tu es identifié(e). Continuer ?',
-                                    )) &&
-                                router.put('/espace/compte', { photo_tags_refused: refused }, { preserveScroll: true })
+                                (refused
+                                    ? ask('Ton nom sera retiré de toutes les photos où tu es identifié(e). Continuer ?')
+                                    : Promise.resolve(true)
+                                ).then(
+                                    (ok) =>
+                                        ok &&
+                                        router.put('/espace/compte', { photo_tags_refused: refused }, { preserveScroll: true }),
+                                )
                             }
                         />
                         <p className="mt-1 text-xs text-faint">

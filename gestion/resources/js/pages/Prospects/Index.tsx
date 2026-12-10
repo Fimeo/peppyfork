@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { classLabel, date, fullName, relative, todayISO } from '@/lib/format';
 import type { ClassSession, SharedProps, User } from '@/lib/types';
 import { Avatar, Badge, Card, Empty, Field, Icon, Modal, PageHeader, Pagination } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 type Status = 'new' | 'contacted' | 'trial_booked' | 'trial_done' | 'converted' | 'lost';
 
@@ -474,8 +475,7 @@ function ProspectActions({
                 <button
                     className="btn btn-sm text-danger"
                     onClick={() =>
-                        confirm(`Supprimer ${fullName(prospect)} des prospects ?`) &&
-                        router.delete(`/prospects/${prospect.id}`, { onSuccess: onDeleted })
+                        ask(`Supprimer ${fullName(prospect)} des prospects ?`).then((ok) => ok && router.delete(`/prospects/${prospect.id}`, { onSuccess: onDeleted }))
                     }
                 >
                     <Icon name="trash" className="size-4" /> Supprimer

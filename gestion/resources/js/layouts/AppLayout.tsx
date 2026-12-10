@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useFeatures } from '@/lib/features';
 import type { Feature, SharedProps } from '@/lib/types';
 import { Icon, useBoxTheme } from '@/lib/ui';
+import { ConfirmHost } from '@/lib/confirm';
 
 interface NavItem {
     href: string;
@@ -195,6 +196,7 @@ export default function AppLayout({ title, children }: { title: string; children
 
             <main className="px-4 pt-5 pb-28 sm:px-6 md:pb-10 md:pl-[96px] xl:pl-[280px] xl:pr-8">
                 <div className="mx-auto max-w-7xl">{children}</div>
+                <ConfirmHost />
             </main>
 
             {/* Bottom navigation on phones */}

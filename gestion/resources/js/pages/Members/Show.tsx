@@ -41,6 +41,7 @@ import type {
 } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, Stat, statusTone } from '@/lib/ui';
 import { HistoryList } from '@/pages/History/Index';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     member: User;
@@ -148,8 +149,7 @@ export default function MemberShow({
                         <button
                             className="btn"
                             onClick={() =>
-                                confirm('Envoyer un nouveau mot de passe provisoire ?') &&
-                                router.post(`/adherents/${member.id}/mot-de-passe`, {}, { preserveScroll: true })
+                                ask('Envoyer un nouveau mot de passe provisoire ?').then((ok) => ok && router.post(`/adherents/${member.id}/mot-de-passe`, {}, { preserveScroll: true }))
                             }
                         >
                             <Icon name="lock" className="size-4" /> Mot de passe
@@ -170,9 +170,9 @@ export default function MemberShow({
                                 <button
                                     className="btn btn-danger"
                                     onClick={() =>
-                                        confirm(
+                                        ask(
                                             "Effacer définitivement ses données personnelles ? Nom, coordonnées, IBAN, certificat médical, notes et e-mails sont effacés. Les factures et paiements restent, sans nom ni coordonnées. Impossible d'annuler.",
-                                        ) && router.post(`/adherents/${member.id}/anonymisation`, {}, { preserveScroll: true })
+                                        ).then((ok) => ok && router.post(`/adherents/${member.id}/anonymisation`, {}, { preserveScroll: true }))
                                     }
                                 >
                                     Effacer ses données
@@ -182,9 +182,9 @@ export default function MemberShow({
                             <button
                                 className="btn btn-danger"
                                 onClick={() =>
-                                    confirm(
+                                    ask(
                                         "Archiver ce compte ? Ses réservations à venir sont annulées et ses formules prennent fin aujourd'hui, y compris chez le prestataire de paiement et pendant un engagement.",
-                                    ) && router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true })
+                                    ).then((ok) => ok && router.post(`/adherents/${member.id}/archive`, {}, { preserveScroll: true }))
                                 }
                             >
                                 Archiver

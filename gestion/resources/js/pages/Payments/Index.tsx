@@ -8,6 +8,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { date, euros, fullName, methodLabel, paymentStatusLabel } from '@/lib/format';
 import type { DunningStep, Paginated, Payment } from '@/lib/types';
 import { Badge, Empty, Field, Icon, Modal, PageHeader, Pagination, paymentTabs, Stat, statusTone, Tabs } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     payments: Paginated<Payment>;
@@ -143,7 +144,7 @@ export default function PaymentsIndex({ payments, filters, totals, dunning }: Pr
                                             {((p.status === 'pending' && !p.provider_ref) || p.status === 'failed') && (
                                                 <>
                                                     <CollectPayment payment={p} />{' '}
-                                                    <button className="btn btn-sm" onClick={() => confirm('Annuler ce paiement ?') && router.patch(`/paiements/${p.id}`, { status: 'cancelled' }, { preserveScroll: true })}>
+                                                    <button className="btn btn-sm" onClick={() => ask('Annuler ce paiement ?').then((ok) => ok && router.patch(`/paiements/${p.id}`, { status: 'cancelled' }, { preserveScroll: true }))}>
                                                         Annuler
                                                     </button>
                                                 </>

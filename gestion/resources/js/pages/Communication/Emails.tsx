@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { dateTime } from '@/lib/format';
 import type { EmailTemplate, Offer, Paginated, SentEmail } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, PageHeader, Pagination, statusTone } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Definition {
     key: string;
@@ -143,8 +144,8 @@ function TemplateForm({ tpl, def, onDone }: { tpl: EmailTemplate; def: Definitio
                     <button
                         type="button"
                         className="btn"
-                        onClick={() => {
-                            if (!confirm('Revenir au texte d’origine ?')) return;
+                        onClick={async () => {
+                            if (!(await ask('Remplacer ce modèle par le texte d’origine ?'))) return;
                             form.transform((d) => ({ ...d, reset: true }));
                             form.put(`/emails/modeles/${tpl.id}`, { preserveScroll: true, onSuccess: onDone });
                         }}
@@ -164,9 +165,9 @@ function CampaignForm({ offers, onDone }: { offers: Offer[]; onDone: () => void 
     const form = useForm({ segment: 'active', offer_id: offers[0]?.id ?? 0, subject: '', message: '' });
     return (
         <form
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
                 e.preventDefault();
-                if (confirm('Envoyer cet e-mail maintenant ?')) form.post('/emails/campagnes', { preserveScroll: true, onSuccess: (page) => !page.flash.error && onDone() });
+                if (await ask({ message: 'Envoyer cet e-mail maintenant ?', confirm: 'Envoyer' })) form.post('/emails/campagnes', { preserveScroll: true, onSuccess: (page) => !page.flash.error && onDone() });
             }}
             className="space-y-3"
         >

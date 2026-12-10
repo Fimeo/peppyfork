@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { fullName, todayISO } from '@/lib/format';
 import type { ClassType, ScheduleTemplate, User } from '@/lib/types';
 import { Badge, Card, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     templates: ScheduleTemplate[];
@@ -196,11 +197,11 @@ function TemplateForm({ template, types, coaches, onDone }: { template?: Schedul
             <div className="col-span-2 flex justify-between gap-2">
                 {template ? (
                     <button type="button" className="btn btn-danger" onClick={() =>
-                            confirm(
+                            ask(
                                 form.data.apply_to_upcoming
                                     ? 'Retirer ce créneau du planning type et ses séances à venir sans inscrit ?'
                                     : 'Retirer ce créneau du planning type ? Les séances déjà générées restent.',
-                            ) && router.delete(`/planning/modeles/${template.id}`, { data: { apply_to_upcoming: form.data.apply_to_upcoming }, onSuccess: onDone })
+                            ).then((ok) => ok && router.delete(`/planning/modeles/${template.id}`, { data: { apply_to_upcoming: form.data.apply_to_upcoming }, onSuccess: onDone }))
                         }>
                         Supprimer
                     </button>

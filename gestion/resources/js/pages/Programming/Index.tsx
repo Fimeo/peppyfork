@@ -6,6 +6,7 @@ import { time, todayISO } from '@/lib/format';
 import type { ClassSession, SharedProps, Workout } from '@/lib/types';
 import { Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
 import { addDays, dayLabel, statuses, visibilities } from '@/lib/workout';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     week: string;
@@ -85,12 +86,11 @@ export default function Programming({ week, workouts, classes }: Props) {
                             <button
                                 className="btn btn-sm"
                                 onClick={() =>
-                                    confirm('Rendre toute la semaine visible aux adhérents ?') &&
-                                    router.put(
+                                    ask('Rendre toute la semaine visible aux adhérents ?').then((ok) => ok && router.put(
                                         '/programmation/semaine/publication',
                                         { week, visibility: 'members' },
                                         { preserveScroll: true },
-                                    )
+                                    ))
                                 }
                             >
                                 Publier la semaine aux adhérents

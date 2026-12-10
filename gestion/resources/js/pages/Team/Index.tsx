@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { euros, relative, roleLabel } from '@/lib/format';
 import type { SharedProps, User } from '@/lib/types';
 import { Avatar, Badge, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 export default function TeamIndex({ team }: { team: User[] }) {
     const [editing, setEditing] = useState<User | 'new' | null>(null);
@@ -105,7 +106,7 @@ function StaffForm({ user, onDone }: { user?: User; onDone: () => void }) {
             {!user && <p className="col-span-2 text-xs text-muted">Un mot de passe provisoire lui est envoyé par e-mail.</p>}
             <div className="col-span-2 flex justify-between gap-2">
                 {user ? (
-                    <button type="button" className="btn" onClick={() => confirm('Envoyer un nouveau mot de passe provisoire ?') && router.post(`/equipe/${user.id}/mot-de-passe`, {}, { preserveScroll: true })}>
+                    <button type="button" className="btn" onClick={() => ask('Envoyer un nouveau mot de passe provisoire ?').then((ok) => ok && router.post(`/equipe/${user.id}/mot-de-passe`, {}, { preserveScroll: true }))}>
                         Nouveau mot de passe
                     </button>
                 ) : (

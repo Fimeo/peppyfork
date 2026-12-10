@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { date, fullName } from '@/lib/format';
 import type { SharedProps, StaffTask, User } from '@/lib/types';
 import { Badge, Card, Empty, Icon, Modal, PageHeader, Tabs } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 type View = 'mine' | 'all' | 'overdue' | 'done';
 
@@ -111,8 +112,7 @@ export default function TasksIndex({ tasks, filters, counts, staff }: Props) {
                                             className="btn btn-sm btn-danger"
                                             aria-label="Supprimer"
                                             onClick={() =>
-                                                confirm('Supprimer cette tâche ?') &&
-                                                router.delete(`/taches/${t.id}`, { preserveScroll: true })
+                                                ask('Supprimer cette tâche ?').then((ok) => ok && router.delete(`/taches/${t.id}`, { preserveScroll: true }))
                                             }
                                         >
                                             <Icon name="trash" className="size-3.5" />

@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { audienceLabel, classLabel, fullName, postAudience, relative } from '@/lib/format';
 import type { ClassSession, FeedAudience, FeedPost, SharedProps } from '@/lib/types';
 import { Badge, Empty, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 const audiences: FeedAudience[] = ['active', 'class', 'all', 'former'];
 
@@ -50,7 +51,7 @@ export default function Feed({ posts, classes }: { posts: FeedPost[]; classes: C
                             <button className="btn btn-sm" onClick={() => setEditing(p)}>
                                 <Icon name="edit" className="size-3.5" /> Modifier
                             </button>
-                            <button className="btn btn-sm btn-danger" onClick={() => confirm('Supprimer cette publication ?') && router.delete(`/feed/${p.id}`, { preserveScroll: true })}>
+                            <button className="btn btn-sm btn-danger" onClick={() => ask('Supprimer cette publication ?').then((ok) => ok && router.delete(`/feed/${p.id}`, { preserveScroll: true }))}>
                                 Supprimer
                             </button>
                         </div>

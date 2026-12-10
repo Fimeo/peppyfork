@@ -39,6 +39,7 @@ import {
     visibilities,
     type WorkoutStatus,
 } from '@/lib/workout';
+import { ask } from '@/lib/confirm';
 
 interface Locked {
     class_type_id: number | null;
@@ -153,14 +154,19 @@ export default function ProgrammingDay(props: Props) {
     const [selected, setSelected] = useState(() => initialKey(page.url, targets));
     const target = targets.find((t) => t.key === selected) ?? targets[0];
     const dirty = useRef(false);
-    const confirmLeave = () => !dirty.current || confirm(leave);
+    const confirmLeave = async () => !dirty.current || (await ask({ message: leave, confirm: 'Abandonner' }));
 
     useEffect(() => {
         const offBefore = router.on('before', (event) => {
             const visit = event.detail.visit;
-            if (visit.method !== 'get' || visit.only.length > 0) return;
-            if (!confirmLeave()) return false;
-            dirty.current = false;
+            if (visit.method !== 'get' || visit.only.length > 0 || !dirty.current) return;
+            // The dialog answers later: stop this visit and make it again once confirmed.
+            confirmLeave().then((ok) => {
+                if (!ok) return;
+                dirty.current = false;
+                router.visit(visit.url, { preserveScroll: visit.preserveScroll, preserveState: visit.preserveState });
+            });
+            return false;
         });
         const onUnload = (e: BeforeUnloadEvent) => {
             if (dirty.current) e.preventDefault();
@@ -172,14 +178,14 @@ export default function ProgrammingDay(props: Props) {
         };
     }, []);
 
-    const select = (key: string) => {
-        if (key === target?.key || !confirmLeave()) return;
+    const select = async (key: string) => {
+        if (key === target?.key || !(await confirmLeave())) return;
         dirty.current = false;
         setSelected(key);
     };
 
-    const programApart = (classId: number) => {
-        if (!confirmLeave()) return;
+    const programApart = async (classId: number) => {
+        if (!(await confirmLeave())) return;
         router.post(
             `/cours/${classId}/seance`,
             {},
@@ -244,9 +250,9 @@ export default function ProgrammingDay(props: Props) {
                             <select
                                 className="field w-auto shrink-0 py-1.5 text-sm lg:mt-2 lg:w-full"
                                 value=""
-                                onChange={(e) => {
+                                onChange={async (e) => {
                                     const id = Number(e.target.value);
-                                    if (!id || !confirmLeave()) return;
+                                    if (!id || !(await confirmLeave())) return;
                                     dirty.current = false;
                                     setExtra((x) => [...x, id]);
                                     setSelected(`type-${id}`);
@@ -428,9 +434,9 @@ function WorkoutEditor({
         addBlock({ kind: 'metcon', title: 'WOD', format: b.format, time_cap_min: b.cap, content: b.content });
         if (!form.data.title) form.setData((d) => ({ ...d, title: b.name }));
     };
-    const takeFrom = (w: Workout) => {
+    const takeFrom = async (w: Workout) => {
         const filled = form.data.title || blocks.some((b) => b.content.trim());
-        if (filled && !confirm('Remplacer le contenu actuel par cette séance ?')) return;
+        if (filled && !(await ask('Remplacer le contenu actuel par cette séance ?'))) return;
         form.setData((d) => ({
             ...d,
             title: w.title,
@@ -654,15 +660,14 @@ function WorkoutEditor({
                             type="button"
                             className="btn btn-sm btn-danger"
                             onClick={() =>
-                                confirm(
+                                ask(
                                     isOwnClass
                                         ? 'Ce cours reprendra la séance de son type. Continuer ?'
                                         : 'Supprimer cette séance ?',
-                                ) &&
-                                router.delete(`/programmation/${workout.id}`, {
+                                ).then((ok) => ok && router.delete(`/programmation/${workout.id}`, {
                                     preserveScroll: true,
                                     onSuccess: () => isOwnClass && target.parent && onSelect(target.parent),
-                                })
+                                }))
                             }
                         >
                             <Icon name="trash" className="size-4" />{' '}

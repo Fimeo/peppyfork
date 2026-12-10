@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { dateTime, euros, fullName, paymentStatusLabel, saleMethodLabel } from '@/lib/format';
 import type { Product, Sale, SharedProps, StockMovement } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, PageHeader, Stat, statusTone } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     products: Product[];
@@ -182,8 +183,7 @@ export default function ShopIndex({ products, archived, sales, movements, summar
                                                     className="btn btn-sm"
                                                     title="Retirer de la boutique"
                                                     onClick={() =>
-                                                        confirm(`Retirer ${p.name} de la boutique ? Déjà vendu, il est archivé et reste dans l'historique ; jamais vendu, il est supprimé.`) &&
-                                                        router.delete(`/produits/${p.id}`, { preserveScroll: true })
+                                                        ask(`Retirer ${p.name} de la boutique ? Déjà vendu, il est archivé et reste dans l'historique ; jamais vendu, il est supprimé.`).then((ok) => ok && router.delete(`/produits/${p.id}`, { preserveScroll: true }))
                                                     }
                                                 >
                                                     <Icon name="trash" className="size-3.5" />
@@ -250,7 +250,7 @@ export default function ShopIndex({ products, archived, sales, movements, summar
                                         <Badge>Annulée</Badge>
                                     ) : (
                                         isAdmin && (
-                                            <button className="btn btn-sm" onClick={() => confirm('Annuler la vente et remettre les articles en stock ?') && router.post(`/ventes/${s.id}/annulation`, {}, { preserveScroll: true })}>
+                                            <button className="btn btn-sm" onClick={() => ask('Annuler la vente et remettre les articles en stock ?').then((ok) => ok && router.post(`/ventes/${s.id}/annulation`, {}, { preserveScroll: true }))}>
                                                 Annuler
                                             </button>
                                         )

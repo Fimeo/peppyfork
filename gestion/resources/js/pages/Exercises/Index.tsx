@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { categories, scoreTypeLabel, scoreTypes } from '@/lib/performance';
 import type { Exercise, ExerciseCategory, ScoreType, SharedProps } from '@/lib/types';
 import { Badge, Card, Empty, Field, Icon, Modal, PageHeader, Toggle } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 export default function Exercises({ exercises }: { exercises: Exercise[] }) {
     const { auth } = usePage<SharedProps>().props;
@@ -169,8 +170,7 @@ function ExerciseForm({ exercise, onDone }: { exercise?: Exercise; onDone: () =>
                         type="button"
                         className="btn btn-danger"
                         onClick={() =>
-                            confirm(`Supprimer « ${exercise.name} » ?`) &&
-                            router.delete(`/mouvements/${exercise.id}`, { onSuccess: onDone })
+                            ask(`Supprimer « ${exercise.name} » ?`).then((ok) => ok && router.delete(`/mouvements/${exercise.id}`, { onSuccess: onDone }))
                         }
                     >
                         Supprimer

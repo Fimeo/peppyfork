@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { date, day, euros, fullName, hours, time, todayISO } from '@/lib/format';
 import type { ClassSession, CoachHours, CoachTimeEntry, SharedProps, User } from '@/lib/types';
 import { Avatar, Card, Empty, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     month: string;
@@ -136,7 +137,7 @@ export default function Hours({ month, coachId, report, entries, classes, coache
                                             {date(e.date)} · {e.coach ? fullName(e.coach) : ''} {e.note && `· ${e.note}`}
                                         </span>
                                     </span>
-                                    <button className="btn btn-sm" onClick={() => confirm('Supprimer cette saisie ?') && router.delete(`/heures/${e.id}`, { preserveScroll: true })} aria-label="Supprimer">
+                                    <button className="btn btn-sm" onClick={() => ask('Supprimer cette saisie ?').then((ok) => ok && router.delete(`/heures/${e.id}`, { preserveScroll: true }))} aria-label="Supprimer">
                                         <Icon name="trash" className="size-3.5" />
                                     </button>
                                 </li>

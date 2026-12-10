@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { date, euros } from '@/lib/format';
 import type { Invoice, Paginated } from '@/lib/types';
 import { Badge, Empty, Icon, PageHeader, Pagination, paymentTabs, Stat, Tabs } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     invoices: Paginated<Invoice>;
@@ -104,7 +105,7 @@ export default function InvoicesIndex({ invoices, filters, totals }: Props) {
                                             {inv.customer_email && (
                                                 <button
                                                     className="btn btn-sm"
-                                                    onClick={() => confirm(`Envoyer ${inv.number} à ${inv.customer_email} ?`) && router.post(`/factures/${inv.id}/envoi`, {}, { preserveScroll: true })}
+                                                    onClick={() => ask(`Envoyer ${inv.number} à ${inv.customer_email} ?`).then((ok) => ok && router.post(`/factures/${inv.id}/envoi`, {}, { preserveScroll: true }))}
                                                 >
                                                     <Icon name="send" className="size-4" /> Envoyer
                                                 </button>

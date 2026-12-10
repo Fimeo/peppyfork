@@ -5,6 +5,7 @@ import { useFeatures } from '@/lib/features';
 import { euros } from '@/lib/format';
 import type { DunningStep, Payment } from '@/lib/types';
 import { Badge, Field, Modal } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 // InvoiceLinks lists the invoice and credit notes of a payment, each opening its PDF...
 export function InvoiceLinks({ payment }: { payment: Payment }) {
@@ -35,7 +36,7 @@ export function RefundButton({ payment }: { payment: Payment }) {
         return (
             <button
                 className="btn btn-sm"
-                onClick={() => confirm('Marquer ce paiement comme remboursé ?') && router.patch(`/paiements/${payment.id}`, { status: 'refunded' }, { preserveScroll: true })}
+                onClick={() => ask('Marquer ce paiement comme remboursé ?').then((ok) => ok && router.patch(`/paiements/${payment.id}`, { status: 'refunded' }, { preserveScroll: true }))}
             >
                 Rembourser
             </button>

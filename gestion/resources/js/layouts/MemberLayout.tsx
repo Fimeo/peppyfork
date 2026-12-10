@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useFeatures } from '@/lib/features';
 import type { Feature, SharedProps } from '@/lib/types';
 import { Icon, useBoxTheme } from '@/lib/ui';
+import { ConfirmHost } from '@/lib/confirm';
 
 const nav: { href: string; label: string; icon: string; match: string[]; checkin?: boolean; feature?: Feature }[] = [
     { href: '/espace', label: 'Planning', icon: 'calendar', match: ['/espace', '/espace/cours'] },
@@ -84,6 +85,7 @@ export default function MemberLayout({ title, children }: { title: string; child
             <main className="mx-auto max-w-3xl px-4 py-5">
                 {auth.user && <div className="mb-1 text-sm text-muted">Salut {auth.user.first_name}</div>}
                 {children}
+                <ConfirmHost />
             </main>
             <nav
                 aria-label="Navigation"
