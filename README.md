@@ -37,7 +37,7 @@ Les données (planning, réservations, inscrits, perfs, factures) sont redemand�
 | `docs/peppy-schema.graphql` | Schéma de l'API Peppy, lisible (types, requêtes, mutations). |
 | `docs/peppy-schema.json` | Le même schéma brut (introspection GraphQL), pour les outils. |
 
-Le schéma ne dit pas ce qu'un membre a le droit d'appeler. Une requête interdite répond `unauthorized`, comme un jeton expiré : par exemple `getBox`, réservé aux gérants depuis novembre 2026 (les règles de la salle se lisent via `getSlot { box { parameters } }`). L'app ne déconnecte donc que si le jeton lui-même est refusé (`me`).
+Le schéma ne dit pas ce qu'un membre a le droit d'appeler. Une requête interdite répond `unauthorized`, comme un jeton expiré : c'est le cas de `getBox` et, depuis décembre 2026, de `getSlot`, remplacé pour les membres par `getRestrictedSlot`. L'app ne déconnecte donc que si le jeton lui-même est refusé (`me`). Les types « Restricted… » renvoyés aux membres ont moins de champs que leurs équivalents : par exemple, `RestrictedBoxParameters` ne contient plus les règles de la salle.
 
 ## Héberger en ligne
 

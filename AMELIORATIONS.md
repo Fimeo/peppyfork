@@ -11,7 +11,7 @@ Menu du bas : **Planning, Perfs, Stats, Abonnement**. « Mes résas » s'ouvre d
 ### Planning (accueil)
 
 - **Prochaine séance en tête de page**, sur une seule ligne compacte : jour, heure, type de cours et délai (« dans 4 jours »). Un clic ouvre la fiche du cours, le bouton « Voir le WOD » affiche ce jour-là et descend jusqu'au WOD. Il n'apparaît que si le WOD de ce jour-là est publié (vérifié même quand la séance tombe une autre semaine que celle affichée).
-- **Minuteur d'annulation** : le jour de la séance, une petite pastille affiche le temps restant pour annuler, seconde par seconde, puis « fermée ». L'heure limite vient des règles de la salle (2 h avant le cours chez Primal Athletic). Les jours précédents, un petit « ⏳ Annulation 4 j 17 h » reste visible sur la ligne du bouton, sans agrandir la carte.
+- **Minuteur d'annulation** : le jour de la séance, une petite pastille affiche le temps restant pour annuler, seconde par seconde, puis « fermée ». L'heure limite vient des règles de la salle (2 h avant le cours chez Primal Athletic). Les jours précédents, un petit « ⏳ Annulation 4 j 17 h » reste visible sur la ligne du bouton, sans agrandir la carte. *En pause depuis décembre 2026 : Peppy ne donne plus les règles de la salle aux membres.*
 - **Compteurs de la semaine affichée**, en une ligne discrète sous le titre de la semaine : séances réservées par rapport au quota de l'abonnement (« 1/3 séances ») et réservations en cours par rapport à la limite de la salle (« 2/4 résas en cours »).
 - **Liste de cours compacte**, pour en voir le plus possible à l'écran : heure et durée, type de cours, jauge, puis le bouton (Réserver, Annuler…) en pleine largeur dessous sur mobile. Le coach, les inscrits, les invités, les délais et les quotas sont dans la fiche du cours.
 - **Jauge de remplissage** : une case par place, de taille constante d'un cours à l'autre, qui change de couleur quand le cours se remplit, avec un libellé court (« 10 libres », « Complet », « 2 en att. »). La fiche du cours détaille le surbooking (« Complet · 1 en surnombre »).
@@ -75,9 +75,9 @@ Calculées sur **toutes les séances, tous abonnements confondus** :
 ### Abonnement
 
 - Abonnement en cours : séances de la semaine, quotas, séances faites avec cet abonnement.
-- **Renouvellement et paiement** : date de renouvellement automatique (ou de fin, sans renouvellement), durée du réengagement, moyen de paiement et jour de prélèvement, paiement d'avance, suspension en cours. Une alerte rouge signale les paiements impayés, avec le montant.
+- **Renouvellement et paiement** : date de renouvellement automatique (ou de fin, sans renouvellement), moyen de paiement et jour de prélèvement, paiement d'avance. (La durée du réengagement et la suspension en cours ne sont plus fournies par Peppy depuis décembre 2026.) Une alerte rouge signale les paiements impayés, avec le montant.
 - **Documents** : contrat adhérent (PDF) et historique des paiements de chaque abonnement, avec le total payé.
-- **Règles de la salle** en clair : quotas, délai d'annulation, fin des inscriptions, ouverture du planning, confirmation sur place, liste d'attente.
+- **Règles de la salle** en clair : quotas, délai d'annulation, fin des inscriptions, ouverture du planning, confirmation sur place, liste d'attente. *En pause depuis décembre 2026 : Peppy ne donne plus ces règles aux membres.*
 - **Anciens abonnements** (expirés) dans un bloc repliable.
 - **Autres achats** (caisse) repliables, avec le total et le nom des produits.
 
@@ -94,7 +94,7 @@ Calculées sur **toutes les séances, tous abonnements confondus** :
 | Problème | Conséquence | Solution |
 | --- | --- | --- |
 | Le champ `createdAt` d'une réservation fait échouer `getSlots` en entier. | La liste des inscrits était toujours vide (« Liste non visible »). | Champ retiré de la requête. |
-| `getSlots` ne renvoie plus un cours une fois qu'il a commencé. | Plus d'inscrits sur le cours en cours ou passé. | Passage par `getSlot(id)`, qui fonctionne pour tous les cours. |
+| `getSlots` ne renvoie plus un cours une fois qu'il a commencé. | Plus d'inscrits sur le cours en cours ou passé. | Passage par `getSlot(id)`, qui fonctionne pour tous les cours (puis par `getRestrictedSlot`, voir plus bas). |
 | Deux adresses de CDN coexistent (`peppy-prod-cdn.s3.eu-west-3.amazonaws.com` et `peppy-prod-cdn.s3.amazonaws.com`). | Certaines photos refusées par le cache (erreur 400). | Les deux formes sont acceptées, avec repli sur les initiales si une photo ne charge pas. |
 | Le CDN n'envoie ni `Cache-Control` ni bon type de fichier (`application/octet-stream`). | Photos revérifiées à chaque affichage. | Cache disque et détection du format (JPEG, PNG, WebP…) dans le serveur local. |
 | Les drop-in ne sont pas lisibles par les membres (`Slot.dropin` fait échouer la requête). | Le compteur dit 14/14 mais seuls 13 noms sont visibles. | Écart affiché comme « +1 invité · drop-in / essai ». |
@@ -103,7 +103,10 @@ Calculées sur **toutes les séances, tous abonnements confondus** :
 | Un abonnement « expiré » de 3 minutes, sans séance (erreur de saisie de la salle). | Bruit dans la liste des abonnements. | Les abonnements expirés de moins d'un jour sans séance sont masqués. |
 | Les coachs ne sont pas renseignés sur les cours de cette salle. | Pas de stat « coach préféré ». | Non exploité. |
 | Les records ne se lisent qu'exercice par exercice (`getMyPerformances` exige un `exerciseId`, sur 95 exercices) et `getMyPRsOnExercise` renvoie une liste vide. | Pas de vue « tous mes records ». Interroger les mouvements un par un fait 95 requêtes, et 10 requêtes simultanées font renvoyer une page HTML d'erreur par l'API. | Une seule requête avec un alias GraphQL par mouvement (environ 2,5 s), mémorisation de ceux qui ont des records, calcul des records côté client. |
-| `getBox` (règles de la salle) est réservé aux gérants depuis novembre 2026 et répond `unauthorized`, comme un jeton expiré. | L'app déconnectait juste après la connexion. | Déconnexion seulement si `me` est refusé ; règles lues via `getSlot { box { parameters } }` (vides dans la liste `getSlots`). |
+| `getBox` (règles de la salle) est réservé aux gérants depuis novembre 2026 et répond `unauthorized`, comme un jeton expiré. | L'app déconnectait juste après la connexion. | Déconnexion seulement si `me` est refusé ; règles lues via `getSlot { box { parameters } }` (vides dans la liste `getSlots`), jusqu'à ce que Peppy ferme aussi cette requête en décembre 2026. |
+| `getSlot` répond `unauthorized` aux membres depuis décembre 2026, même pour `getSlot { id }`. | Liste des inscrits vide (« Liste non visible ») alors que l'appli Peppy l'affiche. | Passage par `getRestrictedSlot(id)`, nouvelle requête de Peppy, qui marche aussi pour les cours passés. Son champ `numberOfReservation` fait échouer la requête (erreur du serveur) : il n'est pas demandé. |
+| Depuis décembre 2026, la salle n'est plus renvoyée aux membres que sous sa forme réduite (`RestrictedBox`), dont les paramètres se limitent à `areSlotReservationsVisibleToMembers`. Toutes les requêtes qui renvoient la salle complète (`getSlot`, `getBox`, `getBoxes`, `getSlotTypes`, `getWorkouts`, `getOffers`, `getUserReservations`…) répondent `unauthorized`. | Plus de règles de la salle : délai d'annulation, limite de réservations, fermeture des inscriptions. | Lecture supprimée ; l'app garde ses valeurs par défaut. |
+| Les abonnements renvoyés aux membres (`RestrictedEnrollment`) n'ont plus `lastUse`, `renewalType` ni `suspension` (décembre 2026). | La requête des abonnements échouait en entier (erreur 400) : onglet Abonnement vide. | Champs retirés ; plus de suspension ni de durée de réengagement affichées. |
 | Aucune mutation pour marquer un message de la salle comme lu. | Pas de « lu » partagé avec l'appli Peppy. | Non lu = `hasBeenSeen` faux et plus récent que le dernier message ouvert dans Peppy+ (mémorisé dans le navigateur). |
 | Aucun des 95 mouvements n'a de vidéo ni de description (`Exercise.videoLink`, `description`). | Pas de vidéo de démonstration. | Non exploité. |
 | Certaines photos de coach renvoient 403 sur le CDN Peppy. | Image manquante. | Initiales affichées à la place. |

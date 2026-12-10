@@ -3,7 +3,7 @@ import { computeStats, viewStats } from './stats.js';
 import { viewPerfs, viewExercise, viewWod as viewWodScores, viewEditScore, viewAdd, viewResults, calcGrid, groupRankings, roundKg, norm } from './perfs.js';
 
 // Affichée sous le formulaire de connexion : à augmenter à chaque mise en ligne.
-const VERSION = '1.2.2';
+const VERSION = '1.2.3';
 
 // ---------------------------------------------------------------- utils
 const $ = (s, el = document) => el.querySelector(s);
@@ -70,16 +70,6 @@ const Q = {
   }`,
   refresh: `mutation refreshPeppyToken { refreshPeppyToken { accessToken expiresIn } }`,
   logout: `mutation logoutPeppy { logoutPeppy }`,
-  // getBox est réservé aux gérants : les règles de la salle se lisent via la salle d'un de ses cours
-  // (getSlot ; dans la liste getSlots, ces paramètres reviennent vides).
-  anySlot: `query anySlot($where: SlotSearchInput) { getSlots(where: $where, page: 1, pageSize: 1) { edges { node { id } } } }`,
-  params: `query boxParameters($where: ID!) {
-    getSlot(where: $where) { id box { id parameters {
-      slotPublicationInterval slotClosingReservationInterval
-      slotNoPenaltyCancellationInterval slotClosingConfirmationInterval slotClosingWaitingListUpdateInterval
-      allowLateReservationCancelling maxPendingReservations allowNoShow automaticNoShowOnPendingReservations
-    } } }
-  }`,
   me: `query me { me { user { id firstname lastname avatar email } boxes { id name logo address } } }`,
   boxes: `query getMyBoxes($page: Int, $pageSize: Int) {
     getMyBoxes(page: $page, pageSize: $pageSize) { edges { node { id name logo address } } }
@@ -95,9 +85,10 @@ const Q = {
       } }
     }
   }`,
-  // getSlots ignore les créneaux déjà commencés : on passe par getSlot pour les inscrits.
-  participants: `query getSlot($where: ID!) {
-    getSlot(where: $where) { id reservation { id status waitlistPosition user { id firstname lastname avatar } } }
+  // getSlot est refusé aux membres (« unauthorized ») : getRestrictedSlot le remplace, cours passés compris.
+  // Ne pas y demander numberOfReservation, qui fait échouer la requête côté Peppy.
+  participants: `query getRestrictedSlot($where: ID!) {
+    getRestrictedSlot(where: $where) { id reservation { id status waitlistPosition user { id firstname lastname avatar } } }
   }`,
   myReservations: `query getMyReservations($range: DateRangeInput, $statuses: [ReservationStatus!], $page: Int, $pageSize: Int) {
     getMyReservations(range: $range, statuses: $statuses, page: $page, pageSize: $pageSize) {
@@ -131,9 +122,8 @@ const Q = {
   enrollments: `query getMyEnrollments($statuses: [EnrollmentStatus!], $page: Int, $pageSize: Int) {
     getMyEnrollments(statuses: $statuses, page: $page, pageSize: $pageSize) {
       edges { node {
-        id status startDate endDate creditBalance nextCreditRechargeDate lastUse
-        renewal renewalType debitDay paymentMethod upfrontPayment
-        suspension { startDate endDate }
+        id status startDate endDate creditBalance nextCreditRechargeDate
+        renewal debitDay paymentMethod upfrontPayment
         unpaidInvoices { id total currency dueDate }
         contract { name url }
         offer { id title type price currency duration durationUnit box { id name } entries { frequency maxPerDay maxPerMonth max } contract { name url } }
@@ -345,24 +335,11 @@ async function loadBoxes() {
   if (!state.boxes.length) state.boxes = nodes((await gql(Q.boxes, { page: 1, pageSize: 50 })).getMyBoxes);
   if (!state.boxes.some((b) => b.id === state.boxId)) state.boxId = state.boxes[0]?.id || null;
   store.set('peppy.box', state.boxId);
-  loadParams();
 }
 
-// Règles de la salle (délais d'annulation, limite de réservations…) : facultatif.
-async function loadParams() {
-  const id = state.boxId;
-  if (!id || state.params[id]) return;
-  try {
-    const now = new Date();
-    const where = { boxId: [id], start: addDays(now, -30).toISOString(), end: addDays(now, 30).toISOString() };
-    const slotId = nodes((await gql(Q.anySlot, { where })).getSlots)[0]?.id;
-    if (!slotId) return; // aucun cours sur la période : on réessaiera plus tard
-    const box = (await gql(Q.params, { where: slotId })).getSlot?.box;
-    if (box?.id !== id || !box.parameters) return;
-    state.params[id] = box.parameters;
-    render();
-  } catch (e) { console.warn('params', e); }
-}
+// Règles de la salle (délais d'annulation, limite de réservations…) : Peppy ne les montre plus aux
+// membres (getSlot, getBox… répondent « unauthorized », et Box.parameters des requêtes autorisées ne
+// contient plus que areSlotReservationsVisibleToMembers). On garde les valeurs par défaut.
 const params = () => state.params[state.boxId] || {};
 
 async function fetchAll(query, key, variables, pageSize = 200, maxPages = 10) {
@@ -1101,21 +1078,14 @@ function enrollDocs(e) {
 }
 
 const PAY_METHOD = { SEPA: 'Prélèvement SEPA', SEPA_AUTO: 'Prélèvement SEPA', CARD: 'Carte bancaire', VIAPEPPY: 'Paiement via Peppy', CASH: 'Espèces', CHEQUE: 'Chèque' };
-const UNIT = { YEAR: ['an', 'ans'], MONTH: ['mois', 'mois'], WEEK: ['semaine', 'semaines'], DAY: ['jour', 'jours'] };
-const fmtPeriod = (n, unit) => (n && UNIT[unit] ? `${n} ${UNIT[unit][n > 1 ? 1 : 0]}` : '');
 
-// Renouvellement, paiement, suspension et impayés d'un abonnement en cours.
+// Renouvellement, paiement et impayés d'un abonnement en cours (Peppy ne montre plus aux membres
+// la suspension ni le type de renouvellement : lastUse, renewalType et suspension font échouer la requête).
 function renewalInfo(e) {
-  const now = new Date();
   const rows = [];
-  const susp = e.suspension;
-  if (susp?.startDate && (!susp.endDate || new Date(susp.endDate) > now)) {
-    rows.push(['Suspension', susp.endDate ? `du ${fmtDate(susp.startDate)} au ${fmtDate(susp.endDate)}` : `depuis le ${fmtDate(susp.startDate)}`]);
-  }
-  if (e.endDate && new Date(e.endDate) > now) {
-    const period = e.renewalType === 'COMMITMENT_DURATION' ? fmtPeriod(e.offer?.duration, e.offer?.durationUnit) : '';
+  if (e.endDate && new Date(e.endDate) > new Date()) {
     rows.push(e.renewal
-      ? ['Renouvellement', `automatique le ${fmtDate(e.endDate)}${period ? `, pour ${period}` : ''}`]
+      ? ['Renouvellement', `automatique le ${fmtDate(e.endDate)}`]
       : ['Fin', `le ${fmtDate(e.endDate)}, sans renouvellement`]);
   }
   const method = PAY_METHOD[e.paymentMethod];
@@ -1223,11 +1193,17 @@ function sheetActions(s, r) {
   return `${main}<button class="btn block ghost" data-action="close" autofocus>Fermer</button>`;
 }
 
+const withUser = (node) => (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
+
+async function fetchParticipants(s) {
+  return (await gql(Q.participants, { where: s.id })).getRestrictedSlot;
+}
+
 async function loadParticipants(s) {
   const el = $('#people');
   try {
-    const node = (await gql(Q.participants, { where: s.id })).getSlot;
-    const people = (node?.reservation || []).filter((x) => x && x.user && x.status !== 'CANCELLED');
+    const node = await fetchParticipants(s);
+    const people = withUser(node);
     if (!el.isConnected) return;
     const inList = people.filter((p) => p.status !== 'WAITING');
     const guests = Math.max(0, (s.numberOfReservation ?? 0) - inList.length);
