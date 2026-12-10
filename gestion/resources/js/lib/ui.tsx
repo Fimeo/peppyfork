@@ -307,6 +307,7 @@ export function Toggle({
 export const settingsTabs = [
     { key: 'box', href: '/parametres', label: 'La box' },
     { key: 'billing', href: '/parametres/facturation', label: 'Facturation & relances' },
+    { key: 'features', href: '/parametres/fonctionnalites', label: 'Fonctionnalités' },
 ];
 
 export const paymentTabs = [

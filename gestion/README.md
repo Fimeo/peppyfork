@@ -192,7 +192,9 @@ Une fonctionnalité éteinte disparaît des menus et des pages, ses adresses ré
 - Une box créée ensuite démarre avec la base seule.
 - Les données d'une fonctionnalité éteinte restent en base et reviennent quand on la rallume.
 
-Les valeurs sont dans la table `features` : une ligne par fonctionnalité et par box, avec la portée `Box|<id>`. Pour les changer :
+Le gérant et l'accueil les allument ou les éteignent dans **Paramètres → Fonctionnalités**. Chaque interrupteur s'applique tout de suite et s'inscrit dans l'historique. « Connexion par code » demande que l'API adhérent soit allumée.
+
+Les valeurs sont dans la table `features` : une ligne par fonctionnalité et par box, avec la portée `Box|<id>`. On peut aussi les changer en ligne de commande :
 
 ```sh
 go run . features                    # liste, avec l'état pour la box

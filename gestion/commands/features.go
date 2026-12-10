@@ -111,12 +111,8 @@ func chosenFeatures(names []string, all bool) ([]features.Flag, error) {
 		return nil, fmt.Errorf("nomme au moins une fonctionnalité, ou passe --all")
 	}
 	for _, name := range names {
-		found := false
-		for _, info := range features.Catalogue {
-			if info.Flag.Name() == name {
-				chosen, found = append(chosen, info.Flag), true
-			}
-		}
+		info, found := features.Find(name)
+		chosen = append(chosen, info.Flag)
 		if !found {
 			known := []string{}
 			for _, info := range features.Catalogue {

@@ -131,3 +131,16 @@ func EnableAll(ctx context.Context, box *models.BoxSettings) error {
 	}
 	return nil
 }
+
+// Requires names, for a feature that only works with another, the one it needs.
+var Requires = map[string]Flag{LoginCodes.Name(): MemberAPI}
+
+// Find is the catalogue entry of a feature, by its name.
+func Find(name string) (Info, bool) {
+	for _, info := range Catalogue {
+		if info.Flag.Name() == name {
+			return info, true
+		}
+	}
+	return Info{}, false
+}

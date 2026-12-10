@@ -103,3 +103,37 @@ func TestSwitchedOffFeaturesRunNothingInTheBackground(t *testing.T) {
 	}
 	client.AssertDatabaseCount("invoices", 0)
 }
+
+func TestManagersSwitchFeaturesFromTheSettings(t *testing.T) {
+	client, _ := newBox(t)
+	client.Get("/parametres/fonctionnalites").AssertOK().AssertInertia("Settings/Features").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Count("catalogue", len(features.Catalogue)).Equals("catalogue.0.name", "programming").Equals("catalogue.0.on", true).Equals("features.feed", true)
+		})
+
+	client.PutJSON("/parametres/fonctionnalites/feed", map[string]bool{"on": false}).AssertFlash("toast", "Actus : éteinte")
+	client.Get("/feed").AssertNotFound()
+	client.AssertDatabaseHas("audit_logs", map[string]any{"entity_type": "feature", "summary": "Fonctionnalité « Actus » désactivée"})
+
+	client.PutJSON("/parametres/fonctionnalites/feed", map[string]bool{"on": true})
+	client.Get("/feed").AssertOK()
+	client.PutJSON("/parametres/fonctionnalites/nope", map[string]bool{"on": true}).AssertNotFound()
+}
+
+func TestLoginCodesWaitForTheMemberAPI(t *testing.T) {
+	client, _ := newBox(t)
+	switchOff(t, client, features.MemberAPI, features.LoginCodes)
+
+	client.PutJSON("/parametres/fonctionnalites/login_codes", map[string]bool{"on": true}).
+		AssertFlash("error", "Allume d'abord « API adhérent & Peppy+ » : Connexion par code en a besoin.")
+	if on, _ := features.On(client.Context(), features.LoginCodes); on {
+		t.Error("login codes switched on without the member API")
+	}
+}
+
+func TestOnlyManagersSwitchFeatures(t *testing.T) {
+	client, _ := newBox(t)
+	coach := client.Create(factories.Coach)
+	client.ActingAs(&coach).Get("/parametres/fonctionnalites").AssertForbidden()
+	client.ActingAs(&coach).PutJSON("/parametres/fonctionnalites/feed", map[string]bool{"on": false}).AssertForbidden()
+}

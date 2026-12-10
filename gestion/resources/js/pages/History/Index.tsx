@@ -18,6 +18,7 @@ export const entityLabel: Record<string, string> = {
     offer: 'Formule',
     subscription: 'Abonnement',
     payment: 'Paiement',
+    feature: 'Fonctionnalité',
     promo_code: 'Code promo',
     product: 'Produit',
     sale: 'Vente',

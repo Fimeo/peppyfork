@@ -29,6 +29,7 @@ import (
 	"app/handlers/emails"
 	"app/handlers/emailtemplates"
 	"app/handlers/exercises"
+	"app/handlers/featuresettings"
 	"app/handlers/feedposts"
 	"app/handlers/gallery"
 	"app/handlers/guests"
@@ -316,6 +317,8 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/parametres", settings.Update)
 	route.Get("/parametres/facturation", billingsettings.Show)
 	route.Put("/parametres/facturation", billingsettings.Update)
+	route.Get("/parametres/fonctionnalites", featuresettings.Index)
+	route.Put("/parametres/fonctionnalites/{feature}", featuresettings.Update)
 
 	optional(route, features.Programming, func(route *routing.Router) {
 		route.Put("/programmation/semaine/publication", workoutpublications.Update)
