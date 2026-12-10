@@ -42,7 +42,11 @@ export default function MemberShop({ items, code, classes, can_trial, prices }: 
     return (
         <MemberLayout title="Formules">
             <h1 className="h-display mb-1 text-4xl">Formules</h1>
-            <p className="mb-4 text-sm text-muted">Choisis ta formule, un drop-in ou ta séance d'essai, et paie en ligne.</p>
+            <p className="mb-4 text-sm text-muted">
+                {can_trial
+                    ? "Choisis ta formule, un drop-in ou ta séance d'essai, et paie en ligne."
+                    : 'Choisis ta formule ou un drop-in, et paie en ligne.'}
+            </p>
 
             <form
                 className="card mb-5 flex items-end gap-2 p-4"

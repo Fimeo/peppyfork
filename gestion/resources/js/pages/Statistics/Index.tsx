@@ -428,7 +428,7 @@ export default function Statistics({ kind, report, today }: Props) {
                     title="Encaissements et prévisions"
                     className="xl:col-span-2"
                     actions={
-                        <span className="flex gap-2">
+                        <span className="flex flex-wrap justify-end gap-2">
                             <Export table="revenus" query={query} label="Encaissements" />
                             <Export table="previsions" query={query} label="Prévisions" />
                         </span>
