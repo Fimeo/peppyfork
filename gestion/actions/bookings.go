@@ -235,6 +235,27 @@ func bookGuest(ctx context.Context, class models.Class, member models.User, gues
 	return booking, err
 }
 
+// CancelOwnBooking is a member cancelling their own booking, before the class starts. It tells
+// whether the cancellation came late, so the session counts.
+func CancelOwnBooking(ctx context.Context, booking models.Booking, member models.User) (late bool, err error) {
+	if booking.UserID == nil || *booking.UserID != member.ID || !booking.IsActive() {
+		return false, &db.NotFoundError{Table: "bookings"}
+	}
+	class, err := model.Find[models.Class](ctx, booking.ClassID)
+	if err != nil {
+		return false, err
+	}
+	if !class.StartsAt.After(date.Now(ctx)) {
+		return false, refuse("Ce cours a déjà commencé")
+	}
+	if booking.Status == models.Booked {
+		if late, err = IsLateCancellation(ctx, class); err != nil {
+			return false, err
+		}
+	}
+	return late, CancelBooking(ctx, booking, late, false)
+}
+
 // CancelBooking frees a spot, gives the session back unless it is a late cancellation, and
 // promotes the first person on the waitlist...
 func CancelBooking(ctx context.Context, booking models.Booking, late bool, notify bool) error {

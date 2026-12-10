@@ -3,7 +3,6 @@
 package bookings
 
 import (
-	"net/http"
 	"slices"
 
 	"go.laravel.com/date"
@@ -82,23 +81,8 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if booking.UserID == nil || *booking.UserID != models.CurrentUser(r).ID || !booking.IsActive() {
-		return web.Abort(http.StatusNotFound)
-	}
-	class, err := model.Find[models.Class](r, booking.ClassID)
+	late, err := actions.CancelOwnBooking(r, booking, *models.CurrentUser(r))
 	if err != nil {
-		return web.Fail(err)
-	}
-	if !class.StartsAt.After(date.Now(r)) {
-		return web.Fail(actions.Refusal{Message: "Ce cours a déjà commencé"})
-	}
-	late := false
-	if booking.Status == models.Booked {
-		if late, err = actions.IsLateCancellation(r, class); err != nil {
-			return web.Fail(err)
-		}
-	}
-	if err := actions.CancelBooking(r, booking, late, false); err != nil {
 		return web.Fail(err)
 	}
 	cancelled, err := model.Find[models.Booking](r, booking.ID)

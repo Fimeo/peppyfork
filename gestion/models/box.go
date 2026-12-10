@@ -59,6 +59,7 @@ type BoxSettings struct {
 	NoShowBanDays          int64                  `json:"no_show_ban_days" db:",default"`
 	DropinPriceCents       int64                  `json:"dropin_price_cents" db:",default"`
 	TrialPriceCents        int64                  `json:"trial_price_cents" db:",default"`
+	TrialsPerPerson        int64                  `json:"trials_per_person" db:",default"`
 	Notifications          db.JSON[Notifications] `json:"notifications" db:",default"`
 	CheckinQR              bool                   `json:"checkin_qr"`
 	// CheckinRequired makes members who never checked in absent once the class ends; otherwise

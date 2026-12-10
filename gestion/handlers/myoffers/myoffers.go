@@ -39,11 +39,11 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	hadTrial, err := actions.HadTrial(r, me.ID)
+	canTry, err := actions.CanTry(r, me.ID)
 	if err != nil {
 		return web.Fail(err)
 	}
-	if hadTrial {
+	if !canTry {
 		offers = slices.DeleteFunc(offers, func(o models.Offer) bool { return o.Kind == models.Trial })
 	}
 	items := make([]Item, len(offers))
@@ -88,7 +88,7 @@ func Index(r *web.Request) *web.Response {
 		classes[i] = classes[i].ForMembers()
 	}
 	return inertia.Render("MySpace/Shop", inertia.Props{
-		"items": items, "code": code, "classes": classes, "can_trial": !hadTrial,
+		"items": items, "code": code, "classes": classes, "can_trial": canTry,
 		"prices": map[string]int64{"dropin": box.DropinPriceCents, "trial": box.TrialPriceCents},
 	})
 }

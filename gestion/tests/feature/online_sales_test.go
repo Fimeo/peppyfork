@@ -339,5 +339,27 @@ func TestTheTrialIsOnlyForNewcomers(t *testing.T) {
 		props.Equals("can_trial", false).Count("items", 0)
 	})
 	buy(client, member, url.Values{"kind": {"offer"}, "offer_id": {fmt.Sprint(trial.ID)}}).
-		AssertFlash("error", "L'essai est réservé aux nouveaux venus : choisis une autre formule")
+		AssertFlash("error", "Tu as déjà profité de l'essai : choisis un drop-in ou une formule")
+}
+
+func TestABoxCanOfferSeveralTrialsPerPerson(t *testing.T) {
+	client, _ := newBox(t)
+	if _, err := db.Table("box_settings").Update(client.Context(), db.Values{"trials_per_person": 2}); err != nil {
+		t.Fatal(err)
+	}
+	if err := models.ForgetBox(client.Context()); err != nil {
+		t.Fatal(err)
+	}
+	classes := []models.Class{
+		client.Create(factories.Class.State(factories.StartingIn(30 * time.Hour))),
+		client.Create(factories.Class.State(factories.StartingIn(54 * time.Hour))),
+		client.Create(factories.Class.State(factories.StartingIn(78 * time.Hour))),
+	}
+	member := client.Create(factories.User)
+
+	for _, c := range classes {
+		buy(client, member, url.Values{"kind": {"trial"}, "class_id": {fmt.Sprint(c.ID)}})
+	}
+	client.AssertDatabaseCount("bookings", 2)
+	client.AssertDatabaseMissing("bookings", db.Values{"class_id": classes[2].ID})
 }

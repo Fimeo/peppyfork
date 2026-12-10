@@ -61,8 +61,8 @@ func BuyOffer(ctx context.Context, member models.User, offer models.Offer, code 
 		return "", refuse("Cette formule ne se vend pas en ligne : passe à l'accueil")
 	}
 	if offer.Kind == models.Trial {
-		if had, err := HadTrial(ctx, member.ID); err != nil || had {
-			return "", cmp.Or(err, refuse("L'essai est réservé aux nouveaux venus : choisis une autre formule"))
+		if ok, err := CanTry(ctx, member.ID); err != nil || !ok {
+			return "", cmp.Or(err, errNoTrialLeft)
 		}
 	}
 	var promo *models.PromoCode
@@ -112,15 +112,28 @@ func BuyOffer(ctx context.Context, member models.User, offer models.Offer, code 
 	return CheckoutLink(ctx, sub, false)
 }
 
-// HadTrial tells whether a trial is behind the member: they had one, booked or as a formula, or
-// already had a formula of any kind, so they know the box.
-func HadTrial(ctx context.Context, memberID int64) (bool, error) {
-	booked, err := model.Query[models.Booking]().WhereEq("user_id", memberID).WhereEq("kind", "trial").
-		WhereNe("status", models.Cancelled).Exists(ctx)
-	if err != nil || booked {
-		return booked, err
+var errNoTrialLeft = refuse("Tu as déjà profité de l'essai : choisis un drop-in ou une formule")
+
+// CanTry tells whether the member may still take a trial: the box allows trials, they never had a
+// formula other than a trial, and they took fewer trials than the box allows per person.
+func CanTry(ctx context.Context, memberID int64) (bool, error) {
+	box, err := models.Box(ctx)
+	if err != nil || box.TrialsPerPerson <= 0 {
+		return false, err
 	}
-	return model.Query[models.Subscription]().WhereEq("user_id", memberID).WhereNe("status", models.Pending).Exists(ctx)
+	member, err := model.Query[models.Subscription]().WhereEq("user_id", memberID).WhereNe("status", models.Pending).
+		WhereRaw("offer_id in (select id from offers where kind <> 'trial')").Exists(ctx)
+	if err != nil || member {
+		return false, err
+	}
+	booked, err := model.Query[models.Booking]().WhereEq("user_id", memberID).WhereEq("kind", "trial").
+		WhereNe("status", models.Cancelled).Count(ctx)
+	if err != nil {
+		return false, err
+	}
+	bought, err := model.Query[models.Subscription]().WhereEq("user_id", memberID).WhereNe("status", models.Pending).
+		WhereRaw("offer_id in (select id from offers where kind = 'trial')").Count(ctx)
+	return int64(booked+bought) < box.TrialsPerPerson, err
 }
 
 // BuyClass sells a member a drop-in or their trial session on a class, at the box's price. The
@@ -134,12 +147,12 @@ func BuyClass(ctx context.Context, member models.User, class models.Class, kind 
 	price, label := box.DropinPriceCents, "Drop-in"
 	if kind == "trial" {
 		price, label = box.TrialPriceCents, "Séance d'essai"
-		had, err := HadTrial(ctx, member.ID)
+		ok, err := CanTry(ctx, member.ID)
 		if err != nil {
 			return "", err
 		}
-		if had {
-			return "", refuse("Tu as déjà fait ta séance d'essai : choisis un drop-in ou une formule")
+		if !ok {
+			return "", errNoTrialLeft
 		}
 	}
 	if class.IsCancelled() {

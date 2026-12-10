@@ -3,9 +3,6 @@
 package mybookings
 
 import (
-	"net/http"
-
-	"go.laravel.com/date"
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -32,25 +29,10 @@ func Destroy(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	class, err := model.Find[models.Class](r, booking.ClassID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if booking.UserID == nil || *booking.UserID != models.CurrentUser(r).ID {
-		return web.Abort(http.StatusNotFound)
-	}
-	if !class.StartsAt.After(date.Now(r)) {
-		return support.Refuse(r, "Ce cours a déjà commencé")
-	}
-	late := false
-	if booking.Status == models.Booked {
-		if late, err = actions.IsLateCancellation(r, class); err != nil {
-			return web.Fail(err)
-		}
-	}
+	late, err := actions.CancelOwnBooking(r, booking, *models.CurrentUser(r))
 	message := "Réservation annulée"
 	if late {
 		message = "Réservation annulée (hors délai : la séance est décomptée)"
 	}
-	return support.Outcome(r, actions.CancelBooking(r, booking, late, false), message)
+	return support.Outcome(r, err, message)
 }

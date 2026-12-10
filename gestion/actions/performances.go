@@ -189,6 +189,36 @@ func ScoreableWorkouts(ctx context.Context, memberID int64, from, to date.Date) 
 	return scoreable, nil
 }
 
+// Score is what a member types for a WOD.
+type Score struct {
+	Value int64
+	Reps  int64
+	RX    bool
+	Note  string
+}
+
+// ScoreWorkout records a member's own score on a WOD they may score, once.
+func ScoreWorkout(ctx context.Context, member models.User, w models.Workout, score Score) (models.Performance, error) {
+	allowed, err := CanScore(ctx, member.ID, w)
+	if err != nil {
+		return models.Performance{}, err
+	}
+	if !allowed {
+		return models.Performance{}, &db.NotFoundError{Table: "workouts"}
+	}
+	scored, err := model.Query[models.Performance]().WhereEq("workout_id", w.ID).WhereEq("user_id", member.ID).Exists(ctx)
+	if err != nil {
+		return models.Performance{}, err
+	}
+	if scored {
+		return models.Performance{}, refuse("Ton score sur ce WOD est déjà noté : modifie-le plutôt")
+	}
+	p := models.Performance{UserID: member.ID, WorkoutID: &w.ID, Date: w.Date, ScoreType: *w.ScoreType, Value: score.Value,
+		Reps: score.Reps, RX: score.RX, Note: score.Note, EnteredByID: &member.ID}
+	_, err = LogPerformance(ctx, &p)
+	return p, err
+}
+
 // CanScore tells whether the member may score this WOD.
 func CanScore(ctx context.Context, memberID int64, w models.Workout) (bool, error) {
 	scoreable, err := ScoreableWorkouts(ctx, memberID, w.Date, w.Date)

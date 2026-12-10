@@ -435,6 +435,7 @@ export interface BoxSettings {
     no_show_ban_days: number;
     dropin_price_cents: number;
     trial_price_cents: number;
+    trials_per_person: number;
     notifications: Record<string, boolean>;
     checkin_qr: boolean;
     checkin_geo: boolean;

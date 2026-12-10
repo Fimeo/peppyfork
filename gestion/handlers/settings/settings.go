@@ -56,6 +56,7 @@ type Form struct {
 	NoShowBanDays         int64                `json:"no_show_ban_days"`
 	DropinPriceCents      int64                `json:"dropin_price_cents"`
 	TrialPriceCents       int64                `json:"trial_price_cents"`
+	TrialsPerPerson       int64                `json:"trials_per_person"`
 	Notifications         models.Notifications `json:"notifications"`
 	CheckinQR             bool                 `json:"checkin_qr"`
 	CheckinRequired       bool                 `json:"checkin_required"`
@@ -94,6 +95,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BillingAnchor, rule.Required, rule.In(models.AnchorAnniversary, models.AnchorFirstOfMonth)),
 		rule.Field(&f.DropinPriceCents, rule.Min(0)),
 		rule.Field(&f.TrialPriceCents, rule.Min(0)),
+		rule.Field(&f.TrialsPerPerson, rule.Between(0, 10)),
 		rule.Field(&f.NoShowFeeCents, rule.Between(0, 100_000)),
 		rule.Field(&f.NoShowBanAfter, rule.Between(0, 20)),
 		rule.Field(&f.NoShowBanWindowDays, rule.When(f.NoShowBanAfter > 0, rule.Required), rule.Between(0, 365)),
@@ -131,7 +133,7 @@ func Update(r *web.Request) *web.Response {
 		"planning_publish_weekday": form.PlanningPublishDay, "planning_publish_time": form.PlanningPublishTime, "billing_anchor": form.BillingAnchor,
 		"waitlist_enabled":         form.WaitlistEnabled,
 		"late_cancel_uses_session": form.LateCancelUsesSession, "dropin_price_cents": form.DropinPriceCents,
-		"trial_price_cents": form.TrialPriceCents, "notifications": db.NewJSON(form.Notifications),
+		"trial_price_cents": form.TrialPriceCents, "trials_per_person": form.TrialsPerPerson, "notifications": db.NewJSON(form.Notifications),
 		"checkin_required": form.CheckinRequired, "checkin_qr": form.CheckinQR, "checkin_geo": form.CheckinGeo,
 		"latitude": form.Latitude, "longitude": form.Longitude, "checkin_radius_m": form.CheckinRadiusM,
 		"checkin_opens_minutes": form.CheckinOpensMinutes, "checkin_closes_minutes": form.CheckinClosesMinutes,

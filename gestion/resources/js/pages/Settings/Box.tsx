@@ -52,6 +52,7 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
         no_show_ban_days: box.no_show_ban_days || 7,
         dropin_price_cents: box.dropin_price_cents,
         trial_price_cents: box.trial_price_cents,
+        trials_per_person: box.trials_per_person,
         notifications: box.notifications ?? {},
         checkin_qr: box.checkin_qr,
         checkin_geo: box.checkin_geo,
@@ -460,6 +461,20 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                         onChange={(e) =>
                                             form.setData('trial_price_cents', Math.round(Number(e.target.value) * 100))
                                         }
+                                    />
+                                </Field>
+                                <Field
+                                    label="Séances d'essai par personne"
+                                    hint="Avant sa première formule. 0 : pas d'essai"
+                                    error={form.errors.trials_per_person}
+                                >
+                                    <input
+                                        type="number"
+                                        min={0}
+                                        max={10}
+                                        className="field"
+                                        value={form.data.trials_per_person}
+                                        onChange={(e) => form.setData('trials_per_person', Number(e.target.value))}
                                     />
                                 </Field>
                                 <Field label="Fuseau horaire" error={form.errors.timezone}>
