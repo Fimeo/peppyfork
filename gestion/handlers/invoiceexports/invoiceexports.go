@@ -3,7 +3,6 @@
 package invoiceexports
 
 import (
-	"encoding/csv"
 	"fmt"
 	"io"
 	"strconv"
@@ -35,8 +34,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	return web.StreamDownload(name+".csv", func(w io.Writer) error {
 		_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
-		out := csv.NewWriter(w)
-		out.Comma = ';'
+		out := support.NewCSV(w)
 		if err := out.Write(header); err != nil {
 			return err
 		}

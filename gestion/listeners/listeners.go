@@ -34,7 +34,7 @@ var All = slices.Concat(
 	audited[models.Media]("media", "position", "thumb_path"),
 	audited[models.Prospect]("prospect"),
 	audited[models.NoShow]("no_show"),
-	audited[models.MemberNote]("member_note"),
+	audited[models.MemberNote]("member_note", "body"),
 	invoicing,
 )
 
@@ -55,7 +55,7 @@ var invoicing = []laravel.Listener{
 }
 
 // masked columns show in the history that they changed, never their value...
-var masked = []string{"password", "iban", "bic", "iban_holder"}
+var masked = []string{"password", "iban", "bic", "iban_holder", "body"}
 
 type auditable interface {
 	AuditLabel() string

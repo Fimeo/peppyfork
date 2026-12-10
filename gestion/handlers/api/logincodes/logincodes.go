@@ -5,6 +5,7 @@ package logincodes
 import (
 	"database/sql"
 	"errors"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -50,13 +51,17 @@ func Store(r *web.Request) *web.Response {
 	case err != nil:
 		return web.Fail(err)
 	default:
-		if err := actions.SendLoginCode(r, member, form.Channel); err != nil {
+		err := actions.SendLoginCode(r, member, form.Channel)
+		if _, refused := errors.AsType[actions.Refusal](err); refused {
+			// The refusal would tell a stranger that the email has an account.
+			slog.WarnContext(r, "Login code refused.", "user_id", member.ID, "channel", form.Channel, "reason", err.Error())
+		} else if err != nil {
 			return web.Fail(err)
 		}
 	}
 	message := "Si un compte adhérent correspond à cet e-mail, un code vient de t'être envoyé par e-mail."
 	if form.Channel == models.CodeBySMS {
-		message = "Si un compte adhérent correspond à cet e-mail, un code vient d'être envoyé par SMS au numéro enregistré."
+		message = "Si un compte adhérent correspond à cet e-mail, un code vient d'être envoyé par SMS au numéro enregistré. Rien reçu ? Demande-le par e-mail."
 	}
 	return web.JSON(map[string]any{"message": message}).WithStatus(http.StatusAccepted)
 }

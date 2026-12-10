@@ -1,7 +1,6 @@
 package hoursexports
 
 import (
-	"encoding/csv"
 	"fmt"
 	"io"
 
@@ -9,6 +8,7 @@ import (
 
 	"app/actions"
 	"app/handlers/hours"
+	"app/handlers/support"
 )
 
 func Show(r *web.Request) *web.Response {
@@ -23,8 +23,7 @@ func Show(r *web.Request) *web.Response {
 	}
 	return web.StreamDownload("heures-coachs-"+from.Format("2006-01")+".csv", func(w io.Writer) error {
 		_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
-		out := csv.NewWriter(w)
-		out.Comma = ';'
+		out := support.NewCSV(w)
 		_ = out.Write([]string{"Coach", "Cours", "Heures de cours", "Autres heures", "Total heures", "Taux horaire (€)", "Montant (€)", "Participants"})
 		for _, h := range report {
 			_ = out.Write([]string{h.Coach.Name(), fmt.Sprint(h.Classes), decimalHours(h.ClassMinutes), decimalHours(h.OtherMinutes),

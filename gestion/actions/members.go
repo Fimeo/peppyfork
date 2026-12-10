@@ -45,7 +45,12 @@ func ResetPassword(ctx context.Context, user models.User) error {
 	if err != nil {
 		return err
 	}
+	// The new hash ends the member's web sessions, whose fingerprint no longer matches; their API
+	// tokens go too...
 	if err := model.Update(ctx, &user, db.Values{"password": hashed}); err != nil {
+		return err
+	}
+	if err := models.RevokeAPITokens(ctx, user.ID); err != nil {
 		return err
 	}
 	return Notify(ctx, "password_reset", user, map[string]string{"mot_de_passe": password})
@@ -113,6 +118,9 @@ func ArchiveMember(ctx context.Context, member models.User) (bookings, subscript
 			}
 		}
 		bookings, subscriptions = len(upcoming), len(running)
+		if err := models.RevokeAPITokens(ctx, member.ID); err != nil {
+			return err
+		}
 		return model.Update(ctx, &member, db.Values{"status": "archived"})
 	})
 	return bookings, subscriptions, err

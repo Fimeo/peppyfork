@@ -42,8 +42,10 @@ import (
 	"app/handlers/media"
 	"app/handlers/mediapositions"
 	"app/handlers/mediatags"
+	"app/handlers/memberanonymisations"
 	"app/handlers/memberarchives"
 	"app/handlers/memberemails"
+	"app/handlers/memberexports"
 	"app/handlers/memberibans"
 	"app/handlers/membernotes"
 	"app/handlers/memberpasswords"
@@ -282,6 +284,8 @@ func managerRoutes(route *routing.Router) {
 	route.Put("/adherents/{member}", members.Update)
 	route.Post("/adherents/{member}/archive", memberarchives.Store)
 	route.Delete("/adherents/{member}/archive", memberarchives.Destroy)
+	route.Post("/adherents/{member}/anonymisation", memberanonymisations.Store)
+	route.Get("/adherents/{member}/export", memberexports.Show)
 	route.Put("/adherents/{member}/iban", memberibans.Update)
 	route.Post("/adherents/{member}/mot-de-passe", memberpasswords.Store)
 	route.Post("/adherents/{member}/emails", memberemails.Store)

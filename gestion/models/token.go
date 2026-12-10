@@ -39,6 +39,17 @@ func IssueAPIToken(ctx context.Context, user User, device string) (string, error
 	return plain, model.Create(ctx, &token)
 }
 
+// APITokenIdleLimit ends a token its device has not used for this long, so a lost phone does not
+// keep the account open forever.
+const APITokenIdleLimit = 90 * 24 * time.Hour
+
+// RevokeAPITokens signs the member out of the API on every device: after a password change or
+// reset, and when their account is archived.
+func RevokeAPITokens(ctx context.Context, userID int64) error {
+	_, err := model.Query[APIToken]().WhereEq("user_id", userID).Delete(ctx)
+	return err
+}
+
 func HashAPIToken(plain string) string {
 	sum := sha256.Sum256([]byte(plain))
 	return hex.EncodeToString(sum[:])

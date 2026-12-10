@@ -4,7 +4,6 @@ package statisticsexports
 
 import (
 	"context"
-	"encoding/csv"
 	"fmt"
 	"io"
 	"net/http"
@@ -138,8 +137,7 @@ func Show(r *web.Request) *web.Response {
 	name := fmt.Sprintf("statistiques-%s-%s-%s.csv", t.name, p.From, p.Last())
 	return web.StreamDownload(name, func(w io.Writer) error {
 		_, _ = w.Write([]byte{0xEF, 0xBB, 0xBF})
-		out := csv.NewWriter(w)
-		out.Comma = ';'
+		out := support.NewCSV(w)
 		if err := out.Write(t.header); err != nil {
 			return err
 		}

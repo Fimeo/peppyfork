@@ -150,6 +150,9 @@ func ManageStaff(target *User) auth.Ability[User] {
 		if target != nil && target.Role == Owner && user.Role != Owner {
 			return auth.Deny("Seul le gérant peut modifier son propre compte.")
 		}
+		if target != nil && target.Role == Admin && target.ID != user.ID && user.Role != Owner {
+			return auth.Deny("Seul le gérant peut modifier le compte d'un administrateur.")
+		}
 		return nil
 	}
 }

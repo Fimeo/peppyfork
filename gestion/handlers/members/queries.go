@@ -206,6 +206,7 @@ func loadProfile(ctx context.Context, member models.User, manager bool) (inertia
 	}
 	if !manager {
 		stats.Spent, stats.Due = 0, 0
+		member, subs, purchases, emails = forCoaches(member, subs, purchases, emails)
 	}
 	performances, err := actions.PerformanceHistory(ctx, member.ID)
 	if err != nil {
@@ -220,4 +221,24 @@ func loadProfile(ctx context.Context, member models.User, manager bool) (inertia
 		"emails": emails, "history": history, "offers": offers, "stats": stats, "purchases": purchases,
 		"performances": performances, "exercises": exercises,
 	}, nil
+}
+
+// forCoaches leaves out of a member's file what only the managers handle: bank details, prices and
+// the payment provider's references, sales' payments, and the emails' text, which may carry payment
+// links...
+func forCoaches(member models.User, subs []models.Subscription, purchases []models.Sale, emails []models.SentEmail) (models.User, []models.Subscription, []models.Sale, []models.SentEmail) {
+	member.IBANLast4, member.BIC, member.IBANHolder, member.SepaMandateAt = "", "", "", nil
+	member.PaymentProvider, member.PaymentCustomerRef, member.HourlyRateCents = "", "", 0
+	for i := range subs {
+		s := &subs[i]
+		s.PriceCents, s.RegistrationFee, s.DiscountCents, s.PromoCodeID = 0, 0, 0, nil
+		s.PaymentProvider, s.ProviderSubRef, s.CheckoutURL = "", "", ""
+	}
+	for i := range purchases {
+		purchases[i].Payment = nil
+	}
+	for i := range emails {
+		emails[i].Body = ""
+	}
+	return member, subs, purchases, emails
 }

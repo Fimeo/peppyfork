@@ -10,6 +10,7 @@ import (
 	"app/handlers/api/box"
 	"app/handlers/api/checkins"
 	"app/handlers/api/classes"
+	"app/handlers/api/devices"
 	"app/handlers/api/exercises"
 	"app/handlers/api/invoices"
 	"app/handlers/api/logincodes"
@@ -34,6 +35,8 @@ func memberAPI(route *routing.Router) {
 
 	route.Middleware(auth.Via(tokens.User)).Group(func(route *routing.Router) {
 		route.Delete("/tokens/current", tokens.Destroy)
+		route.Get("/devices", devices.Index)
+		route.Delete("/devices/{device}", devices.Destroy)
 		route.Get("/me", profile.Show)
 		route.Get("/classes", classes.Index)
 		route.Get("/classes/{class}", classes.Show)

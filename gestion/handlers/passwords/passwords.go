@@ -35,5 +35,8 @@ func Update(r *web.Request) *web.Response {
 		return web.Invalid("current_password", "Mot de passe actuel incorrect.")
 	}
 	// UpdatePassword keeps this device signed in and logs out every other session and remember-me cookie.
-	return support.Outcome(r, auth.UpdatePassword(r, form.Password), "Mot de passe modifié, tes autres sessions sont déconnectées")
+	if err := auth.UpdatePassword(r, form.Password); err != nil {
+		return web.Fail(err)
+	}
+	return support.Outcome(r, models.RevokeAPITokens(r, me.ID), "Mot de passe modifié, tes autres sessions sont déconnectées")
 }

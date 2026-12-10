@@ -404,9 +404,9 @@ func TestMembersTagOnlyThePeopleWhoCameWithThem(t *testing.T) {
 	path := fmt.Sprintf("/espace/photos/%d/identifications", photo.ID)
 
 	client.ActingAs(&member).PostJSON(path, map[string]any{"user_id": stranger.ID}).
-		AssertFlash("error", "Tu peux identifier seulement les personnes venues à ce cours")
+		AssertFlash("error", "Tu ne peux pas identifier cette personne sur cette photo")
 	client.ActingAs(&stranger).PostJSON(path, map[string]any{"user_id": member.ID}).
-		AssertFlash("error", "Tu peux identifier seulement les personnes venues à ce cours")
+		AssertFlash("error", "Tu ne peux pas identifier cette personne sur cette photo")
 	client.ActingAs(&member).PostJSON(path, map[string]any{"user_id": friend.ID}).AssertFlash("toast", "Personne identifiée")
 	client.ActingAs(&member).PostJSON(path, map[string]any{"user_id": member.ID})
 	client.AssertDatabaseCount("media_tags", 2)

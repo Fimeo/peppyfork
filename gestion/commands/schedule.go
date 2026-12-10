@@ -19,4 +19,5 @@ func Schedule(ctx context.Context, s *schedule.Schedule) {
 	s.Job(jobs.FollowUpFailedPayments{}).DailyAt("08:30").OnOneRunner()
 	s.Job(jobs.RunReminders{}).DailyAt("09:00").OnOneRunner()
 	s.Job(jobs.MarkMissedClasses{}).HourlyAt(10).OnOneRunner()
+	s.Job(jobs.PurgePersonalData{}).DailyAt("02:40").OnOneRunner()
 }

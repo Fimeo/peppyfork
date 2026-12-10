@@ -209,17 +209,17 @@ func TagMember(ctx context.Context, m models.Media, memberID int64, by *models.U
 	if member.Role != models.Member || member.Status != "active" {
 		return refuse("Seuls les adhérents actifs peuvent être identifiés")
 	}
-	if member.PhotoTagsRefused {
-		return refuse("%s ne souhaite pas être identifié(e) sur les photos", member.Name())
-	}
 	if !by.IsStaff() {
 		came, err := CameTo(ctx, *m.ClassID, by.ID, member.ID)
 		if err != nil {
 			return err
 		}
-		if !came {
-			return refuse("Tu peux identifier seulement les personnes venues à ce cours")
+		if !came || member.PhotoTagsRefused {
+			return refuse("Tu ne peux pas identifier cette personne sur cette photo")
 		}
+	}
+	if member.PhotoTagsRefused {
+		return refuse("%s ne souhaite pas être identifié(e) sur les photos", member.Name())
 	}
 	tag, created, err := model.FirstOrCreate[models.MediaTag](ctx,
 		db.Values{"media_id": m.ID, "user_id": member.ID}, db.Values{"tagged_by_id": by.ID})

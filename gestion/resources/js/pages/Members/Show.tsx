@@ -154,15 +154,30 @@ export default function MemberShow({
                         >
                             <Icon name="lock" className="size-4" /> Mot de passe
                         </button>
+                        <a href={`/adherents/${member.id}/export`} className="btn" title="Toutes ses données dans un fichier, pour répondre à sa demande">
+                            Exporter ses données
+                        </a>
                         {archived ? (
-                            <button
-                                className="btn"
-                                onClick={() =>
-                                    router.delete(`/adherents/${member.id}/archive`, { preserveScroll: true })
-                                }
-                            >
-                                Réactiver
-                            </button>
+                            <>
+                                <button
+                                    className="btn"
+                                    onClick={() =>
+                                        router.delete(`/adherents/${member.id}/archive`, { preserveScroll: true })
+                                    }
+                                >
+                                    Réactiver
+                                </button>
+                                <button
+                                    className="btn btn-danger"
+                                    onClick={() =>
+                                        confirm(
+                                            "Effacer définitivement ses données personnelles ? Nom, coordonnées, IBAN, certificat médical, notes et e-mails sont effacés. Les factures et paiements restent, sans nom ni coordonnées. Impossible d'annuler.",
+                                        ) && router.post(`/adherents/${member.id}/anonymisation`, {}, { preserveScroll: true })
+                                    }
+                                >
+                                    Effacer ses données
+                                </button>
+                            </>
                         ) : (
                             <button
                                 className="btn btn-danger"
@@ -234,18 +249,20 @@ export default function MemberShow({
                                                     {live && s.offer && !s.offer.active && (
                                                         <Badge tone="info">Ancienne formule conservée</Badge>
                                                     )}
-                                                    {live && s.offer && s.price_cents !== s.offer.price_cents && (
+                                                    {isAdmin && live && s.offer && s.price_cents !== s.offer.price_cents && (
                                                         <span className="text-xs text-muted">
                                                             tarif de la formule : {euros(s.offer.price_cents)}
                                                         </span>
                                                     )}
                                                 </div>
-                                                <span className="font-semibold">
-                                                    {euros(s.price_cents)}
-                                                    {s.offer?.kind === 'membership' && (
-                                                        <span className="text-xs text-muted"> /mois</span>
-                                                    )}
-                                                </span>
+                                                {isAdmin && (
+                                                    <span className="font-semibold">
+                                                        {euros(s.price_cents)}
+                                                        {s.offer?.kind === 'membership' && (
+                                                            <span className="text-xs text-muted"> /mois</span>
+                                                        )}
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="mt-1 text-xs text-muted">
                                                 Du {date(s.start_date)}
@@ -556,39 +573,41 @@ export default function MemberShow({
                             </p>
                         )}
                     </Card>
-                    <Card
-                        title="Prélèvement SEPA"
-                        actions={
-                            isAdmin && (
-                                <button className="btn btn-sm" onClick={() => setDialog('iban')}>
-                                    {member.iban_last4 ? 'Modifier' : 'Saisir'}
-                                </button>
-                            )
-                        }
-                    >
-                        {member.iban_last4 ? (
-                            <dl className="space-y-2 text-sm">
-                                <Row
-                                    label="IBAN"
-                                    value={<span className="font-mono">•••• •••• {member.iban_last4}</span>}
-                                />
-                                <Row label="Titulaire" value={member.iban_holder} />
-                                <Row label="BIC" value={member.bic} />
-                                <Row
-                                    label="Mandat signé"
-                                    value={member.sepa_mandate_at ? dateTime(member.sepa_mandate_at) : ''}
-                                />
-                                {member.payment_customer_ref && (
+                    {isAdmin && (
+                        <Card
+                            title="Prélèvement SEPA"
+                            actions={
+                                isAdmin && (
+                                    <button className="btn btn-sm" onClick={() => setDialog('iban')}>
+                                        {member.iban_last4 ? 'Modifier' : 'Saisir'}
+                                    </button>
+                                )
+                            }
+                        >
+                            {member.iban_last4 ? (
+                                <dl className="space-y-2 text-sm">
                                     <Row
-                                        label={`Client ${member.payment_provider}`}
-                                        value={<span className="font-mono text-xs">{member.payment_customer_ref}</span>}
+                                        label="IBAN"
+                                        value={<span className="font-mono">•••• •••• {member.iban_last4}</span>}
                                     />
-                                )}
-                            </dl>
-                        ) : (
-                            <p className="text-sm text-muted">Aucun IBAN enregistré.</p>
-                        )}
-                    </Card>
+                                    <Row label="Titulaire" value={member.iban_holder} />
+                                    <Row label="BIC" value={member.bic} />
+                                    <Row
+                                        label="Mandat signé"
+                                        value={member.sepa_mandate_at ? dateTime(member.sepa_mandate_at) : ''}
+                                    />
+                                    {member.payment_customer_ref && (
+                                        <Row
+                                            label={`Client ${member.payment_provider}`}
+                                            value={<span className="font-mono text-xs">{member.payment_customer_ref}</span>}
+                                        />
+                                    )}
+                                </dl>
+                            ) : (
+                                <p className="text-sm text-muted">Aucun IBAN enregistré.</p>
+                            )}
+                        </Card>
+                    )}
                 </div>
             </div>
 

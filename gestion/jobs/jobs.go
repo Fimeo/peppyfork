@@ -28,6 +28,7 @@ var All = []any{
 	CreateFollowUpTasks{},
 	FollowUpFailedPayments{},
 	IssueMissingInvoices{},
+	PurgePersonalData{},
 }
 
 // FollowUpFailedPayments sends the follow-up emails of the refused payments, step by step...
@@ -82,6 +83,15 @@ func (BillMemberships) Handle(ctx context.Context) error {
 	}
 	slog.InfoContext(ctx, "Monthly payments created.", "created", created)
 	return nil
+}
+
+// PurgePersonalData forgets what the box keeps only for a while (actions.PurgePersonalData).
+type PurgePersonalData struct{}
+
+func (PurgePersonalData) Handle(ctx context.Context) error {
+	purged, err := actions.PurgePersonalData(ctx)
+	slog.InfoContext(ctx, "Personal data past its retention purged.", "rows", purged)
+	return err
 }
 
 type DebitDuePayments struct{}

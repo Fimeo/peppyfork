@@ -192,3 +192,17 @@ func TestThePlanningShowsCoachesByNameOnly(t *testing.T) {
 		client.ActingAs(&coach).Get(page).AssertOK().AssertDontSee("0611223344").AssertDontSee(colleague.Email)
 	}
 }
+
+func TestOnlyTheOwnerChangesAnotherAdminsAccount(t *testing.T) {
+	client, owner := newBox(t)
+	admin := client.Create(factories.Admin)
+	other := client.Create(factories.Admin)
+	form := url.Values{"first_name": {"Pirate"}, "last_name": {"Admin"}, "email": {other.Email}, "role": {string(models.Coach)}, "status": {"archived"}}
+
+	client.ActingAs(&admin).Put(fmt.Sprintf("/equipe/%d", other.ID), form).AssertForbidden()
+	client.ActingAs(&admin).Post(fmt.Sprintf("/equipe/%d/mot-de-passe", other.ID), nil).AssertForbidden()
+	client.AssertDatabaseHas("users", db.Values{"id": other.ID, "role": models.Admin, "status": "active"})
+
+	client.ActingAs(&owner).Put(fmt.Sprintf("/equipe/%d", other.ID), form)
+	client.AssertDatabaseHas("users", db.Values{"id": other.ID, "role": models.Coach})
+}

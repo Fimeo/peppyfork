@@ -37,6 +37,14 @@ func User(r *web.Request) (*models.User, error) {
 		return nil, nil
 	}
 	now := date.Now(r)
+	lastUse := token.CreatedAt
+	if token.LastUsedAt != nil {
+		lastUse = *token.LastUsedAt
+	}
+	if now.Sub(lastUse) > models.APITokenIdleLimit {
+		_, err := model.Query[models.APIToken]().WhereEq("id", token.ID).Delete(r)
+		return nil, err
+	}
 	if token.LastUsedAt == nil || now.Sub(*token.LastUsedAt) > time.Hour {
 		if err := model.Update(r, &token, db.Values{"last_used_at": now}); err != nil {
 			slog.WarnContext(r, "API token use could not be recorded.", "token_id", token.ID, "error", err)
