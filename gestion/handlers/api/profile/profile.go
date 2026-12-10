@@ -8,23 +8,25 @@ import (
 
 	"app/actions"
 	"app/handlers/api"
+	"app/handlers/api/subscriptions"
 	"app/models"
 )
 
 func Show(r *web.Request) *web.Response {
 	me := models.CurrentUser(r)
-	membership, err := actions.MembershipAt(r, me.ID, date.Now(r))
+	current, err := actions.MembershipAt(r, me.ID, date.Now(r))
 	if err != nil {
 		return web.Fail(err)
 	}
-	if membership.Subscription != nil {
-		membership.Subscription = subscriptionFor(*membership.Subscription)
+	shown := membership{Membership: current}
+	if sub := current.Subscription; sub != nil {
+		shown.Subscription = new(subscriptions.Of(*sub))
 	}
-	return web.JSON(map[string]any{"user": api.ProfileOf(*me), "membership": membership})
+	return web.JSON(map[string]any{"user": api.ProfileOf(*me), "membership": shown})
 }
 
-// subscriptionFor keeps the payment provider's references out of what the member reads.
-func subscriptionFor(sub models.Subscription) *models.Subscription {
-	sub.ProviderSubRef, sub.CheckoutURL, sub.PaymentProvider = "", "", ""
-	return &sub
+// membership is what the member's formula allows, its formula shown as the API shows formulas...
+type membership struct {
+	actions.Membership
+	Subscription *subscriptions.Subscription `json:"subscription"`
 }

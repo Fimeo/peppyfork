@@ -137,6 +137,9 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 
 	link := ""
 	if !provider.Enabled() {
+		if !DemoPayments(ctx) {
+			return "", errNoOnlinePayment
+		}
 		// The demo page acts on a subscription without logging in: only a signed link opens it...
 		link, err = urls.TemporarySignedRoute(ctx, "demo-payment", 7*24*time.Hour, "subscription", sub.ID)
 		if err != nil {

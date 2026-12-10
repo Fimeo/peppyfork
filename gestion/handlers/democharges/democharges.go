@@ -13,11 +13,10 @@ import (
 	"app/billing"
 	"app/handlers/demopayments"
 	"app/models"
-	"app/services"
 )
 
 func Show(r *web.Request) *web.Response {
-	if services.From(r).Payments.Enabled() {
+	if !actions.DemoPayments(r) {
 		return web.Abort(http.StatusNotFound)
 	}
 	payment, err := model.Query[models.Payment]().With("user").Find(r, routeID(r))
@@ -35,7 +34,7 @@ func Show(r *web.Request) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	if services.From(r).Payments.Enabled() {
+	if !actions.DemoPayments(r) {
 		return web.Abort(http.StatusNotFound)
 	}
 	payment, err := model.Find[models.Payment](r, routeID(r))

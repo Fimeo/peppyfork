@@ -75,7 +75,13 @@ func Store(r *web.Request) *web.Response {
 
 	limit := rate.PerMinute(5)
 	key := "api-login:" + strings.ToLower(form.Email) + "|" + r.IP()
-	if _, err := rate.Check(r, key, limit); err != nil {
+	// Counted before the credentials are checked, so parallel tries can't slip past the limit; the
+	// account's own limit, whatever the address, keeps a 6-digit code out of reach...
+	_, err = rate.Attempt(r, key, limit)
+	if err == nil {
+		_, err = rate.Attempt(r, "api-login-account:"+strings.ToLower(form.Email), rate.PerHour(20))
+	}
+	if err != nil {
 		if _, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return web.Abortf(429, "Trop de tentatives. Réessaie dans une minute.")
 		}
@@ -87,9 +93,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if user == nil {
-		if err := rate.Hit(r, key, limit); err != nil {
-			return web.Fail(err)
-		}
+		slog.WarnContext(r, "API sign-in refused.", "ip", r.IP(), "with_code", form.Code != "")
 		if form.Code != "" {
 			return web.Invalid("code", "Code incorrect ou expiré : demande-en un nouveau.")
 		}

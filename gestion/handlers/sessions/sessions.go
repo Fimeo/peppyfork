@@ -43,7 +43,9 @@ func Store(r *web.Request) *web.Response {
 
 	limit := rate.PerMinute(5)
 	key := "login:" + strings.ToLower(form.Email) + "|" + r.IP()
-	if _, err := rate.Check(r, key, limit); err != nil {
+	// The try is counted before the password is checked, so a burst of parallel tries can't slip
+	// past the limit...
+	if _, err := rate.Attempt(r, key, limit); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return web.Fail(tooMany.On("email", "Trop de tentatives. Réessaie dans une minute."))
 		}
@@ -55,9 +57,7 @@ func Store(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	if user == nil {
-		if err := rate.Hit(r, key, limit); err != nil {
-			return web.Fail(err)
-		}
+		slog.WarnContext(r, "Sign-in refused.", "ip", r.IP())
 		return web.Invalid("email", "E-mail ou mot de passe incorrect.")
 	}
 	if err := rate.Clear(r, key); err != nil {

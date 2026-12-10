@@ -13,7 +13,6 @@ import (
 	"app/actions"
 	"app/billing"
 	"app/models"
-	"app/services"
 )
 
 // Line is one row of what the demo page charges.
@@ -32,7 +31,7 @@ type Checkout struct {
 }
 
 func Show(r *web.Request) *web.Response {
-	if services.From(r).Payments.Enabled() {
+	if !actions.DemoPayments(r) {
 		return web.Abort(http.StatusNotFound)
 	}
 	sub, err := model.Query[models.Subscription]().With("offer", "user").Find(r, routeID(r))
@@ -63,7 +62,7 @@ func Render(r *web.Request, checkout Checkout) *web.Response {
 }
 
 func Store(r *web.Request) *web.Response {
-	if services.From(r).Payments.Enabled() {
+	if !actions.DemoPayments(r) {
 		return web.Abort(http.StatusNotFound)
 	}
 	sub, err := model.Query[models.Subscription]().With("offer").Find(r, routeID(r))

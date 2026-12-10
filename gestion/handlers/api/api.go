@@ -132,26 +132,58 @@ type Workout struct {
 // WorkoutOf presents a session as members read it, without the coaches' notes, with the member's
 // score when they noted one.
 func WorkoutOf(ctx context.Context, w models.Workout, memberID int64) (Workout, error) {
-	blocks := w.Blocks.V
-	if blocks == nil {
-		blocks = []models.WorkoutBlock{}
+	list, err := Workouts(ctx, []models.Workout{w}, memberID)
+	if err != nil {
+		return Workout{}, err
 	}
-	out := Workout{ID: w.ID, Date: w.Date, Title: w.Title, Type: ClassTypeOf(w.ClassType), ClassID: w.ClassID,
-		Blocks: blocks, ScoreType: w.ScoreType}
-	if w.ScoreType == nil {
+	return list[0], nil
+}
+
+// Workouts presents sessions as WorkoutOf does, finding what the member may score and their scores
+// in a few queries whatever the number of sessions.
+func Workouts(ctx context.Context, workouts []models.Workout, memberID int64) ([]Workout, error) {
+	out := make([]Workout, len(workouts))
+	scored := []int64{}
+	from, to := date.Date{}, date.Date{}
+	for i, w := range workouts {
+		blocks := w.Blocks.V
+		if blocks == nil {
+			blocks = []models.WorkoutBlock{}
+		}
+		out[i] = Workout{ID: w.ID, Date: w.Date, Title: w.Title, Type: ClassTypeOf(w.ClassType), ClassID: w.ClassID,
+			Blocks: blocks, ScoreType: w.ScoreType}
+		if w.ScoreType == nil {
+			continue
+		}
+		scored = append(scored, w.ID)
+		if len(scored) == 1 || w.Date.Before(from) {
+			from = w.Date
+		}
+		if len(scored) == 1 || w.Date.After(to) {
+			to = w.Date
+		}
+	}
+	if len(scored) == 0 {
 		return out, nil
 	}
-	var err error
-	if out.CanScore, err = actions.CanScore(ctx, memberID, w); err != nil {
-		return out, err
-	}
-	scores, err := model.Query[models.Performance]().WhereEq("workout_id", w.ID).WhereEq("user_id", memberID).Limit(1).Get(ctx)
+	scoreable, err := actions.ScoreableWorkouts(ctx, memberID, from, to)
 	if err != nil {
-		return out, err
+		return nil, err
 	}
-	if len(scores) > 0 {
-		score := PerformanceOf(scores[0])
-		out.MyScore = &score
+	scores, err := model.Query[models.Performance]().WhereIn("workout_id", scored).WhereEq("user_id", memberID).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for i := range out {
+		for _, s := range scoreable {
+			out[i].CanScore = out[i].CanScore || s.ID == out[i].ID
+		}
+		for _, p := range scores {
+			if p.WorkoutID != nil && *p.WorkoutID == out[i].ID && out[i].MyScore == nil {
+				score := PerformanceOf(p)
+				out[i].MyScore = &score
+			}
+		}
 	}
 	return out, nil
 }

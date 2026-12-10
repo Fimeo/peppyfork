@@ -48,15 +48,21 @@ func Index(r *web.Request) *web.Response {
 	}
 	list := make([]Subscription, len(found))
 	for i, s := range found {
-		list[i] = Subscription{ID: s.ID, Status: s.Status, StartDate: s.StartDate, EndDate: s.EndDate,
-			CommitmentUntil: s.CommitmentUntil, SessionsLeft: s.SessionsLeft, PriceCents: s.PriceCents,
-			PaymentMethod: s.PaymentMethod, PausedFrom: s.PausedFrom, PausedUntil: s.PausedUntil}
-		if o := s.Offer; o != nil {
-			list[i].Offer = &Offer{ID: o.ID, Name: o.Name, Kind: o.Kind, Description: o.Description, PriceCents: o.PriceCents,
-				MaxSessions: o.MaxSessions, QuotaPeriod: o.QuotaPeriod, MaxFutureBookings: o.MaxFutureBookings,
-				SessionsCount: o.SessionsCount, ValidityDays: o.ValidityDays, CommitmentMonths: o.CommitmentMonths,
-				ShowWorkout: o.ShowWorkout, ShowAttendees: o.ShowAttendees}
-		}
+		list[i] = Of(s)
 	}
 	return web.JSON(map[string]any{"data": list})
+}
+
+// Of is a formula as the member reads it: never the team's notes, discounts or payment references.
+func Of(s models.Subscription) Subscription {
+	sub := Subscription{ID: s.ID, Status: s.Status, StartDate: s.StartDate, EndDate: s.EndDate,
+		CommitmentUntil: s.CommitmentUntil, SessionsLeft: s.SessionsLeft, PriceCents: s.PriceCents,
+		PaymentMethod: s.PaymentMethod, PausedFrom: s.PausedFrom, PausedUntil: s.PausedUntil}
+	if o := s.Offer; o != nil {
+		sub.Offer = &Offer{ID: o.ID, Name: o.Name, Kind: o.Kind, Description: o.Description, PriceCents: o.PriceCents,
+			MaxSessions: o.MaxSessions, QuotaPeriod: o.QuotaPeriod, MaxFutureBookings: o.MaxFutureBookings,
+			SessionsCount: o.SessionsCount, ValidityDays: o.ValidityDays, CommitmentMonths: o.CommitmentMonths,
+			ShowWorkout: o.ShowWorkout, ShowAttendees: o.ShowAttendees}
+	}
+	return sub
 }

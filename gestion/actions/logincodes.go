@@ -83,15 +83,20 @@ func UseLoginCode(ctx context.Context, member models.User, code string) (bool, e
 	if err != nil {
 		return false, err
 	}
+	// The try is spent in the database before the code is compared, in one statement, so parallel
+	// tries can't each read the same count and get past the limit...
+	hashes, err := db.Select[string](ctx, `update login_codes set attempts = attempts + 1,
+		used_at = case when attempts + 1 >= ? then ? else used_at end
+		where id = ? and used_at is null and attempts < ? returning code_hash`, loginCodeTries, now, found.ID, loginCodeTries)
+	if err != nil || len(hashes) == 0 {
+		return false, err
+	}
 	typed := models.HashLoginCode(member.ID, strings.TrimSpace(code))
-	if subtle.ConstantTimeCompare([]byte(typed), []byte(found.CodeHash)) == 1 {
-		return true, model.Update(ctx, &found, db.Values{"used_at": now})
+	if subtle.ConstantTimeCompare([]byte(typed), []byte(hashes[0])) != 1 {
+		return false, nil
 	}
-	values := db.Values{"attempts": found.Attempts + 1}
-	if found.Attempts+1 >= loginCodeTries {
-		values["used_at"] = now
-	}
-	return false, model.Update(ctx, &found, values)
+	spent, err := db.Table("login_codes").WhereEq("id", found.ID).WhereNull("used_at").Update(ctx, db.Values{"used_at": now})
+	return spent == 1, err
 }
 
 // MobileNumber turns a member's phone as the desk typed it into an international number, French

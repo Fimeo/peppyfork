@@ -30,20 +30,13 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	list := []api.Workout{}
-	for _, w := range found {
-		visible, err := revealed(r, w, me.ID)
-		if err != nil {
-			return web.Fail(err)
-		}
-		if !visible {
-			continue
-		}
-		presented, err := api.WorkoutOf(r, w, me.ID)
-		if err != nil {
-			return web.Fail(err)
-		}
-		list = append(list, presented)
+	visible, err := revealedTo(r, me.ID, found)
+	if err != nil {
+		return web.Fail(err)
+	}
+	list, err := api.Workouts(r, visible, me.ID)
+	if err != nil {
+		return web.Fail(err)
 	}
 	return web.JSON(map[string]any{"data": list})
 }
@@ -60,11 +53,11 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	visible, err := revealed(r, w, me.ID)
+	visible, err := revealedTo(r, me.ID, []models.Workout{w})
 	if err != nil {
 		return web.Fail(err)
 	}
-	if !visible {
+	if len(visible) == 0 {
 		return web.Abort(http.StatusNotFound)
 	}
 	presented, err := api.WorkoutOf(r, w, me.ID)
@@ -84,21 +77,49 @@ func Show(r *web.Request) *web.Response {
 	return web.JSON(detail)
 }
 
-// revealed tells whether the member may read the session: published to members, past its reveal
-// time, and shown by their formula, or one they may score because they came.
-func revealed(r *web.Request, w models.Workout, memberID int64) (bool, error) {
-	if w.Visibility != models.WorkoutMembers {
-		return false, nil
+// revealedTo keeps the sessions the member may read: published to members, past their reveal time,
+// and shown by their formula, or ones they may score because they came.
+func revealedTo(r *web.Request, memberID int64, workouts []models.Workout) ([]models.Workout, error) {
+	visible := []models.Workout{}
+	if len(workouts) == 0 {
+		return visible, nil
 	}
 	box, err := models.Box(r)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
-	if box.RevealsWorkout(w.Date, date.Now(r)) {
-		membership, err := actions.MembershipAt(r, memberID, w.Date.In(box.Location()))
-		if err != nil || membership.ShowWorkout {
-			return membership.ShowWorkout, err
+	from, to := workouts[0].Date, workouts[0].Date
+	for _, w := range workouts {
+		if w.Date.Before(from) {
+			from = w.Date
+		}
+		if w.Date.After(to) {
+			to = w.Date
 		}
 	}
-	return actions.CanScore(r, memberID, w)
+	scoreable, err := actions.ScoreableWorkouts(r, memberID, from, to)
+	if err != nil {
+		return nil, err
+	}
+	shows := map[date.Date]bool{}
+	for _, w := range workouts {
+		if w.Visibility != models.WorkoutMembers {
+			continue
+		}
+		shown, known := shows[w.Date]
+		if !known && box.RevealsWorkout(w.Date, date.Now(r)) {
+			membership, err := actions.MembershipAt(r, memberID, w.Date.In(box.Location()))
+			if err != nil {
+				return nil, err
+			}
+			shown, shows[w.Date] = membership.ShowWorkout, membership.ShowWorkout
+		}
+		for _, s := range scoreable {
+			shown = shown || s.ID == w.ID
+		}
+		if shown {
+			visible = append(visible, w)
+		}
+	}
+	return visible, nil
 }
