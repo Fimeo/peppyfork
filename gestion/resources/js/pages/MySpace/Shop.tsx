@@ -79,7 +79,7 @@ export default function MemberShop({ items, code, classes, can_trial, prices }: 
             {items.length === 0 ? (
                 <Empty>La box ne vend pas encore de formule en ligne : passe à l'accueil.</Empty>
             ) : (
-                <div className="mb-6 grid gap-3 sm:grid-cols-2">
+                <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {items.map(({ offer, quote, promo_error }) => (
                         <div key={offer.id} className="card flex flex-col p-4">
                             <Badge tone={offer.kind === 'membership' ? 'volt' : 'info'}>{offerKindLabel[offer.kind]}</Badge>

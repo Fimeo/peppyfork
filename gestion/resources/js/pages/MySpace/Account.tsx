@@ -95,7 +95,7 @@ export default function MemberAccount({ me, subscriptions, upcoming, membership 
                 </Card>
 
                 <Card title="Mes informations">
-                    <dl className="grid gap-2 text-sm sm:grid-cols-2">
+                    <dl className="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">
                         <div>
                             <dt className="label">Nom</dt>
                             <dd>
@@ -154,7 +154,7 @@ function PasswordForm() {
                     e.preventDefault();
                     form.put('/espace/mot-de-passe', { preserveScroll: true, onSuccess: () => form.reset() });
                 }}
-                className="grid gap-3 sm:grid-cols-3"
+                className="grid grid-cols-1 gap-3 sm:grid-cols-3"
             >
                 <Field label="Actuel" error={form.errors.current_password}>
                     <input

@@ -423,7 +423,7 @@ export default function Statistics({ kind, report, today }: Props) {
                 </Tile>
             </div>
 
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                 <Card
                     title="Encaissements et prévisions"
                     className="xl:col-span-2"
@@ -488,7 +488,7 @@ export default function Statistics({ kind, report, today }: Props) {
                 </Card>
 
                 <Card title="Adhérents" className="xl:col-span-2" actions={<Export table="adherents" query={query} />}>
-                    <div className="grid gap-5 md:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                         <div>
                             <div className="label">Actifs en fin de mois</div>
                             <Lines
@@ -576,7 +576,7 @@ export default function Statistics({ kind, report, today }: Props) {
             </div>
 
             <h2 className="h-display mt-8 mb-3 text-2xl">Cours</h2>
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                 <Card title="Remplissage par type" actions={<Export table="types" query={query} />}>
                     {report.classes.by_type.length === 0 ? (
                         <Empty>Aucun cours sur la période.</Empty>
@@ -615,7 +615,7 @@ export default function Statistics({ kind, report, today }: Props) {
                     )}
                 </Card>
             </div>
-            <div className="mt-5 grid gap-5 2xl:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-5 2xl:grid-cols-3">
                 <Card title="Par créneau" padded={false} actions={<Export table="creneaux" query={query} />}>
                     <LoadTable rows={report.classes.by_slot} first="Heure" />
                 </Card>
@@ -632,7 +632,7 @@ export default function Statistics({ kind, report, today }: Props) {
             </p>
 
             <h2 className="h-display mt-8 mb-3 text-2xl">Fréquentation</h2>
-            <div className="grid gap-5 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
                 <Card
                     title="Inactifs depuis 14 jours"
                     padded={false}

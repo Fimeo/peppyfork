@@ -203,7 +203,7 @@ export default function Dashboard({ today, now, alerts, tasks, stats, failed, fo
                 </div>
             )}
 
-            <div className="grid gap-5 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
                 <Card
                     title="Cours du jour"
                     className="lg:col-span-3"

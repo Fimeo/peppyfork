@@ -199,7 +199,7 @@ func TestMembersAddPhotosOnlyToAClassTheyCameTo(t *testing.T) {
 
 	upload(member, other, photoFile("a.png")).AssertFlash("error", "Tu peux ajouter des photos seulement aux cours auxquels tu as participé")
 	upload(absent, class, photoFile("a.png")).AssertFlash("error", "Tu peux ajouter des photos seulement aux cours auxquels tu as participé")
-	upload(member, upcoming, photoFile("a.png")).AssertFlash("error", "Tu pourras ajouter des photos le jour du cours")
+	upload(member, upcoming, photoFile("a.png")).AssertFlash("error", "Tu pourras ajouter des photos une fois le cours commencé")
 	upload(member, class, fakeFile("clip.mp4", mp4Head, 4096)).AssertInvalid("files.0")
 	client.AssertDatabaseCount("media", 0)
 

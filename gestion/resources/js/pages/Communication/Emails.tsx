@@ -38,7 +38,7 @@ export default function Emails({ templates, definitions, sent, filters, offers }
                 }
             />
             <CommTabs current="emails" />
-            <div className="grid gap-5 lg:grid-cols-5">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-5">
                 <Card title="Modèles" padded={false} className="lg:col-span-2">
                     <ul className="divide-y divide-line">
                         {definitions.map((d) => {

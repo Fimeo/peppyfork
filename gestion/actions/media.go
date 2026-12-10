@@ -287,8 +287,8 @@ func CameTo(ctx context.Context, classID int64, userIDs ...int64) (bool, error) 
 // MaxMemberPhotos is how many photos a member may add to one class.
 const MaxMemberPhotos = 10
 
-// CheckMemberPhotos lets a member add count photos to a class they came to, from the day it
-// takes place, up to MaxMemberPhotos.
+// CheckMemberPhotos lets a member add count photos to a class they came to, once it has started,
+// up to MaxMemberPhotos.
 func CheckMemberPhotos(ctx context.Context, memberID int64, class models.Class, count int) error {
 	if on, err := features.On(ctx, features.Gallery); err != nil || !on {
 		return cmp.Or(err, refuse("La galerie photo n'est pas activée pour la box"))
@@ -300,12 +300,8 @@ func CheckMemberPhotos(ctx context.Context, memberID int64, class models.Class, 
 	if !came || class.IsCancelled() {
 		return refuse("Tu peux ajouter des photos seulement aux cours auxquels tu as participé")
 	}
-	box, err := models.Box(ctx)
-	if err != nil {
-		return err
-	}
-	if date.Of(class.StartsAt.In(box.Location())).After(date.TodayIn(ctx, box.Location())) {
-		return refuse("Tu pourras ajouter des photos le jour du cours")
+	if date.Now(ctx).Before(class.StartsAt) {
+		return refuse("Tu pourras ajouter des photos une fois le cours commencé")
 	}
 	already, err := model.Query[models.Media]().WhereEq("class_id", class.ID).WhereEq("uploaded_by_id", memberID).Count(ctx)
 	if err != nil {

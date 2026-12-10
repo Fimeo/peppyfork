@@ -76,9 +76,9 @@ export default function BillingSettings({ box, templates, vatExemptMention }: Pr
                     }
                 />
                 <Tabs tabs={settingsTabs} current="billing" />
-                <div className="grid gap-5 lg:grid-cols-2">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                     <Card title="Mentions légales des factures">
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {text('legal_name', 'Raison sociale', 'Laissée vide, le nom de la box est utilisé', 'ex. Les Docks Fitness SAS')}
                             {text('siret', 'SIRET', '14 chiffres')}
                             <div className="sm:col-span-2">
@@ -96,7 +96,7 @@ export default function BillingSettings({ box, templates, vatExemptMention }: Pr
                     <Card title="TVA">
                         <Toggle checked={form.data.vat_exempt} onChange={(v) => form.setData('vat_exempt', v)} label="Franchise en base de TVA" />
                         <p className="mb-3 text-xs text-muted">Les factures portent alors la mention « {vatExemptMention} », sans TVA.</p>
-                        <div className="grid gap-3 sm:grid-cols-2">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                             {!form.data.vat_exempt && text('vat_number', 'N° de TVA intracommunautaire', undefined, 'FR…')}
                             {rate('vat_rate_services', 'Taux des abonnements et séances', 'Accès à la box, cours, frais d’inscription')}
                             {rate('vat_rate_goods', 'Taux de la boutique', 'Articles vendus en caisse')}

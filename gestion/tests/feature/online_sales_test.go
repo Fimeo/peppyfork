@@ -321,3 +321,23 @@ func TestCoachesCannotManagePromoCodes(t *testing.T) {
 
 	client.AssertDatabaseCount("promo_codes", 0)
 }
+
+func TestTheTrialIsOnlyForNewcomers(t *testing.T) {
+	client, _ := newBox(t)
+	trial := client.Create(onlineOffer.State(func(_ *factory.Faker, o *models.Offer) { o.Name, o.Kind = "Essai", models.Trial }))
+	newcomer := client.Create(factories.User)
+	sub := client.Create(factories.Subscription)
+	member, err := model.Find[models.User](client.Context(), sub.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&newcomer).Get("/espace/formules").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("can_trial", true).Has("items.0.offer")
+	})
+	client.ActingAs(&member).Get("/espace/formules").AssertOK().AssertInertiaMatches(func(props *webtest.JSON) {
+		props.Equals("can_trial", false).Count("items", 0)
+	})
+	buy(client, member, url.Values{"kind": {"offer"}, "offer_id": {fmt.Sprint(trial.ID)}}).
+		AssertFlash("error", "L'essai est réservé aux nouveaux venus : choisis une autre formule")
+}

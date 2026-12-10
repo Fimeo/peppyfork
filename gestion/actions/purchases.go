@@ -1,6 +1,7 @@
 package actions
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"go.laravel.com/config"
@@ -59,6 +60,11 @@ func BuyOffer(ctx context.Context, member models.User, offer models.Offer, code 
 	if !offer.Active || !offer.SoldOnline {
 		return "", refuse("Cette formule ne se vend pas en ligne : passe à l'accueil")
 	}
+	if offer.Kind == models.Trial {
+		if had, err := HadTrial(ctx, member.ID); err != nil || had {
+			return "", cmp.Or(err, refuse("L'essai est réservé aux nouveaux venus : choisis une autre formule"))
+		}
+	}
 	var promo *models.PromoCode
 	if code != "" {
 		found, err := PromoFor(ctx, code, member, offer)
@@ -106,15 +112,15 @@ func BuyOffer(ctx context.Context, member models.User, offer models.Offer, code 
 	return CheckoutLink(ctx, sub, false)
 }
 
-// HadTrial tells whether a member already had their trial session, booked or as a formula.
+// HadTrial tells whether a trial is behind the member: they had one, booked or as a formula, or
+// already had a formula of any kind, so they know the box.
 func HadTrial(ctx context.Context, memberID int64) (bool, error) {
 	booked, err := model.Query[models.Booking]().WhereEq("user_id", memberID).WhereEq("kind", "trial").
 		WhereNe("status", models.Cancelled).Exists(ctx)
 	if err != nil || booked {
 		return booked, err
 	}
-	return model.Query[models.Subscription]().WhereEq("user_id", memberID).WhereNe("status", models.Pending).
-		WhereRaw("offer_id in (select id from offers where kind = 'trial')").Exists(ctx)
+	return model.Query[models.Subscription]().WhereEq("user_id", memberID).WhereNe("status", models.Pending).Exists(ctx)
 }
 
 // BuyClass sells a member a drop-in or their trial session on a class, at the box's price. The

@@ -19,7 +19,7 @@ export default function TeamIndex({ team }: { team: User[] }) {
                     </button>
                 }
             />
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 {team.map((u) => (
                     <button key={u.id} onClick={() => setEditing(u)} className={`card flex items-center gap-4 p-4 text-left hover:border-volt-text/60 ${u.status === 'archived' ? 'opacity-50' : ''}`}>
                         <Avatar name={`${u.first_name} ${u.last_name}`} color={u.color} size="size-12" />

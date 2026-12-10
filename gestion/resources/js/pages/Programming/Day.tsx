@@ -226,7 +226,7 @@ export default function ProgrammingDay(props: Props) {
                 </Link>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[220px_minmax(0,1fr)]">
                 <aside className="min-w-0">
                     <nav
                         className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-col lg:gap-1 lg:overflow-visible lg:px-0"

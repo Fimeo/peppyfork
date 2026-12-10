@@ -84,7 +84,7 @@ export default function TrialForm({ box, classes, levels }: Props) {
                     <Form action="/essai" method="post" className="card space-y-4 p-5" resetOnSuccess>
                         {({ errors, processing }) => (
                             <>
-                                <div className="grid gap-3 sm:grid-cols-2">
+                                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                     <Field label="Prénom" error={errors.first_name}>
                                         <input
                                             name="first_name"

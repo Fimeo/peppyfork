@@ -322,7 +322,7 @@ export function TaskForm({
                     onChange={(e) => form.setData('description', e.target.value)}
                 />
             </Field>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <Field label="Pour le" error={form.errors.due_on}>
                     <input
                         type="date"

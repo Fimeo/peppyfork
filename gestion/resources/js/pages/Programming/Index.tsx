@@ -100,7 +100,7 @@ export default function Programming({ week, workouts, classes }: Props) {
                 )}
             </div>
 
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {days.map((d) => (
                     <DayCard key={d} day={d} today={d === today} rows={rowsOf(d, workouts, classes)} />
                 ))}

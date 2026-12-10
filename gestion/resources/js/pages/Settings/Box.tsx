@@ -169,7 +169,7 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                     }
                 />
                 <Tabs tabs={settingsTabs} current="box" />
-                <div className="grid gap-5 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
                     <div className="space-y-5 lg:col-span-2">
                         <Card title="Identité">
                             <div className="mb-4 flex items-center gap-4">

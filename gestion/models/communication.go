@@ -77,7 +77,7 @@ type EmailTemplate struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-func (t EmailTemplate) AuditLabel() string { return "Modèle d'e-mail « " + t.Key + " »" }
+func (t EmailTemplate) AuditLabel() string { return "Modèle d'e-mail « " + t.Subject + " »" }
 
 type SentEmail struct {
 	ID          int64      `json:"id"`

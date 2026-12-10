@@ -57,7 +57,7 @@ export default function OffersIndex({
                     <section key={title} className="mb-8">
                         <h2 className="label">{title}</h2>
                         {hint && <p className="mb-3 text-xs text-faint">{hint}</p>}
-                        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                             {list.map((o) => (
                                 <button
                                     key={o.id}

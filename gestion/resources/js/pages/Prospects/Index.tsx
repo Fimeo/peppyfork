@@ -317,7 +317,7 @@ function ProspectForm({
                 if (prospect) form.put(`/prospects/${prospect.id}`, options);
                 else form.post('/prospects', options);
             }}
-            className="grid gap-3 sm:grid-cols-2"
+            className="grid grid-cols-1 gap-3 sm:grid-cols-2"
         >
             <Field label="Prénom" error={form.errors.first_name}>
                 <input className="field" value={form.data.first_name} onChange={set('first_name')} required />
@@ -519,7 +519,7 @@ function ProspectDetails({ prospect, levels }: { prospect: Prospect; levels: Rec
         ['Notes', prospect.notes],
     ];
     return (
-        <dl className="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
             {rows
                 .filter(([, v]) => v)
                 .map(([k, v]) => (

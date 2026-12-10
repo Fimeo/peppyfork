@@ -75,7 +75,7 @@ export function saleMethodLabel(method: string) {
 export const paymentStatusLabel: Record<string, string> = {
     pending: 'À encaisser',
     paid: 'Payé',
-    failed: 'Échoué',
+    failed: 'Refusé',
     refunded: 'Remboursé',
     cancelled: 'Annulé',
 };

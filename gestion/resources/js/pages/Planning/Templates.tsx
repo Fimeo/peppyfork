@@ -34,8 +34,8 @@ export default function Templates({ templates, types, coaches }: Props) {
                 }
             />
 
-            <div className="grid gap-5 lg:grid-cols-3">
-                <div className="grid gap-3 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:col-span-2 xl:grid-cols-3">
                     {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                         const rows = templates.filter((t) => t.weekday === d);
                         return (

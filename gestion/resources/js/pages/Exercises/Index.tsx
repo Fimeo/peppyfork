@@ -25,7 +25,7 @@ export default function Exercises({ exercises }: { exercises: Exercise[] }) {
                     </button>
                 }
             />
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                 {categories.map((c) => {
                     const list = active.filter((e) => e.category === c.key);
                     if (list.length === 0) return null;

@@ -120,7 +120,7 @@ export default function Hours({ month, coachId, report, entries, classes, coache
             </div>
             <p className="mb-5 text-xs text-faint">Les heures de cours comptent les cours passés non annulés, comme coach ou assistant.</p>
 
-            <div className="grid gap-5 lg:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
                 <Card title="Temps hors cours" padded={false}>
                     {entries.length === 0 ? (
                         <Empty>Rien de saisi ce mois-ci.</Empty>

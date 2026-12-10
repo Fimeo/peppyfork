@@ -31,7 +31,7 @@ export default function PromoCodes({ codes, offers }: { codes: PromoCode[]; offe
             {codes.length === 0 ? (
                 <Empty>Aucun code promo pour l'instant.</Empty>
             ) : (
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     {codes.map((p) => (
                         <button
                             key={p.id}
@@ -194,7 +194,7 @@ function PromoForm({ promo, offers, onDone }: { promo?: PromoCode; offers: Offer
             <fieldset className="col-span-2 rounded-xl border border-line p-3">
                 <legend className="label px-1">Formules concernées</legend>
                 <p className="mb-2 text-xs text-faint">Aucune cochée = toutes les formules.</p>
-                <div className="grid gap-1 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                     {offers.map((o) => (
                         <label key={o.id} className="flex items-center gap-2 text-sm">
                             <input

@@ -442,7 +442,7 @@ export function PerformanceBoard({ performances, ...actions }: ListProps & { per
     }
 
     return (
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {byExercise.map((g) => (
                 <li key={g.exercise.id}>
                     <button

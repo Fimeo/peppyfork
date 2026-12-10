@@ -37,7 +37,7 @@ export default function MyWod({ workout, score, leaderboard, photos }: Props) {
                 <div className="mt-1 text-xs text-faint">Score : {scoreTypeLabel(type)}</div>
             </div>
 
-            <div className="grid gap-4 md:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
                 <div className="space-y-4 md:col-span-3">
                     <Card title="Mon score">
                         {score ? (

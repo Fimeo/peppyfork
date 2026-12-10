@@ -53,7 +53,7 @@ export default function PaymentsIndex({ payments, filters, totals, dunning }: Pr
             <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Stat label="Encaissé" value={euros(totals.paid)} tone="volt" />
                 <Stat label="À encaisser" value={euros(totals.pending)} tone={totals.pending ? 'warn' : undefined} />
-                <Stat label="Échoués" value={euros(totals.failed)} tone={totals.failed ? 'danger' : undefined} />
+                <Stat label="Refusés" value={euros(totals.failed)} tone={totals.failed ? 'danger' : undefined} />
                 <Stat label="Remboursés" value={euros(totals.refunded)} />
             </div>
             <div className="mb-4 flex flex-wrap gap-2">

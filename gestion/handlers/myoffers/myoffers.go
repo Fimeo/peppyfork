@@ -4,6 +4,7 @@ package myoffers
 
 import (
 	"errors"
+	"slices"
 
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
@@ -37,6 +38,13 @@ func Index(r *web.Request) *web.Response {
 		OrderBy("position").OrderBy("id").Get(r)
 	if err != nil {
 		return web.Fail(err)
+	}
+	hadTrial, err := actions.HadTrial(r, me.ID)
+	if err != nil {
+		return web.Fail(err)
+	}
+	if hadTrial {
+		offers = slices.DeleteFunc(offers, func(o models.Offer) bool { return o.Kind == models.Trial })
 	}
 	items := make([]Item, len(offers))
 	for i, offer := range offers {
@@ -78,10 +86,6 @@ func Index(r *web.Request) *web.Response {
 	}
 	for i := range classes {
 		classes[i] = classes[i].ForMembers()
-	}
-	hadTrial, err := actions.HadTrial(r, me.ID)
-	if err != nil {
-		return web.Fail(err)
 	}
 	return inertia.Render("MySpace/Shop", inertia.Props{
 		"items": items, "code": code, "classes": classes, "can_trial": !hadTrial,
