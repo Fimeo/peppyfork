@@ -132,7 +132,7 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 		}
 		booking.User = &member
 		booking.Class = &locked
-		if err := model.Create(ctx, &booking); err != nil {
+		if err := saveRebooking(ctx, &booking); err != nil {
 			return err
 		}
 		if booking.Status == models.Booked && sub != nil && sub.SessionsLeft != nil {
@@ -147,6 +147,25 @@ func BookMember(ctx context.Context, class models.Class, member models.User, opt
 	})
 
 	return booking, err
+}
+
+// saveRebooking books a member who cancelled the class in time on their cancelled row again, so
+// the class lists them once. A late cancellation keeps its row: it counted a session.
+func saveRebooking(ctx context.Context, booking *models.Booking) error {
+	old, err := model.Query[models.Booking]().WhereEq("class_id", booking.ClassID).WhereEq("user_id", *booking.UserID).
+		WhereEq("status", models.Cancelled).Latest("id").First(ctx)
+	if errors.Is(err, sql.ErrNoRows) {
+		return model.Create(ctx, booking)
+	}
+	if err != nil {
+		return err
+	}
+	err = model.Update(ctx, &old, db.Values{"status": booking.Status, "subscription_id": booking.SubscriptionID,
+		"kind": booking.Kind, "forced": booking.Forced, "created_by": booking.CreatedBy, "waitlist_position": booking.WaitlistPosition,
+		"cancelled_at": nil, "attendance": nil, "checked_in_at": nil, "checkin_method": nil})
+	old.User, old.Class = booking.User, booking.Class
+	*booking = old
+	return err
 }
 
 type Guest struct {

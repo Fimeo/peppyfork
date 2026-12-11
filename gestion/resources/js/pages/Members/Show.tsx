@@ -925,6 +925,11 @@ function SubscribeForm({
                         </option>
                     ))}
                 </select>
+                {form.data.payment_method === 'sepa' && !member.iban_last4 && (
+                    <p className="mt-1 text-xs text-warn">
+                        Aucun IBAN sur sa fiche : les prélèvements attendront qu'il soit saisi (carte « Prélèvement SEPA »).
+                    </p>
+                )}
             </Field>
             {form.data.payment_method === 'online' ? (
                 <label className="col-span-2 flex items-center gap-2 text-sm">

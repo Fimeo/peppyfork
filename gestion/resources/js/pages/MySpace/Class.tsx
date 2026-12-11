@@ -109,7 +109,13 @@ export default function MemberClass({
                             </button>
                         )}
                     </div>
-                    {!past && !cancelled && (
+                    {!past && !cancelled && !booking && late_cancellation && (
+                        <p className="mt-3 text-xs text-warn">
+                            Le cours commence dans moins de {rules.cancellation_hours} h : une fois réservé, une
+                            annulation sera décomptée.
+                        </p>
+                    )}
+                    {!past && !cancelled && !(late_cancellation && !booking) && (
                         <p className="mt-3 text-xs text-faint">
                             Annulation gratuite jusqu'à {rules.cancellation_hours} h avant le cours.
                         </p>

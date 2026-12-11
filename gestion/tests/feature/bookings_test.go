@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"net/url"
 	"testing"
+	"time"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 	"go.laravel.com/factory"
 	"go.laravel.com/queuetest"
 
@@ -151,4 +153,23 @@ func TestTheWaitlistSkipsAMemberWhoseFormulaNoLongerCoversTheClass(t *testing.T)
 		t.Errorf("next eligible member is %q, want booked", got.Status)
 	}
 	client.AssertDatabaseHas("subscriptions", db.Values{"id": lapsed.ID, "sessions_left": 0})
+}
+
+func TestBookingAgainAfterCancellingInTimeKeepsOneRow(t *testing.T) {
+	client, _ := newBox(t)
+	sub := client.Create(factories.Subscription)
+	member, err := model.Find[models.User](client.Context(), sub.UserID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	class := client.Create(factories.Class.State(factories.StartingIn(48 * time.Hour)))
+	client = client.ActingAs(&member)
+
+	client.Post(fmt.Sprintf("/espace/cours/%d/reservations", class.ID), nil)
+	booking := bookingOf(t, client, class.ID, member.ID)
+	client.Delete(fmt.Sprintf("/espace/reservations/%d", booking.ID))
+	client.Post(fmt.Sprintf("/espace/cours/%d/reservations", class.ID), nil)
+
+	client.AssertDatabaseCount("bookings", 1)
+	client.AssertDatabaseHas("bookings", db.Values{"id": booking.ID, "status": models.Booked, "cancelled_at": nil})
 }

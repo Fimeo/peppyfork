@@ -6,6 +6,7 @@ import MemberLayout from '@/layouts/MemberLayout';
 import { longDay, time } from '@/lib/format';
 import type { Booking, BookingRules, ClassSession, Membership } from '@/lib/types';
 import { Badge, Empty, Icon } from '@/lib/ui';
+import { ask } from '@/lib/confirm';
 
 interface Props {
     week: string;
@@ -114,7 +115,19 @@ export default function MemberPlanning({ week, classes, bookings, membership, ru
                                     <button
                                         className={`btn btn-sm ${left > 0 ? 'btn-primary' : ''}`}
                                         disabled={!!blocked || (left <= 0 && !rules.waitlist_enabled)}
-                                        onClick={() => router.post(`/espace/cours/${c.id}/reservations`, {}, { preserveScroll: true })}
+                                        onClick={async () => {
+                                            const late =
+                                                new Date(c.starts_at).getTime() - Date.now() < rules.cancellation_hours * 3600_000;
+                                            if (
+                                                late &&
+                                                !(await ask({
+                                                    message: `Le cours commence dans moins de ${rules.cancellation_hours} h : une fois réservé, une annulation sera décomptée.`,
+                                                    confirm: 'Réserver',
+                                                }))
+                                            )
+                                                return;
+                                            router.post(`/espace/cours/${c.id}/reservations`, {}, { preserveScroll: true });
+                                        }}
                                     >
                                         {left > 0 ? 'Réserver' : "Liste d'attente"}
                                     </button>
