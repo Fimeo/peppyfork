@@ -56,6 +56,7 @@ type Detail struct {
 	api.Class
 	Attendees            []string     `json:"attendees"`
 	Workout              *api.Workout `json:"workout"`
+	WorkoutFocus         string       `json:"workout_focus"`
 	LateCancellation     bool         `json:"late_cancellation"`
 	CancellationDeadline time.Time    `json:"cancellation_deadline"`
 	BookingOpensAt       *time.Time   `json:"booking_opens_at"`
@@ -100,12 +101,19 @@ func Show(r *web.Request) *web.Response {
 		}
 	}
 	day := date.Of(class.StartsAt.In(box.Location()))
-	if membership.ShowWorkout && box.RevealsWorkout(day, now) {
+	if membership.ShowWorkout {
 		followed, err := actions.WorkoutOf(r, class)
 		if err != nil {
 			return web.Fail(err)
 		}
+		revealed := false
 		if followed != nil && followed.Visibility == models.WorkoutMembers {
+			if revealed, err = actions.WorkoutRevealed(r, *followed, now); err != nil {
+				return web.Fail(err)
+			}
+			detail.WorkoutFocus = followed.Focus
+		}
+		if revealed {
 			if err := model.Load(r, followed, "class_type"); err != nil {
 				return web.Fail(err)
 			}

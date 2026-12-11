@@ -98,8 +98,9 @@ func UpdateWorkout(ctx context.Context, w *models.Workout, next models.Workout) 
 	if err := placeWorkout(ctx, &next); err != nil {
 		return err
 	}
-	err := model.Update(ctx, w, db.Values{"date": next.Date, "class_type_id": next.ClassTypeID, "title": next.Title,
-		"blocks": next.Blocks, "coach_notes": next.CoachNotes, "visibility": next.Visibility, "score_type": next.ScoreType})
+	err := model.Update(ctx, w, db.Values{"date": next.Date, "class_type_id": next.ClassTypeID, "title": next.Title, "focus": next.Focus,
+		"blocks": next.Blocks, "coach_notes": next.CoachNotes, "visibility": next.Visibility, "score_type": next.ScoreType,
+		"exercise_id": next.ExerciseID})
 	if db.IsUniqueViolation(err) {
 		return slotTaken(ctx, next)
 	}
@@ -170,7 +171,8 @@ func OwnWorkout(ctx context.Context, class models.Class, author *models.User) (m
 		return w, refuse("Ce cours a déjà sa propre séance")
 	}
 	if from != nil && from.VisibleTo(author) {
-		w.Title, w.Blocks, w.CoachNotes, w.Visibility, w.ScoreType = from.Title, from.Blocks, from.CoachNotes, from.Visibility, from.ScoreType
+		w.Title, w.Focus, w.Blocks, w.CoachNotes, w.Visibility = from.Title, from.Focus, from.Blocks, from.CoachNotes, from.Visibility
+		w.ScoreType, w.ExerciseID = from.ScoreType, from.ExerciseID
 	}
 	if w.Blocks.V == nil {
 		w.Blocks = db.NewJSON([]models.WorkoutBlock{})
@@ -213,8 +215,8 @@ func CopyWeekProgramming(ctx context.Context, from, to date.Date, authorID int64
 	copied := 0
 	err = db.Transaction(ctx, func(ctx context.Context) error {
 		for _, w := range source {
-			copy := models.Workout{Date: w.Date.AddDays(offset), ClassTypeID: w.ClassTypeID, Title: w.Title, Blocks: w.Blocks,
-				CoachNotes: w.CoachNotes, Visibility: models.WorkoutDraft, AuthorID: &authorID, ScoreType: w.ScoreType}
+			copy := models.Workout{Date: w.Date.AddDays(offset), ClassTypeID: w.ClassTypeID, Title: w.Title, Focus: w.Focus, Blocks: w.Blocks,
+				CoachNotes: w.CoachNotes, Visibility: models.WorkoutDraft, AuthorID: &authorID, ScoreType: w.ScoreType, ExerciseID: w.ExerciseID}
 			if w.Class != nil {
 				class, err := sameClassOn(ctx, *w.Class, offset, box.Location())
 				if errors.Is(err, sql.ErrNoRows) {
@@ -244,4 +246,80 @@ func sameClassOn(ctx context.Context, class models.Class, days int, loc *time.Lo
 	at = time.Date(at.Year(), at.Month(), at.Day()+days, at.Hour(), at.Minute(), 0, 0, loc)
 	return model.Query[models.Class]().WhereEq("class_type_id", class.ClassTypeID).WhereEq("starts_at", at).
 		WhereNull("cancelled_at").First(ctx)
+}
+
+// RevealRules are the moments members may read a session published to them: as soon as it is
+// published, from 18:00 the day before, on the day itself, or once the classes following it are over.
+var RevealRules = []string{"immediate", "day_before", "same_day", "after_class"}
+
+// WorkoutRevealed tells whether members may read the detail of a session at now. See RevealedWorkouts.
+func WorkoutRevealed(ctx context.Context, w models.Workout, now time.Time) (bool, error) {
+	revealed, err := RevealedWorkouts(ctx, []models.Workout{w}, now)
+	return revealed[w.ID], err
+}
+
+// RevealedWorkouts tells, for each session, whether members may read its detail at now, by the rule
+// of its class type, or else the box's. Until then they only see its theme. "after_class" waits for
+// the end of the day's last class following the session, so that nobody coming later knows it in
+// advance; a session no class follows that day waits for the end of the day.
+func RevealedWorkouts(ctx context.Context, workouts []models.Workout, now time.Time) (map[int64]bool, error) {
+	revealed := map[int64]bool{}
+	if len(workouts) == 0 {
+		return revealed, nil
+	}
+	box, err := models.Box(ctx)
+	if err != nil {
+		return nil, err
+	}
+	types, err := model.Query[models.ClassType]().Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	rules := map[int64]string{}
+	for _, t := range types {
+		rules[t.ID] = t.WodReveal
+	}
+	loc := box.Location()
+	ends := map[date.Date]map[int64]time.Time{}
+	for _, w := range workouts {
+		rule := box.WodReveal
+		if w.ClassTypeID != nil && rules[*w.ClassTypeID] != "" {
+			rule = rules[*w.ClassTypeID]
+		}
+		if rule != "after_class" || now.Before(w.Date.In(loc)) || !now.Before(w.Date.AddDays(1).In(loc)) {
+			revealed[w.ID] = box.Reveals(rule, w.Date, now)
+			continue
+		}
+		if _, known := ends[w.Date]; !known {
+			if ends[w.Date], err = sessionEnds(ctx, w.Date, loc); err != nil {
+				return nil, err
+			}
+		}
+		end, followed := ends[w.Date][w.ID]
+		if !followed {
+			end = w.Date.AddDays(1).In(loc)
+		}
+		revealed[w.ID] = !now.Before(end)
+	}
+	return revealed, nil
+}
+
+// sessionEnds is, for each session of the day, the end of the last class following it.
+func sessionEnds(ctx context.Context, day date.Date, loc *time.Location) (map[int64]time.Time, error) {
+	classes, err := model.Query[models.Class]().WhereNull("cancelled_at").
+		WhereGe("starts_at", day.In(loc)).WhereLt("starts_at", day.AddDays(1).In(loc)).Get(ctx)
+	if err != nil {
+		return nil, err
+	}
+	followed, err := ClassWorkouts(ctx, classes)
+	if err != nil {
+		return nil, err
+	}
+	ends := map[int64]time.Time{}
+	for _, c := range classes {
+		if w, ok := followed[c.ID]; ok && c.EndsAt.After(ends[w.ID]) {
+			ends[w.ID] = c.EndsAt
+		}
+	}
+	return ends, nil
 }

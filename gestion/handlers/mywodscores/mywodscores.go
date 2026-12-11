@@ -42,6 +42,9 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	_, err = actions.ScoreWorkout(r, *models.CurrentUser(r), w, form.Score())
+	p, err := actions.ScoreWorkout(r, *models.CurrentUser(r), w, form.Score())
+	if err == nil && p.IsRecord {
+		return support.Outcome(r, nil, "Nouveau record perso sur "+w.Title+", bravo !")
+	}
 	return support.Outcome(r, err, "Score enregistré, bravo !")
 }

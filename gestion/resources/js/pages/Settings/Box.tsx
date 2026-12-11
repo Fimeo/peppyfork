@@ -5,6 +5,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { useFeatures } from '@/lib/features';
 import type { BoxSettings, BoxTheme } from '@/lib/types';
 import { applyTheme, Card, Field, Icon, luminance, PageHeader, settingsTabs, Tabs, themeOf, Toggle } from '@/lib/ui';
+import { revealOptions } from '@/lib/workout';
 
 const notificationLabels: [string, string][] = [
     ['welcome', 'Bienvenue à la création de compte'],
@@ -435,9 +436,11 @@ export default function BoxSettingsPage({ box, logoUrl, trialUrl }: { box: BoxSe
                                                 form.setData('wod_reveal', e.target.value as typeof form.data.wod_reveal)
                                             }
                                         >
-                                            <option value="immediate">Dès qu'il est publié aux adhérents</option>
-                                            <option value="day_before">La veille à 18 h</option>
-                                            <option value="same_day">Le jour même</option>
+                                            {revealOptions.map((o) => (
+                                                <option key={o.value} value={o.value}>
+                                                    {o.label}
+                                                </option>
+                                            ))}
                                         </select>
                                     </Field>
                                 )}

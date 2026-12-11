@@ -81,8 +81,15 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	if err := actions.EnsureWorkoutLibrary(r); err != nil {
+		return web.Fail(err)
+	}
+	library, err := model.Query[models.WorkoutTemplate]().OrderBy("category").OrderBy("name").Get(r)
+	if err != nil {
+		return web.Fail(err)
+	}
 	return inertia.Render("Programming/Day", inertia.Props{
 		"day": day, "classes": classes, "workouts": workouts, "locked": locked, "types": options.Types,
-		"from": from, "sources": sources, "media": media,
+		"from": from, "sources": sources, "media": media, "library": library,
 	})
 }

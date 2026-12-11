@@ -55,10 +55,12 @@ type Form struct {
 	ClassTypeID *int64                   `json:"class_type_id"`
 	ClassID     *int64                   `json:"class_id"`
 	Title       string                   `json:"title"`
+	Focus       string                   `json:"focus"`
 	Blocks      []models.WorkoutBlock    `json:"blocks"`
 	CoachNotes  string                   `json:"coach_notes"`
 	Visibility  models.WorkoutVisibility `json:"visibility"`
 	ScoreType   *models.ScoreType        `json:"score_type"`
+	ExerciseID  *int64                   `json:"exercise_id"`
 }
 
 func (f *Form) Rules() validation.Rules {
@@ -67,10 +69,12 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.ClassTypeID, rule.Exists("class_types", "id")),
 		rule.Field(&f.ClassID, rule.Exists("classes", "id")),
 		rule.Field(&f.Title, rule.Required, rule.Max(120)),
+		rule.Field(&f.Focus, rule.Max(120)),
 		rule.Field(&f.Blocks, rule.Max(12)),
 		rule.Field(&f.Visibility, rule.Required, rule.In(models.WorkoutDraft, models.WorkoutCoaches, models.WorkoutMembers)),
 		rule.Field(&f.CoachNotes, rule.Max(5000)),
 		rule.Field(&f.ScoreType, rule.In(models.ScoreTypes...)),
+		rule.Field(&f.ExerciseID, rule.Exists("exercises", "id")),
 	)
 }
 
@@ -79,8 +83,8 @@ func (f *Form) workout() models.Workout {
 	if blocks == nil {
 		blocks = []models.WorkoutBlock{}
 	}
-	return models.Workout{Date: f.Date, ClassTypeID: f.ClassTypeID, ClassID: f.ClassID, Title: f.Title, Blocks: db.NewJSON(blocks),
-		CoachNotes: f.CoachNotes, Visibility: f.Visibility, ScoreType: f.ScoreType}
+	return models.Workout{Date: f.Date, ClassTypeID: f.ClassTypeID, ClassID: f.ClassID, Title: f.Title, Focus: f.Focus, Blocks: db.NewJSON(blocks),
+		CoachNotes: f.CoachNotes, Visibility: f.Visibility, ScoreType: f.ScoreType, ExerciseID: f.ExerciseID}
 }
 
 func Store(r *web.Request) *web.Response {

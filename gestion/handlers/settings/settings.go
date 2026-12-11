@@ -13,6 +13,7 @@ import (
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/features"
 	"app/handlers/support"
 	"app/models"
@@ -87,7 +88,7 @@ func (f *Form) Rules() validation.Rules {
 		rule.Field(&f.BookingWindowDays, rule.Between(1, 60)),
 		rule.Field(&f.CancellationHours, rule.Between(0, 72)),
 		rule.Field(&f.BookingClosesMinutes, rule.Between(0, 1440)),
-		rule.Field(&f.WodReveal, rule.Required, rule.In("immediate", "day_before", "same_day")),
+		rule.Field(&f.WodReveal, rule.Required, rule.In(actions.RevealRules...)),
 		rule.Field(&f.PlanningPublication, rule.Required, rule.In("rolling", "weekly")),
 		rule.Field(&f.PlanningVisibleDays, rule.Between(0, 90)),
 		rule.Field(&f.PlanningPublishDay, rule.Between(1, 7)),

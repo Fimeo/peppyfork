@@ -58,8 +58,21 @@ func Index(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
+	// The theme of each class's session, which members may know ahead of its detail.
+	focus := map[int64]string{}
+	if membership.ShowWorkout {
+		followed, err := actions.ClassWorkouts(r, classes)
+		if err != nil {
+			return web.Fail(err)
+		}
+		for id, w := range followed {
+			if w.Visibility == models.WorkoutMembers && w.Focus != "" {
+				focus[id] = w.Focus
+			}
+		}
+	}
 	return inertia.Render("MySpace/Planning", inertia.Props{
-		"week": monday, "classes": classes, "bookings": mine, "membership": membership, "rules": rules(box),
+		"week": monday, "classes": classes, "bookings": mine, "membership": membership, "rules": rules(box), "focus": focus,
 		"publication": map[string]any{
 			"visible_until": visibleUntil, "next": box.NextPlanningPublication(now),
 		},
@@ -100,16 +113,23 @@ func Show(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	day := date.Of(class.StartsAt.In(box.Location()))
-	workouts := []models.Workout{}
-	if membership.ShowWorkout && box.RevealsWorkout(day, date.Now(r)) {
+	workouts, focus := []models.Workout{}, ""
+	if membership.ShowWorkout {
 		followed, err := actions.WorkoutOf(r, class)
 		if err != nil {
 			return web.Fail(err)
 		}
 		if followed != nil && followed.Visibility == models.WorkoutMembers {
-			followed.CoachNotes = ""
-			workouts = append(workouts, *followed)
+			revealed, err := actions.WorkoutRevealed(r, *followed, date.Now(r))
+			if err != nil {
+				return web.Fail(err)
+			}
+			if revealed {
+				followed.CoachNotes = ""
+				workouts = append(workouts, *followed)
+			} else {
+				focus = followed.Focus
+			}
 		}
 	}
 	attendees := []string{}
@@ -128,7 +148,7 @@ func Show(r *web.Request) *web.Response {
 		return web.Fail(err)
 	}
 	return inertia.Render("MySpace/Class", inertia.Props{
-		"session": class, "booking": mine, "membership": membership, "workouts": workouts,
+		"session": class, "booking": mine, "membership": membership, "workouts": workouts, "focus": focus,
 		"attendees": attendees, "late_cancellation": late, "rules": rules(box), "photos": photos,
 	})
 }

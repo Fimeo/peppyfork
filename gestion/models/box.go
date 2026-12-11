@@ -122,8 +122,16 @@ func ForgetBox(ctx context.Context) error {
 // RevealsWorkout tells whether members may see a day's session at now: as soon as it is
 // published, from 18:00 the day before, or on the day itself...
 func (b BoxSettings) RevealsWorkout(day date.Date, now time.Time) bool {
+	return b.Reveals(b.WodReveal, day, now)
+}
+
+// Reveals is RevealsWorkout for a given rule. "after_class" depends on the day's classes: here it
+// waits for the end of the day, see actions.WorkoutRevealed for the precise moment.
+func (b BoxSettings) Reveals(rule string, day date.Date, now time.Time) bool {
 	loc := b.Location()
-	switch b.WodReveal {
+	switch rule {
+	case "after_class":
+		return !now.Before(day.AddDays(1).In(loc))
 	case "immediate":
 		return true
 	case "same_day":

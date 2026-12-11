@@ -1,4 +1,12 @@
-import type { WorkoutBlock, WorkoutVisibility } from '@/lib/types';
+import type { WodReveal, WorkoutBlock, WorkoutVisibility } from '@/lib/types';
+
+// When members may read a session published to them. Before that they only see its theme.
+export const revealOptions: { value: WodReveal; label: string }[] = [
+    { value: 'immediate', label: "Dès qu'il est publié aux adhérents" },
+    { value: 'day_before', label: 'La veille à 18 h' },
+    { value: 'same_day', label: 'Le jour même' },
+    { value: 'after_class', label: 'Après le cours (le dernier de la journée qui le suit)' },
+];
 
 // The parts a session is made of. Each one is written as free text: the "macros" only set its
 // kind, format and time cap, or insert a ready-made line in the text.
@@ -44,22 +52,13 @@ export const snippets = [
     'RX : ',
 ];
 
-// A few classic benchmark sessions, to start from...
-export const benchmarks: { name: string; format: string; cap: number; content: string }[] = [
-    { name: 'Fran', format: 'for_time', cap: 10, content: '21-15-9\nThrusters 43/30 kg\nTractions' },
-    { name: 'Grace', format: 'for_time', cap: 8, content: '30 clean & jerks 61/43 kg' },
-    { name: 'Helen', format: 'rounds', cap: 18, content: '3 rounds :\n400 m run\n21 KB swings 24/16 kg\n12 tractions' },
-    { name: 'Cindy', format: 'amrap', cap: 20, content: '5 tractions\n10 pompes\n15 air squats' },
-    { name: 'Annie', format: 'for_time', cap: 12, content: '50-40-30-20-10\nDouble unders\nSit-ups' },
-    { name: 'Karen', format: 'for_time', cap: 15, content: '150 wall balls 9/6 kg' },
-    { name: 'Diane', format: 'for_time', cap: 12, content: '21-15-9\nDeadlifts 102/70 kg\nHandstand push-ups' },
-    {
-        name: 'Murph',
-        format: 'for_time',
-        cap: 60,
-        content: '1 mile run\n100 tractions\n200 pompes\n300 air squats\n1 mile run\n(gilet 9/6 kg en RX)',
-    },
-];
+// Library shelves: the benchmarks the app ships with, then the box's own sessions.
+export const templateCategories = [
+    { key: 'girls', label: 'Girls' },
+    { key: 'heroes', label: 'Heroes' },
+    { key: 'strength', label: 'Force' },
+    { key: 'box', label: 'La box' },
+] as const;
 
 // Ready-made session structures for a new day...
 export const structures: { name: string; blocks: WorkoutBlock[] }[] = [

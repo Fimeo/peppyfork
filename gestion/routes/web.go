@@ -107,6 +107,7 @@ import (
 	"app/handlers/workoutdays"
 	"app/handlers/workoutpublications"
 	"app/handlers/workouts"
+	"app/handlers/workouttemplates"
 	"app/team"
 )
 
@@ -218,6 +219,8 @@ func staffRoutes(route *routing.Router) {
 		route.Post("/programmation/copies", workoutcopies.Store)
 		route.Post("/programmation", workouts.Store)
 		route.Put("/programmation/{workout}", workouts.Update)
+		route.Post("/programmation/bibliotheque", workouttemplates.Store)
+		route.Delete("/programmation/bibliotheque/{template}", workouttemplates.Destroy)
 		route.Delete("/programmation/{workout}", workouts.Destroy)
 	})
 	optional(route, features.Gallery, func(route *routing.Router) {

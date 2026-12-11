@@ -220,6 +220,7 @@ Le cours, avec en plus :
   "...": "les champs de Class",
   "attendees": ["Léa M.", "Tom D."] | null,
   "workout": Workout | null,
+  "workout_focus": "Jambes / tirage",
   "late_cancellation": false,
   "cancellation_deadline": "…",
   "booking_opens_at": "…",
@@ -229,7 +230,8 @@ Le cours, avec en plus :
 ```
 
 - `attendees` vaut `null` quand la formule ne montre pas qui vient.
-- `workout` vaut `null` tant que la séance n'est pas révélée, ou si la formule ne la montre pas.
+- `workout` vaut `null` tant que la séance n'est pas révélée, ou si la formule ne la montre pas. La box choisit quand la révéler, type de cours par type de cours : dès sa publication, la veille à 18 h, le jour même, ou après le dernier cours qui la suit.
+- `workout_focus` est le thème de la séance, que la box peut annoncer avant son détail (vide sinon).
 - `late_cancellation` est vrai si annuler maintenant ferait perdre la séance.
 
 ## Réservations

@@ -17,6 +17,7 @@ type ClassType struct {
 	DefaultDurationMin int64     `json:"default_duration_min"`
 	Archived           bool      `json:"archived" db:",default"`
 	OpenToTrials       bool      `json:"open_to_trials"`
+	WodReveal          string    `json:"wod_reveal" db:",default"`
 	CreatedAt          time.Time `json:"created_at"`
 	UpdatedAt          time.Time `json:"updated_at"`
 }
@@ -118,11 +119,13 @@ type Workout struct {
 	ClassTypeID *int64                  `json:"class_type_id"`
 	ClassID     *int64                  `json:"class_id"`
 	Title       string                  `json:"title" db:",default"`
+	Focus       string                  `json:"focus" db:",default"`
 	Blocks      db.JSON[[]WorkoutBlock] `json:"blocks" db:",default"`
 	CoachNotes  string                  `json:"coach_notes" db:",default"`
 	Visibility  WorkoutVisibility       `json:"visibility" db:",default"`
 	AuthorID    *int64                  `json:"author_id"`
 	ScoreType   *ScoreType              `json:"score_type"`
+	ExerciseID  *int64                  `json:"exercise_id"`
 	CreatedAt   time.Time               `json:"created_at"`
 	UpdatedAt   time.Time               `json:"updated_at"`
 
@@ -153,3 +156,24 @@ func (w Workout) AuditLabel() string {
 	}
 	return "WOD du " + w.Date.Format("02/01")
 }
+
+// WorkoutTemplate is a session of the library, to start a day's programming from: a classic
+// benchmark, or a format the box reuses. One tied to a catalogue exercise passes it on to the
+// sessions taken from it, so that members' scores count in their records.
+type WorkoutTemplate struct {
+	ID         int64                   `json:"id"`
+	Name       string                  `json:"name"`
+	Category   string                  `json:"category" db:",default"`
+	Focus      string                  `json:"focus" db:",default"`
+	Blocks     db.JSON[[]WorkoutBlock] `json:"blocks" db:",default"`
+	ScoreType  *ScoreType              `json:"score_type"`
+	ExerciseID *int64                  `json:"exercise_id"`
+	AuthorID   *int64                  `json:"author_id"`
+	CreatedAt  time.Time               `json:"created_at"`
+	UpdatedAt  time.Time               `json:"updated_at"`
+}
+
+func (t WorkoutTemplate) AuditLabel() string { return t.Name }
+
+// The library's shelves: the Girls, the Heroes, the strength tests, and the box's own sessions.
+var WorkoutTemplateCategories = []string{"girls", "heroes", "strength", "box"}

@@ -24,6 +24,9 @@ func essentials(ctx context.Context) error {
 	if err := actions.EnsureExercises(ctx); err != nil {
 		return err
 	}
+	if err := actions.EnsureWorkoutLibrary(ctx); err != nil {
+		return err
+	}
 	count, err := model.Query[models.ReminderRule]().Count(ctx)
 	if err != nil || count > 0 {
 		return err
@@ -477,12 +480,14 @@ func demo(ctx context.Context) error {
 		}
 	}
 
+	// The theme members see before the detail, a body part a day...
+	demoFocus := []string{"Jambes / tirage", "Gym & engine", "Haut du corps", "Haltéro", "Cardio long", "Partner WOD"}
 	// Two weeks of programming: this week for everyone, next week ready for the coaches...
 	monday := date.Of(date.StartOfWeek(now.In(paris)))
 	for i, w := range demoWorkouts {
 		day := monday.AddDays(i + i/6) // Monday to Saturday, twice
 		ct := cf.ID
-		workout := models.Workout{Date: day, ClassTypeID: &ct, Title: w.title, Visibility: workoutVisibility(day, today), AuthorID: &coaches[i%3].ID,
+		workout := models.Workout{Date: day, ClassTypeID: &ct, Title: w.title, Focus: demoFocus[i%len(demoFocus)], Visibility: workoutVisibility(day, today), AuthorID: &coaches[i%3].ID,
 			Blocks: db.NewJSON(w.blocks), CoachNotes: w.notes, ScoreType: scoreTypeOf(w.blocks)}
 		if err := model.Create(ctx, &workout); err != nil {
 			return err

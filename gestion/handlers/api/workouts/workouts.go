@@ -101,19 +101,24 @@ func revealedTo(r *web.Request, memberID int64, workouts []models.Workout) ([]mo
 	if err != nil {
 		return nil, err
 	}
+	revealed, err := actions.RevealedWorkouts(r, workouts, date.Now(r))
+	if err != nil {
+		return nil, err
+	}
 	shows := map[date.Date]bool{}
 	for _, w := range workouts {
 		if w.Visibility != models.WorkoutMembers {
 			continue
 		}
 		shown, known := shows[w.Date]
-		if !known && box.RevealsWorkout(w.Date, date.Now(r)) {
+		if !known {
 			membership, err := actions.MembershipAt(r, memberID, w.Date.In(box.Location()))
 			if err != nil {
 				return nil, err
 			}
 			shown, shows[w.Date] = membership.ShowWorkout, membership.ShowWorkout
 		}
+		shown = shown && revealed[w.ID]
 		for _, s := range scoreable {
 			shown = shown || s.ID == w.ID
 		}

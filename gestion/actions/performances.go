@@ -177,11 +177,23 @@ func ScoreableWorkouts(ctx context.Context, memberID int64, from, to date.Date) 
 		if err != nil {
 			return nil, err
 		}
-		showsToday = membership.ShowWorkout && box.RevealsWorkout(today, now)
+		showsToday = membership.ShowWorkout
+	}
+	revealed := map[int64]bool{}
+	if showsToday {
+		todays := []models.Workout{}
+		for _, w := range workouts {
+			if w.Date == today {
+				todays = append(todays, w)
+			}
+		}
+		if revealed, err = RevealedWorkouts(ctx, todays, now); err != nil {
+			return nil, err
+		}
 	}
 	scoreable := []models.Workout{}
 	for _, w := range workouts {
-		if came(w) || (w.Date == today && showsToday) {
+		if came(w) || (w.Date == today && revealed[w.ID]) {
 			w.CoachNotes = ""
 			scoreable = append(scoreable, w)
 		}
@@ -240,7 +252,17 @@ func ScoreWorkout(ctx context.Context, member models.User, w models.Workout, sco
 	}
 	p := models.Performance{UserID: member.ID, WorkoutID: &w.ID, Date: w.Date, ScoreType: *w.ScoreType, Value: score.Value,
 		Reps: score.Reps, RX: score.RX, Note: score.Note, EnteredByID: &member.ID}
-	_, err = LogPerformance(ctx, &p)
+	// A benchmark's score also counts on its exercise, unless the coach scores it another way.
+	if w.ExerciseID != nil {
+		exercise, err := model.Find[models.Exercise](ctx, *w.ExerciseID)
+		if err != nil {
+			return p, err
+		}
+		if exercise.ScoreType == p.ScoreType {
+			p.ExerciseID = &exercise.ID
+		}
+	}
+	p.IsRecord, err = LogPerformance(ctx, &p)
 	return p, err
 }
 

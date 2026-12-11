@@ -160,6 +160,8 @@ export const journeys: Journey[] = [
         summary: 'Le travail du jour, publié aux adhérents à l’heure choisie.',
         steps: [
             'Programmation : choisissez un jour, rédigez les parties de la séance et le type de score attendu.',
+            'Bibliothèque… : partez d’un benchmark (Girls, Heroes, CrossFit Total) ou d’une séance gardée par la box ; un score sur un benchmark compte dans les records.',
+            'Le thème (ex. « Jambes / tirage ») est visible avant le détail ; chaque type de cours peut ne dévoiler le WOD qu’après ses cours.',
             'Le tableau affiche le WOD en grand dans la salle.',
             'Les adhérents saisissent leur score ; le classement se fait tout seul.',
         ],

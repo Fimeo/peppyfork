@@ -101,16 +101,30 @@ func MemberMedia(ctx context.Context, memberID int64) (*model.Builder[models.Med
 	if !membership.ShowWorkout {
 		return q.WhereRaw(classes, box.PlanningVisibleUntil(now)), nil
 	}
+	// Past days are revealed whatever the rule; from today on, each session by its own rule.
 	today := date.TodayIn(ctx, box.Location())
-	revealed := today
-	switch {
-	case box.WodReveal == "immediate":
-		revealed = today.AddDays(3650)
-	case box.RevealsWorkout(today.AddDays(1), now):
-		revealed = today.AddDays(1)
+	coming, err := model.Query[models.Workout]().WhereEq("visibility", models.WorkoutMembers).WhereGe("date", today).
+		WhereRaw("id in (select workout_id from media where workout_id is not null)").Get(ctx)
+	if err != nil {
+		return nil, err
 	}
-	return q.WhereRaw("("+classes+" or media.workout_id in (select id from workouts where visibility = ? and date <= ?))",
-		box.PlanningVisibleUntil(now), models.WorkoutMembers, revealed), nil
+	revealed, err := RevealedWorkouts(ctx, coming, now)
+	if err != nil {
+		return nil, err
+	}
+	shown := []any{box.PlanningVisibleUntil(now), models.WorkoutMembers, today}
+	ids := ""
+	for _, w := range coming {
+		if revealed[w.ID] {
+			ids += ",?"
+			shown = append(shown, w.ID)
+		}
+	}
+	wods := "media.workout_id in (select id from workouts where visibility = ? and date < ?)"
+	if ids != "" {
+		wods += " or media.workout_id in (" + ids[1:] + ")"
+	}
+	return q.WhereRaw("("+classes+" or "+wods+")", shown...), nil
 }
 
 // TeamMedia are the photos the team sees: all of them, but a coach not those of

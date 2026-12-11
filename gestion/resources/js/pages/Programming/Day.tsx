@@ -23,12 +23,12 @@ import type {
     SharedProps,
     Workout,
     WorkoutBlock,
+    WorkoutTemplate,
     WorkoutVisibility,
 } from '@/lib/types';
 import { Badge, Icon, Modal } from '@/lib/ui';
 import {
     addDays,
-    benchmarks,
     blockKinds,
     dayLabel,
     formats,
@@ -36,6 +36,7 @@ import {
     snippets,
     statuses,
     structures,
+    templateCategories,
     visibilities,
     type WorkoutStatus,
 } from '@/lib/workout';
@@ -55,6 +56,7 @@ interface Props {
     from: string;
     sources: Workout[];
     media: MediaItem[];
+    library: WorkoutTemplate[];
 }
 
 // A target is what a session is written for: a class type that day (all its classes), one class
@@ -287,6 +289,7 @@ export default function ProgrammingDay(props: Props) {
                             targets={targets}
                             from={props.from}
                             sources={props.sources}
+                            library={props.library}
                             media={props.media.filter((m) => target.workout && m.workout_id === target.workout.id)}
                             onDirty={(d) => (dirty.current = d)}
                             onProgramApart={programApart}
@@ -350,6 +353,8 @@ type FormData = {
     coach_notes: string;
     visibility: WorkoutVisibility;
     score_type: ScoreType | null;
+    focus: string;
+    exercise_id: number | null;
 };
 
 function WorkoutEditor({
@@ -358,6 +363,7 @@ function WorkoutEditor({
     targets,
     from,
     sources,
+    library,
     media,
     onDirty,
     onProgramApart,
@@ -368,6 +374,7 @@ function WorkoutEditor({
     targets: Target[];
     from: string;
     sources: Workout[];
+    library: WorkoutTemplate[];
     media: MediaItem[];
     onDirty: (dirty: boolean) => void;
     onProgramApart: (classId: number) => void;
@@ -384,10 +391,13 @@ function WorkoutEditor({
         coach_notes: workout?.coach_notes ?? '',
         visibility: workout?.visibility ?? 'coaches',
         score_type: workout?.score_type ?? null,
+        focus: workout?.focus ?? '',
+        exercise_id: workout?.exercise_id ?? null,
     });
     const [focus, setFocus] = useState<number | null>(null);
     const [preview, setPreview] = useState(false);
     const [picking, setPicking] = useState(false);
+    const [shelf, setShelf] = useState<'library' | 'days'>('library');
     const addButton = useRef<HTMLButtonElement>(null);
     const blocks = form.data.blocks;
 
@@ -429,23 +439,49 @@ function WorkoutEditor({
         setBlocks([...blocks, block]);
         setFocus(blocks.length);
     };
-    const addBenchmark = (name: string) => {
-        const b = benchmarks.find((x) => x.name === name)!;
-        addBlock({ kind: 'metcon', title: 'WOD', format: b.format, time_cap_min: b.cap, content: b.content });
-        if (!form.data.title) form.setData((d) => ({ ...d, title: b.name }));
+    const addBenchmark = (t: WorkoutTemplate) => {
+        form.setData((d) => ({
+            ...d,
+            blocks: [...d.blocks, ...t.blocks.map((b) => ({ ...b }))],
+            title: d.title || t.name,
+            focus: d.focus || t.focus,
+            score_type: d.score_type ?? t.score_type,
+            exercise_id: d.exercise_id ?? t.exercise_id,
+        }));
+        setFocus(blocks.length);
     };
-    const takeFrom = async (w: Workout) => {
+    const startFrom = async (
+        w: Pick<Workout, 'title' | 'focus' | 'score_type' | 'exercise_id'> & {
+            blocks: WorkoutBlock[] | null;
+            coach_notes?: string;
+        },
+    ) => {
         const filled = form.data.title || blocks.some((b) => b.content.trim());
         if (filled && !(await ask('Remplacer le contenu actuel par cette séance ?'))) return;
         form.setData((d) => ({
             ...d,
             title: w.title,
+            focus: w.focus,
             blocks: (w.blocks ?? []).map((b) => ({ ...b })),
-            coach_notes: w.coach_notes,
+            coach_notes: w.coach_notes ?? d.coach_notes,
             score_type: w.score_type,
+            exercise_id: w.exercise_id,
         }));
         setPicking(false);
     };
+    const keep = () =>
+        router.post(
+            '/programmation/bibliotheque',
+            {
+                name: form.data.title,
+                category: 'box',
+                focus: form.data.focus,
+                blocks: form.data.blocks as unknown as Record<string, string | number>[],
+                score_type: form.data.score_type,
+                exercise_id: form.data.exercise_id,
+            },
+            { preserveScroll: true, preserveState: true },
+        );
 
     const isOwnClass = target.classId !== null;
     const apartCandidates = target.classes.filter((c) => !targets.some((t) => t.classId === c.id));
@@ -488,7 +524,7 @@ function WorkoutEditor({
                             </p>
                         </div>
                         <button type="button" className="btn btn-sm" onClick={() => setPicking(true)}>
-                            <Icon name="copy" className="size-4" /> Reprendre depuis…
+                            <Icon name="copy" className="size-4" /> Bibliothèque…
                         </button>
                         <button
                             type="button"
@@ -550,6 +586,14 @@ function WorkoutEditor({
                             required
                         />
                         {form.errors.title && <p className="text-xs text-danger">{form.errors.title}</p>}
+                        <input
+                            className="field text-sm"
+                            value={form.data.focus}
+                            onChange={(e) => form.setData('focus', e.target.value)}
+                            placeholder="Thème, ex. Jambes / tirage — visible avant que le détail soit dévoilé"
+                            aria-label="Thème"
+                            maxLength={120}
+                        />
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                             <Segmented
                                 label="Visible par"
@@ -624,7 +668,12 @@ function WorkoutEditor({
                     </div>
                     {form.errors.blocks && <p className="text-xs text-danger">{form.errors.blocks}</p>}
 
-                    <AddBlockMenu buttonRef={addButton} onAdd={addBlock} onBenchmark={addBenchmark} />
+                    <AddBlockMenu
+                        buttonRef={addButton}
+                        onAdd={addBlock}
+                        benchmarks={library.filter((t) => t.category !== 'box')}
+                        onBenchmark={addBenchmark}
+                    />
 
                     <div className="card p-3 sm:p-4">
                         <div className="label mb-2">Photos de la séance (démos de mouvements, tableau)</div>
@@ -664,16 +713,30 @@ function WorkoutEditor({
                                     isOwnClass
                                         ? 'Ce cours reprendra la séance de son type. Continuer ?'
                                         : 'Supprimer cette séance ?',
-                                ).then((ok) => ok && router.delete(`/programmation/${workout.id}`, {
-                                    preserveScroll: true,
-                                    onSuccess: () => isOwnClass && target.parent && onSelect(target.parent),
-                                }))
+                                ).then(
+                                    (ok) =>
+                                        ok &&
+                                        router.delete(`/programmation/${workout.id}`, {
+                                            preserveScroll: true,
+                                            onSuccess: () => isOwnClass && target.parent && onSelect(target.parent),
+                                        }),
+                                )
                             }
                         >
                             <Icon name="trash" className="size-4" />{' '}
                             {isOwnClass ? 'Revenir à la séance du type' : 'Supprimer'}
                         </button>
                     )}
+                    <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={keep}
+                        disabled={!form.data.title || blocks.length === 0}
+                        title="Garder cette séance pour la reprendre un autre jour"
+                    >
+                        <Icon name="plus" className="size-4" /> Garder
+                        <span className="hidden sm:inline">dans la bibliothèque</span>
+                    </button>
                     <span className="ml-auto hidden text-xs text-faint sm:inline">Ctrl / ⌘ + S</span>
                     <button
                         className="btn btn-primary ml-auto sm:ml-0"
@@ -696,8 +759,23 @@ function WorkoutEditor({
                 </div>
             </aside>
 
-            <Modal open={picking} onClose={() => setPicking(false)} title="Reprendre depuis…">
-                <SourcePicker from={from} sources={sources} onPick={takeFrom} />
+            <Modal open={picking} onClose={() => setPicking(false)} title="Partir d'une séance">
+                <Segmented
+                    label="Source"
+                    value={shelf}
+                    options={[
+                        { key: 'library', label: 'Bibliothèque' },
+                        { key: 'days', label: 'Jours passés' },
+                    ]}
+                    onChange={setShelf}
+                />
+                <div className="mt-3">
+                    {shelf === 'library' ? (
+                        <LibraryPicker library={library} onPick={(t) => startFrom({ ...t, title: t.name })} />
+                    ) : (
+                        <SourcePicker from={from} sources={sources} onPick={startFrom} />
+                    )}
+                </div>
             </Modal>
         </form>
     );
@@ -988,11 +1066,13 @@ function IconButton({
 function AddBlockMenu({
     buttonRef,
     onAdd,
+    benchmarks,
     onBenchmark,
 }: {
     buttonRef: RefObject<HTMLButtonElement | null>;
     onAdd: (b: WorkoutBlock) => void;
-    onBenchmark: (name: string) => void;
+    benchmarks: WorkoutTemplate[];
+    onBenchmark: (t: WorkoutTemplate) => void;
 }) {
     const [open, setOpen] = useState(false);
     const menu = useRef<HTMLDivElement>(null);
@@ -1053,12 +1133,12 @@ function AddBlockMenu({
                         <div className="flex flex-wrap gap-1">
                             {benchmarks.map((b) => (
                                 <button
-                                    key={b.name}
+                                    key={b.id}
                                     type="button"
                                     className="rounded-md bg-surface-2 px-2 py-1 text-xs hover:bg-surface-3"
                                     onClick={() => {
                                         setOpen(false);
-                                        onBenchmark(b.name);
+                                        onBenchmark(b);
                                     }}
                                 >
                                     {b.name}
@@ -1097,6 +1177,90 @@ function Preview({ workout }: { workout: Workout }) {
                 <p className="text-sm text-faint">La séance s'affichera ici au fil de la saisie.</p>
             ) : (
                 <WorkoutView workout={workout} coachNotes={coaches} />
+            )}
+        </div>
+    );
+}
+
+function LibraryPicker({ library, onPick }: { library: WorkoutTemplate[]; onPick: (t: WorkoutTemplate) => void }) {
+    const { auth } = usePage<SharedProps>().props;
+    const [query, setQuery] = useState('');
+    const [category, setCategory] = useState<WorkoutTemplate['category'] | ''>('');
+    const needle = query.trim().toLowerCase();
+    const shown = library.filter(
+        (t) =>
+            (!category || t.category === category) &&
+            (!needle ||
+                `${t.name} ${t.focus} ${t.blocks.map((b) => b.content).join(' ')}`.toLowerCase().includes(needle)),
+    );
+    const canRemove = (t: WorkoutTemplate) => auth.user?.role !== 'coach' || t.author_id === auth.user?.id;
+    return (
+        <div className="space-y-3">
+            <input
+                type="search"
+                className="field"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Chercher : Fran, thrusters, Jambes…"
+                aria-label="Chercher dans la bibliothèque"
+            />
+            <div className="flex flex-wrap gap-1.5">
+                {[{ key: '' as const, label: 'Tout' }, ...templateCategories].map((c) => (
+                    <button
+                        key={c.key}
+                        type="button"
+                        aria-pressed={category === c.key}
+                        onClick={() => setCategory(c.key)}
+                        className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                            category === c.key ? 'bg-volt text-volt-ink' : 'bg-surface-2 text-muted hover:bg-surface-3'
+                        }`}
+                    >
+                        {c.label}
+                    </button>
+                ))}
+            </div>
+            {shown.length === 0 ? (
+                <p className="py-6 text-center text-sm text-faint">
+                    {category === 'box' && !needle
+                        ? 'Aucune séance de la box : gardez-en une avec « Garder dans la bibliothèque » sous l’éditeur.'
+                        : 'Aucune séance ne correspond.'}
+                </p>
+            ) : (
+                <div className="space-y-2">
+                    {shown.map((t) => (
+                        <div key={t.id} className="flex items-stretch gap-1 rounded-xl bg-surface-2 hover:bg-surface-3">
+                            <button type="button" onClick={() => onPick(t)} className="min-w-0 flex-1 p-3 text-left">
+                                <div className="mb-1 flex flex-wrap items-center gap-2">
+                                    <span className="font-semibold">{t.name}</span>
+                                    <Badge>{templateCategories.find((c) => c.key === t.category)?.label}</Badge>
+                                    {t.focus && <span className="text-xs text-muted">{t.focus}</span>}
+                                </div>
+                                <div className="line-clamp-2 text-xs whitespace-pre-line text-muted">
+                                    {t.blocks.map((b) => b.content).join(' · ')}
+                                </div>
+                            </button>
+                            {t.category === 'box' && canRemove(t) && (
+                                <button
+                                    type="button"
+                                    className="px-3 text-faint hover:text-danger"
+                                    aria-label={`Retirer ${t.name} de la bibliothèque`}
+                                    onClick={() =>
+                                        ask(`Retirer « ${t.name} » de la bibliothèque ?`).then(
+                                            (ok) =>
+                                                ok &&
+                                                router.delete(`/programmation/bibliotheque/${t.id}`, {
+                                                    preserveScroll: true,
+                                                    preserveState: true,
+                                                }),
+                                        )
+                                    }
+                                >
+                                    <Icon name="trash" className="size-4" />
+                                </button>
+                            )}
+                        </div>
+                    ))}
+                </div>
             )}
         </div>
     );

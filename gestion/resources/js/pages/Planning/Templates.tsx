@@ -2,9 +2,11 @@ import { Link, router, useForm } from '@inertiajs/react';
 import { useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
+import { useFeatures } from '@/lib/features';
 import { fullName, todayISO } from '@/lib/format';
 import type { ClassType, ScheduleTemplate, User } from '@/lib/types';
 import { Badge, Card, Field, Icon, Modal, PageHeader } from '@/lib/ui';
+import { revealOptions } from '@/lib/workout';
 import { ask } from '@/lib/confirm';
 
 interface Props {
@@ -225,7 +227,9 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
         default_duration_min: type?.default_duration_min ?? 60,
         archived: type?.archived ?? false,
         open_to_trials: type?.open_to_trials ?? true,
+        wod_reveal: type?.wod_reveal ?? '',
     });
+    const has = useFeatures();
     return (
         <form
             onSubmit={(e) => {
@@ -250,6 +254,22 @@ function TypeForm({ type, onDone }: { type?: ClassType; onDone: () => void }) {
             <Field label="Description" className="col-span-2" error={form.errors.description}>
                 <textarea className="field" rows={2} value={form.data.description} onChange={(e) => form.setData('description', e.target.value)} />
             </Field>
+            {has('programming') && (
+                <Field label="Les adhérents voient le WOD" className="col-span-2" error={form.errors.wod_reveal}>
+                    <select
+                        className="field"
+                        value={form.data.wod_reveal}
+                        onChange={(e) => form.setData('wod_reveal', e.target.value as ClassType['wod_reveal'])}
+                    >
+                        <option value="">Comme le reste de la box (paramètres)</option>
+                        {revealOptions.map((o) => (
+                            <option key={o.value} value={o.value}>
+                                {o.label}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
+            )}
             <label className="col-span-2 flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={form.data.open_to_trials} onChange={(e) => form.setData('open_to_trials', e.target.checked)} className="accent-volt-text" />{' '}
                 Proposé pour les séances d'essai (formulaire public)

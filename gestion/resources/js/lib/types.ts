@@ -29,6 +29,8 @@ export interface User {
     subscriptions?: Subscription[];
 }
 
+export type WodReveal = 'immediate' | 'day_before' | 'same_day' | 'after_class';
+
 export interface ClassType {
     id: number;
     name: string;
@@ -38,6 +40,7 @@ export interface ClassType {
     default_duration_min: number;
     archived: boolean;
     open_to_trials: boolean;
+    wod_reveal: '' | WodReveal;
 }
 
 export interface Booking {
@@ -115,11 +118,13 @@ export interface Workout {
     class_type_id: number | null;
     class_id: number | null;
     title: string;
+    focus: string;
     blocks: WorkoutBlock[] | null;
     coach_notes: string;
     visibility: WorkoutVisibility;
     author_id: number | null;
     score_type: ScoreType | null;
+    exercise_id: number | null;
     author?: User;
     class_type?: ClassType;
     class?: ClassSession;
@@ -419,7 +424,7 @@ export interface BoxSettings {
     booking_window_days: number;
     cancellation_hours: number;
     booking_closes_minutes: number;
-    wod_reveal: 'immediate' | 'day_before' | 'same_day';
+    wod_reveal: WodReveal;
     planning_publication: 'rolling' | 'weekly';
     planning_visible_days: number;
     planning_publish_weekday: number;
@@ -528,6 +533,17 @@ export interface Exercise {
     archived: boolean;
     author_id: number | null;
     performances_count?: number;
+}
+
+export interface WorkoutTemplate {
+    id: number;
+    name: string;
+    category: 'girls' | 'heroes' | 'strength' | 'box';
+    focus: string;
+    blocks: WorkoutBlock[];
+    score_type: ScoreType | null;
+    exercise_id: number | null;
+    author_id: number | null;
 }
 
 export interface Performance {

@@ -24,6 +24,7 @@ interface Props {
     booking: Booking | null;
     membership: Membership;
     workouts: Workout[];
+    focus: string;
     attendees: string[];
     late_cancellation: boolean;
     rules: BookingRules;
@@ -35,6 +36,7 @@ export default function MemberClass({
     booking,
     membership,
     workouts,
+    focus,
     attendees,
     late_cancellation,
     rules,
@@ -132,7 +134,15 @@ export default function MemberClass({
                                     Ta formule ne donne pas accès au WOD à l'avance : surprise à la box !
                                 </p>
                             ) : workouts.length === 0 ? (
-                                <p className="text-sm text-muted">Le WOD n'est pas encore dévoilé.</p>
+                                <>
+                                    {focus && (
+                                        <p className="mb-2">
+                                            <span className="label">Thème</span>
+                                            <span className="h-display block text-xl">{focus}</span>
+                                        </p>
+                                    )}
+                                    <p className="text-sm text-muted">Le détail du WOD n'est pas encore dévoilé.</p>
+                                </>
                             ) : (
                                 <div className="space-y-6">
                                     {workouts.map((w) => (
@@ -144,11 +154,18 @@ export default function MemberClass({
                                                     actions={actions}
                                                 />
                                             </div>
-                                            {w.score_type && past && booking?.status === 'booked' && has('performances') && (
-                                                <Link href={`/espace/wods/${w.id}`} className="btn btn-primary mt-3">
-                                                    <Icon name="trophy" className="size-4" /> Mon score et le classement
-                                                </Link>
-                                            )}
+                                            {w.score_type &&
+                                                past &&
+                                                booking?.status === 'booked' &&
+                                                has('performances') && (
+                                                    <Link
+                                                        href={`/espace/wods/${w.id}`}
+                                                        className="btn btn-primary mt-3"
+                                                    >
+                                                        <Icon name="trophy" className="size-4" /> Mon score et le
+                                                        classement
+                                                    </Link>
+                                                )}
                                         </div>
                                     ))}
                                 </div>

@@ -1003,7 +1003,7 @@
               "late_cancel_uses_session": { "type": "boolean" },
               "no_show_uses_session": { "type": "boolean" },
               "no_show_fee_cents": { "type": "integer" },
-              "wod_reveal": { "type": "string", "description": "Quand la séance est révélée : `immediate`, `same_day`, sinon la veille à 18 h.", "examples": ["day_before", "same_day", "immediate"] },
+              "wod_reveal": { "type": "string", "description": "La règle de la box pour révéler les séances : `immediate`, `same_day`, `after_class` (après le dernier cours qui la suit), sinon la veille à 18 h. Un type de cours peut avoir sa propre règle : `workout` et `workout_focus` des cours en tiennent compte.", "examples": ["day_before", "same_day", "immediate", "after_class"] },
               "planning_visible_until": { "type": "string", "format": "date-time" },
               "next_planning_publication": { "type": ["string", "null"], "format": "date-time", "description": "Prochaine publication du planning quand il est publié semaine par semaine, sinon `null`." }
             }
@@ -1088,13 +1088,14 @@
           { "$ref": "#/components/schemas/Class" },
           {
             "type": "object",
-            "required": ["attendees", "workout", "late_cancellation", "cancellation_deadline", "booking_opens_at", "booking_closes_at", "checkin"],
+            "required": ["attendees", "workout", "workout_focus", "late_cancellation", "cancellation_deadline", "booking_opens_at", "booking_closes_at", "checkin"],
             "properties": {
               "attendees": { "type": ["array", "null"], "items": { "type": "string" }, "description": "Les inscrits par prénom et initiale ; `null` quand la formule ne montre pas qui vient.", "examples": [["Léa M.", "Tom D."]] },
               "workout": {
                 "anyOf": [{ "$ref": "#/components/schemas/Workout" }, { "type": "null" }],
                 "description": "`null` tant que la séance n'est pas révélée, ou si la formule ne la montre pas."
               },
+              "workout_focus": { "type": "string", "description": "Le thème de la séance, annoncé avant son détail (vide s'il n'y en a pas, ou si la formule ne montre pas la séance).", "examples": ["Jambes / tirage"] },
               "late_cancellation": { "type": "boolean", "description": "Annuler maintenant ferait perdre la séance." },
               "cancellation_deadline": { "type": "string", "format": "date-time" },
               "booking_opens_at": { "type": ["string", "null"], "format": "date-time", "description": "`null` quand la box n'a pas de fenêtre de réservation." },
