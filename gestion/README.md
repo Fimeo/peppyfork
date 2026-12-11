@@ -74,6 +74,8 @@ La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 
 `/aide` (équipe) et `/espace/aide` (adhérents) listent les parcours pas à pas, filtrés selon le rôle et les fonctionnalités allumées. Les textes sont dans `resources/js/lib/help.ts`, les captures dans `public/aide/`. Pour les refaire après un changement d'écran, sur une démo fraîche servie en local : `npm run help:captures` (`APP_URL` pour une autre adresse).
 
+Sept parcours ont aussi une démo interactive ([openshowcase](https://github.com/rustrak/openshowcase)) : le bouton « Voir la démo » la joue dans la page, et l'on avance en cliquant sur les points lumineux. Chaque démo est décrite par un scénario `demos/<parcours>.flow.json` (clics, saisies, bulles et zooms), rejoué dans un Chromium sans écran par l'enregistreur, puis exporté dans `public/demos/`. Pour les refaire, sur une démo fraîche servie sur `localhost:8000` (les scénarios réservent, vendent et publient pour de vrai) : `npm run help:demos`, ou `npm run help:demos -- boutique` pour une seule. Le script connecte lui-même les comptes de démo ; les enregistrements bruts restent dans `storage/framework/demos/`.
+
 ### Tests
 
 ```bash

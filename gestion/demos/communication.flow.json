@@ -1,0 +1,75 @@
+{
+    "title": "Publier une actu",
+    "url": "http://localhost:8000/feed",
+    "viewport": {
+        "width": 1280,
+        "height": 800
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Publier",
+                "exact": true
+            },
+            "tooltip": "Publiez une nouvelle pour les adhérents"
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "Titre",
+                "exact": true
+            },
+            "value": "Open gym samedi 14 h",
+            "zoom": 1.6
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "Texte",
+                "exact": true
+            },
+            "value": "La salle est à vous samedi de 14 h à 16 h, sans réservation."
+        },
+        {
+            "action": "select",
+            "target": {
+                "role": "combobox",
+                "name": "Audience",
+                "exact": false
+            },
+            "value": "Tout le monde",
+            "zoom": 1.6
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "checkbox",
+                "name": "Envoyer aussi par e-mail à l'audience",
+                "exact": true
+            },
+            "tooltip": "Envoyez-la aussi par e-mail si besoin",
+            "zoom": 1.8
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Enregistrer",
+                "exact": true
+            },
+            "tooltip": "Elle apparaît dans l'espace des adhérents"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "heading",
+                "name": "Open gym samedi 14 h",
+                "exact": true
+            }
+        }
+    ]
+}

@@ -1,11 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
-import { useMemo, useState } from 'react';
+import { lazy, Suspense, useMemo, useState } from 'react';
 
 import AppLayout from '@/layouts/AppLayout';
 import MemberLayout from '@/layouts/MemberLayout';
 import { audiences, journeys, type Audience, type Journey, type Shot } from '@/lib/help';
 import type { SharedProps } from '@/lib/types';
 import { Badge, Card, Empty, Icon, Modal, PageHeader } from '@/lib/ui';
+
+// The player weighs about 55 KB: only fetched when someone opens a demo.
+const DemoPlayer = lazy(() => import('@/components/DemoPlayer'));
 
 interface Feature {
     name: string;
@@ -29,6 +32,7 @@ export default function HelpIndex({ audience, catalogue }: Props) {
     const [who, setWho] = useState<Audience | 'all'>(team ? (auth.user?.role === 'coach' ? 'coach' : 'all') : 'member');
     const [query, setQuery] = useState('');
     const [viewing, setViewing] = useState<Shot | null>(null);
+    const [playing, setPlaying] = useState<Journey | null>(null);
 
     const on = useMemo(() => new Set(catalogue.filter((f) => f.on).map((f) => f.name)), [catalogue]);
     const shown = journeys.filter((j) => {
@@ -79,7 +83,7 @@ export default function HelpIndex({ audience, catalogue }: Props) {
             <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
                 {shown.length === 0 && <Empty>Aucun parcours ne correspond à cette recherche.</Empty>}
                 {shown.map((j) => (
-                    <JourneyCard key={j.id} journey={j} team={team} onView={setViewing} />
+                    <JourneyCard key={j.id} journey={j} team={team} onView={setViewing} onPlay={setPlaying} />
                 ))}
             </div>
 
@@ -111,11 +115,35 @@ export default function HelpIndex({ audience, catalogue }: Props) {
                     <img src={viewing.src} alt={viewing.caption} className="w-full rounded-lg border border-line" />
                 )}
             </Modal>
+
+            <Modal
+                open={playing !== null}
+                onClose={() => setPlaying(null)}
+                title={playing?.title ?? ''}
+                wide={playing?.demo?.phone ? true : 'xl'}
+            >
+                {playing?.demo && (
+                    <Suspense fallback={<p className="py-10 text-center text-muted">Chargement de la démo…</p>}>
+                        <DemoPlayer demo={playing.demo} />
+                    </Suspense>
+                )}
+                <p className="mt-3 text-sm text-muted">Cliquez sur les points lumineux pour avancer dans la démo.</p>
+            </Modal>
         </Layout>
     );
 }
 
-function JourneyCard({ journey: j, team, onView }: { journey: Journey; team: boolean; onView: (shot: Shot) => void }) {
+function JourneyCard({
+    journey: j,
+    team,
+    onView,
+    onPlay,
+}: {
+    journey: Journey;
+    team: boolean;
+    onView: (shot: Shot) => void;
+    onPlay: (journey: Journey) => void;
+}) {
     return (
         <Card
             title={j.title}
@@ -155,11 +183,18 @@ function JourneyCard({ journey: j, team, onView }: { journey: Journey; team: boo
                     ))}
                 </div>
             )}
-            {j.link && (
-                <Link href={j.link} className="btn btn-sm mt-4">
-                    Y aller <Icon name="send" className="size-4" />
-                </Link>
-            )}
+            <div className="mt-4 flex flex-wrap gap-2">
+                {j.demo && (
+                    <button className="btn btn-primary btn-sm" onClick={() => onPlay(j)}>
+                        <Icon name="play" className="size-4" /> Voir la démo
+                    </button>
+                )}
+                {j.link && (
+                    <Link href={j.link} className="btn btn-sm">
+                        Y aller <Icon name="send" className="size-4" />
+                    </Link>
+                )}
+            </div>
         </Card>
     );
 }

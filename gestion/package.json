@@ -12,11 +12,13 @@
         "types:check": "tsc --noEmit",
         "check": "vp check",
         "check:fix": "vp check --fix",
-        "help:captures": "node scripts/help-captures.mjs"
+        "help:captures": "node scripts/help-captures.mjs",
+        "help:demos": "node scripts/help-demos.mjs"
     },
     "dependencies": {
         "@inertiajs/react": "^3.8.0",
         "@inertiajs/vite": "^3.8.0",
+        "@rustrak/openshowcase-player-react": "^0.6.2",
         "@tailwindcss/vite": "^4.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
@@ -28,6 +30,7 @@
         "vite": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
     },
     "devDependencies": {
+        "@rustrak/openshowcase-recorder": "^0.6.2",
         "@types/node": "^22.13.5",
         "concurrently": "^10.0.6",
         "laravel-vite-plugin": "^3.2.0",

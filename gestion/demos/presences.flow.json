@@ -1,0 +1,38 @@
+{
+    "title": "Faire l'appel",
+    "url": "http://localhost:8000/",
+    "viewport": {
+        "width": 1280,
+        "height": 800
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "css": "main li a",
+                "nth": 0
+            },
+            "tooltip": "Ouvrez le cours terminé"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "button",
+                "name": "Présent",
+                "nth": 0,
+                "exact": true
+            }
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Présent",
+                "nth": 0,
+                "exact": true
+            },
+            "tooltip": "Marquez les présents : une absence décomptée par erreur est levée, et ceux qui ont pointé sont déjà présents",
+            "zoom": 1.8
+        }
+    ]
+}

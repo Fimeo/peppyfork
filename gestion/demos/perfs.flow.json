@@ -1,0 +1,61 @@
+{
+    "title": "Noter une perf",
+    "url": "http://localhost:8000/espace/performances",
+    "viewport": {
+        "width": 390,
+        "height": 844
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Noter une perf",
+                "exact": true
+            },
+            "tooltip": "Note ta perf du jour"
+        },
+        {
+            "action": "select",
+            "target": {
+                "role": "combobox",
+                "name": "Mouvement",
+                "exact": true
+            },
+            "value": "Back Squat",
+            "zoom": 1.6
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "spinbutton",
+                "nth": 0
+            }
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "spinbutton",
+                "nth": 0
+            },
+            "value": "125",
+            "zoom": 1.8
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Enregistrer",
+                "exact": true
+            },
+            "tooltip": "Enregistre : un nouveau record est mis en avant"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "text": "125 kg",
+                "nth": 0
+            }
+        }
+    ]
+}

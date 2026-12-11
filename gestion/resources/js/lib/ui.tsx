@@ -203,7 +203,7 @@ export function Modal({
     onClose: () => void;
     title: string;
     children: ReactNode;
-    wide?: boolean;
+    wide?: boolean | 'xl';
 }) {
     useEffect(() => {
         if (!open) return;
@@ -218,7 +218,7 @@ export function Modal({
             onClick={onClose}
         >
             <div
-                className={`card max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:rounded-2xl ${wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
+                className={`card max-h-[92dvh] w-full overflow-y-auto rounded-b-none sm:rounded-2xl ${wide === 'xl' ? 'sm:max-w-5xl' : wide ? 'sm:max-w-3xl' : 'sm:max-w-lg'}`}
                 onClick={(e) => e.stopPropagation()}
                 role="dialog"
                 aria-label={title}

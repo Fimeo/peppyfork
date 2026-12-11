@@ -1,0 +1,153 @@
+{
+    "title": "Inscrire un adhérent",
+    "url": "http://localhost:8000/adherents",
+    "viewport": {
+        "width": 1280,
+        "height": 800
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Nouveau compte",
+                "exact": true
+            },
+            "tooltip": "Créez la fiche du nouvel adhérent"
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "Prénom",
+                "exact": true
+            },
+            "value": "Camille",
+            "zoom": 1.6
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "Nom",
+                "exact": true
+            },
+            "value": "Roche"
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "E-mail",
+                "exact": true
+            },
+            "value": "camille.roche@exemple.fr"
+        },
+        {
+            "action": "fill",
+            "target": {
+                "role": "textbox",
+                "name": "Téléphone",
+                "exact": true
+            },
+            "value": "06 12 34 56 78"
+        },
+        {
+            "action": "select",
+            "target": {
+                "role": "combobox",
+                "name": "Comment nous a-t-il/elle connus ?",
+                "exact": true
+            },
+            "value": "Instagram"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Créer le compte",
+                "exact": true
+            },
+            "tooltip": "Il reçoit un e-mail de bienvenue avec un mot de passe provisoire",
+            "zoom": 1.5
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "heading",
+                "name": "Camille Roche",
+                "exact": true
+            }
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Ajouter",
+                "exact": true
+            },
+            "tooltip": "Vendez-lui sa formule"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "dialog"
+            }
+        },
+        {
+            "action": "select",
+            "target": {
+                "role": "combobox",
+                "name": "Formule",
+                "exact": true
+            },
+            "value": "3 séances / semaine — 85 € (Abonnement mensuel)",
+            "zoom": 1.6
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "combobox",
+                "name": "Paiement",
+                "exact": true
+            },
+            "tooltip": "Choisissez comment il paie : SEPA, carte, espèces…",
+            "zoom": 1.6
+        },
+        {
+            "action": "select",
+            "target": {
+                "role": "combobox",
+                "name": "Paiement",
+                "exact": true
+            },
+            "value": "CB sur place"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "checkbox",
+                "name": "Premier paiement déjà encaissé",
+                "exact": true
+            },
+            "hotspot": false
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Ajouter la formule",
+                "exact": true
+            },
+            "tooltip": "C'est fait : la formule est active"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "button",
+                "name": "Pause",
+                "exact": true
+            }
+        }
+    ]
+}

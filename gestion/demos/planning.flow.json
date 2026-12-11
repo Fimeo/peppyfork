@@ -1,0 +1,53 @@
+{
+    "title": "Inscrire à un cours",
+    "url": "http://localhost:8000/",
+    "viewport": {
+        "width": 1280,
+        "height": 800
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "css": "main li a",
+                "nth": 2
+            },
+            "tooltip": "Ouvrez un cours du jour"
+        },
+        {
+            "action": "fill",
+            "target": {
+                "placeholder": "Rechercher un adhérent…"
+            },
+            "value": "Martin",
+            "zoom": 1.6
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Léa Martin",
+                "exact": false
+            },
+            "tooltip": "Choisissez l'adhérent : il est inscrit",
+            "zoom": 1.6
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "link",
+                "name": "Léa Martin"
+            }
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Ajouter une place",
+                "exact": true
+            },
+            "tooltip": "Complet ? Ajoutez une place à la jauge",
+            "zoom": 2
+        }
+    ]
+}

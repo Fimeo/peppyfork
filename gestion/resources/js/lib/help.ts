@@ -17,12 +17,20 @@ export interface Journey {
     steps: string[];
     link?: string;
     shots: Shot[];
+    demo?: Demo;
+}
+
+// An interactive demo recorded from the demo box by openshowcase (demos/<id>.flow.json, see the README).
+export interface Demo {
+    src: string;
+    phone?: boolean;
 }
 
 const shot = (id: string, n: number, caption: string): Shot => ({
     src: `/aide/${id}-${n}.jpg`,
     caption,
 });
+const demo = (id: string, phone = false): Demo => ({ src: `/demos/${id}.openshowcase`, phone });
 
 export const audiences: Record<Audience, string> = {
     member: 'Adhérent',
@@ -38,12 +46,13 @@ export const journeys: Journey[] = [
         audience: ['desk', 'manager'],
         summary: 'Créer sa fiche, lui vendre une formule et choisir comment il paie.',
         steps: [
-            'Adhérents → « Nouveau compte » : nom, e-mail, téléphone. Il reçoit un lien pour choisir son mot de passe.',
+            'Adhérents → « Nouveau compte » : nom, e-mail, téléphone. Il reçoit un e-mail de bienvenue avec un mot de passe provisoire.',
             'Sur sa fiche, « Ajouter une formule » : la formule, la date de début et le mode de paiement (carte, SEPA, espèces…).',
             'En SEPA, saisissez son IBAN sur la fiche (carte « Prélèvement SEPA ») : les prélèvements partent seuls à chaque échéance.',
         ],
         link: '/adherents',
         shots: [shot('inscrire', 1, 'La liste des adhérents'), shot('inscrire', 2, 'La fiche d’un adhérent')],
+        demo: demo('inscrire'),
     },
     {
         id: 'planning',
@@ -57,6 +66,7 @@ export const journeys: Journey[] = [
         ],
         link: '/planning',
         shots: [shot('planning', 1, 'Le planning de la semaine'), shot('planning', 2, 'Un cours et ses inscrits')],
+        demo: demo('planning'),
     },
     {
         id: 'presences',
@@ -71,6 +81,7 @@ export const journeys: Journey[] = [
         ],
         link: '/planning',
         shots: [shot('presences', 1, 'L’affiche du QR code de pointage')],
+        demo: demo('presences'),
     },
     {
         id: 'paiements',
@@ -111,6 +122,7 @@ export const journeys: Journey[] = [
         ],
         link: '/boutique',
         shots: [shot('boutique', 1, 'La boutique')],
+        demo: demo('boutique'),
     },
     {
         id: 'prospects',
@@ -138,6 +150,7 @@ export const journeys: Journey[] = [
         ],
         link: '/emails',
         shots: [shot('communication', 1, 'Les modèles d’e-mails'), shot('communication', 2, 'Le fil d’actualités')],
+        demo: demo('communication'),
     },
     {
         id: 'programmation',
@@ -216,6 +229,7 @@ export const journeys: Journey[] = [
         ],
         link: '/espace',
         shots: [shot('reserver', 1, 'Le planning'), shot('reserver', 2, 'Un cours')],
+        demo: demo('reserver', true),
     },
     {
         id: 'pointer',
@@ -252,6 +266,7 @@ export const journeys: Journey[] = [
         ],
         link: '/espace/performances',
         shots: [shot('perfs', 1, 'Mes performances')],
+        demo: demo('perfs', true),
     },
     {
         id: 'actus',

@@ -1,0 +1,74 @@
+{
+    "title": "Vendre à la boutique",
+    "url": "http://localhost:8000/boutique",
+    "viewport": {
+        "width": 1280,
+        "height": 800
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "T-shirt Les Docks",
+                "exact": false
+            },
+            "tooltip": "Touchez un produit pour l'ajouter au panier"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Boisson isotonique",
+                "exact": false
+            },
+            "hotspot": false
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Encaisser",
+                "exact": true
+            },
+            "tooltip": "Encaissez",
+            "zoom": 1.6
+        },
+        {
+            "action": "fill",
+            "target": {
+                "placeholder": "Rechercher un adhérent…"
+            },
+            "value": "Martin",
+            "zoom": 1.6
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Léa Martin",
+                "exact": false
+            },
+            "tooltip": "Rattachez la vente à l'adhérent"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "CB",
+                "exact": true
+            },
+            "tooltip": "Choisissez le paiement, ou « Sur le compte » pour régler plus tard",
+            "zoom": 1.6
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Valider la vente",
+                "exact": true
+            },
+            "tooltip": "Validez : le stock est mis à jour"
+        }
+    ]
+}

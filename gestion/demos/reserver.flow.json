@@ -1,0 +1,79 @@
+{
+    "title": "Réserver un cours",
+    "url": "http://localhost:8000/espace",
+    "viewport": {
+        "width": 390,
+        "height": 844
+    },
+    "steps": [
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Semaine suivante",
+                "exact": true
+            },
+            "tooltip": "Choisis la semaine"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "link",
+                "name": "18:00 CrossFit"
+            },
+            "tooltip": "Ouvre le cours qui te tente"
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "button",
+                "name": "Réserver ma place",
+                "exact": true
+            }
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Réserver ma place",
+                "exact": true
+            },
+            "tooltip": "Réserve ta place",
+            "zoom": 1.6
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "button",
+                "name": "Annuler ma réservation",
+                "exact": true
+            }
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Annuler ma réservation",
+                "exact": true
+            },
+            "tooltip": "Un empêchement ? Annule ici"
+        },
+        {
+            "action": "click",
+            "target": {
+                "role": "button",
+                "name": "Annuler la réservation",
+                "exact": true
+            },
+            "hotspot": false
+        },
+        {
+            "action": "wait",
+            "for": {
+                "role": "button",
+                "name": "Réserver ma place",
+                "exact": true
+            }
+        }
+    ]
+}
