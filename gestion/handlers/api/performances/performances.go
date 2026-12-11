@@ -3,8 +3,6 @@
 package performances
 
 import (
-	"net/http"
-
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
@@ -42,24 +40,14 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	exercise, err := model.Find[models.Exercise](r, form.ExerciseID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if exercise.Archived {
-		return web.Fail(actions.Refusal{Message: "Ce mouvement n'est plus au catalogue"})
-	}
-	me := models.CurrentUser(r)
 	p := form.Performance()
-	p.UserID, p.ExerciseID, p.ScoreType, p.EnteredByID = me.ID, &exercise.ID, exercise.ScoreType, &me.ID
-	record, err := actions.LogPerformance(r, &p)
+	record, err := actions.LogExercise(r, models.CurrentUser(r).ID, *models.CurrentUser(r), form.ExerciseID, &p)
 	if err != nil {
 		return web.Fail(err)
 	}
-	p.Exercise, p.IsRecord = &exercise, record
 	message := "Performance enregistrée"
 	if record {
-		message = "Nouveau record personnel sur " + exercise.Name + " !"
+		message = "Nouveau record personnel sur " + p.Exercise.Name + " !"
 	}
 	return web.Created(map[string]any{"performance": api.PerformanceOf(p), "record": record, "message": message})
 }
@@ -92,12 +80,6 @@ func Destroy(r *web.Request) *web.Response {
 
 // own finds a result of the signed-in member, and nobody else's.
 func own(r *web.Request) (models.Performance, error) {
-	p, err := model.FromRoute[models.Performance](r, "performance")
-	if err != nil {
-		return p, err
-	}
-	if p.UserID != models.CurrentUser(r).ID {
-		return p, &web.Error{Status: http.StatusNotFound}
-	}
-	return p, nil
+	id, _ := r.PathInt("performance")
+	return actions.OwnPerformance(r, int64(id), models.CurrentUser(r).ID)
 }

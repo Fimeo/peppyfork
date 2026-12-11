@@ -3,8 +3,6 @@
 package myperformances
 
 import (
-	"net/http"
-
 	"go.laravel.com/date"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -63,12 +61,6 @@ func Destroy(r *web.Request) *web.Response {
 
 // own finds a result of the signed-in member, and nobody else's.
 func own(r *web.Request) (models.Performance, error) {
-	p, err := model.FromRoute[models.Performance](r, "performance")
-	if err != nil {
-		return p, err
-	}
-	if p.UserID != models.CurrentUser(r).ID {
-		return p, &web.Error{Status: http.StatusNotFound}
-	}
-	return p, nil
+	id, _ := r.PathInt("performance")
+	return actions.OwnPerformance(r, int64(id), models.CurrentUser(r).ID)
 }

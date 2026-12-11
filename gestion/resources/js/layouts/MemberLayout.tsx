@@ -122,7 +122,7 @@ export default function MemberLayout({ title, children }: { title: string; child
             {more && (
                 <div className="fixed inset-0 z-50 bg-black/50 md:hidden" onClick={() => setMore(false)}>
                     <div
-                        className="safe-bottom absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4"
+                        className="absolute inset-x-0 bottom-0 rounded-t-3xl border-t border-line bg-surface p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
                         onClick={(e) => e.stopPropagation()}
                     >
                         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-surface-3" />

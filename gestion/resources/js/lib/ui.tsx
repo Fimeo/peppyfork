@@ -228,7 +228,7 @@ export function Modal({
                         <Icon name="x" className="size-4" />
                     </button>
                 </header>
-                <div className="p-4 safe-bottom">{children}</div>
+                <div className="p-4 pb-[max(1.25rem,env(safe-area-inset-bottom))]">{children}</div>
             </div>
         </div>
     );

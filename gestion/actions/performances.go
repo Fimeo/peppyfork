@@ -189,6 +189,31 @@ func ScoreableWorkouts(ctx context.Context, memberID int64, from, to date.Date) 
 	return scoreable, nil
 }
 
+// LogExercise records a result on a catalogue exercise, for the member, entered by them or by the
+// team. It tells whether the result is a personal record.
+func LogExercise(ctx context.Context, memberID int64, by models.User, exerciseID int64, p *models.Performance) (record bool, err error) {
+	exercise, err := model.Find[models.Exercise](ctx, exerciseID)
+	if err != nil {
+		return false, err
+	}
+	if exercise.Archived {
+		return false, refuse("Ce mouvement n'est plus au catalogue")
+	}
+	p.UserID, p.ExerciseID, p.ScoreType, p.EnteredByID, p.Exercise = memberID, &exercise.ID, exercise.ScoreType, &by.ID, &exercise
+	record, err = LogPerformance(ctx, p)
+	p.IsRecord = record
+	return record, err
+}
+
+// OwnPerformance is one of the member's own results, and nobody else's.
+func OwnPerformance(ctx context.Context, id, memberID int64) (models.Performance, error) {
+	p, err := model.Find[models.Performance](ctx, id)
+	if err == nil && p.UserID != memberID {
+		err = &db.NotFoundError{Table: "performances"}
+	}
+	return p, err
+}
+
 // Score is what a member types for a WOD.
 type Score struct {
 	Value int64

@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"go.laravel.com/date"
-	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
@@ -44,19 +43,11 @@ func (f PerformanceForm) Performance() models.Performance {
 
 // LogPerformance saves a member's result on an exercise, noting who typed it, and cheers a record.
 func LogPerformance(r *web.Request, memberID int64, form PerformanceForm) *web.Response {
-	exercise, err := model.Find[models.Exercise](r, form.ExerciseID)
-	if err != nil {
-		return web.Fail(err)
-	}
-	if exercise.Archived {
-		return Refuse(r, "Ce mouvement n'est plus au catalogue")
-	}
 	p := form.Performance()
-	p.UserID, p.ExerciseID, p.ScoreType, p.EnteredByID = memberID, &exercise.ID, exercise.ScoreType, &models.CurrentUser(r).ID
-	record, err := actions.LogPerformance(r, &p)
+	record, err := actions.LogExercise(r, memberID, *models.CurrentUser(r), form.ExerciseID, &p)
 	message := "Performance enregistrée"
 	if record {
-		message = "Nouveau record personnel sur " + exercise.Name + " !"
+		message = "Nouveau record personnel sur " + p.Exercise.Name + " !"
 	}
 	return Outcome(r, err, message)
 }

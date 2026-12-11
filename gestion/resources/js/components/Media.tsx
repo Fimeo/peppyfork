@@ -210,7 +210,7 @@ export function Lightbox({
                     </>
                 )}
             </div>
-            <footer className="space-y-2 px-4 py-3 safe-bottom">
+            <footer className="space-y-2 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 {m.caption && <p className="text-sm">{m.caption}</p>}
                 <div className="flex flex-wrap items-center gap-1.5">
                     {m.tags.map((tag) => (
