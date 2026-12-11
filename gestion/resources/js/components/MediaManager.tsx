@@ -39,7 +39,9 @@ export default function MediaManager({
     const move = (m: MediaItem, position: number) =>
         router.put(`/medias/${m.id}/position`, { position }, { preserveScroll: true, preserveState: true });
     const remove = (m: MediaItem) =>
-        ask('Supprimer cette photo ?').then((ok) => ok && router.delete(`/medias/${m.id}`, { preserveScroll: true, preserveState: true }));
+        ask('Supprimer cette photo ?').then(
+            (ok) => ok && router.delete(`/medias/${m.id}`, { preserveScroll: true, preserveState: true }),
+        );
 
     return (
         <div className="space-y-3">
@@ -57,7 +59,7 @@ export default function MediaManager({
             ) : (
                 <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-6">
                     {media.map((m, i) => (
-                        <li key={m.id} className="space-y-1.5">
+                        <li key={m.id} className="min-w-0 space-y-1.5">
                             <MediaThumb media={m} onClick={() => setOpen(i)} staff />
                             <input
                                 className="field py-1 text-xs"
@@ -68,7 +70,7 @@ export default function MediaManager({
                                 onBlur={(e) => e.target.value !== m.caption && save(m, { caption: e.target.value })}
                                 onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
                             />
-                            <div className="flex items-center justify-between gap-1">
+                            <div className="flex flex-wrap items-center justify-between gap-1">
                                 <button
                                     type="button"
                                     className={`btn btn-sm px-2 text-[11px] ${m.visibility === 'staff' ? 'text-info' : ''}`}
