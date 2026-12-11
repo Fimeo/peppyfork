@@ -53,6 +53,7 @@ const groups: { title?: string; items: NavItem[] }[] = [
             { href: '/heures', label: 'Temps de travail', icon: 'clock', feature: 'time_tracking' },
             { href: '/historique', label: 'Historique', icon: 'history', admin: true },
             { href: '/parametres', label: 'Paramètres', icon: 'settings', admin: true },
+            { href: '/aide', label: 'Aide', icon: 'help' },
         ],
     },
 ];

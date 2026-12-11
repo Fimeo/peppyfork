@@ -48,3 +48,16 @@ func TestManagersOpenEveryPage(t *testing.T) {
 		client.Get(path).AssertOK()
 	}
 }
+
+func TestTheHelpIsForSignedInPeopleOnly(t *testing.T) {
+	client, _ := newBox(t)
+	client.Get("/aide").AssertOK().AssertInertia("Help/Index")
+
+	coach := client.Create(factories.Coach)
+	client.ActingAs(&coach).Get("/aide").AssertOK().AssertInertia("Help/Index")
+
+	member := client.Create(factories.User)
+	client.ActingAs(&member).Get("/espace/aide").AssertOK().AssertInertia("Help/Index")
+
+	tests.New(t).Get("/aide").AssertRedirect("/connexion")
+}

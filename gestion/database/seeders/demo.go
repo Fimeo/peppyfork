@@ -549,6 +549,9 @@ func demo(ctx context.Context) error {
 	if err := followup(ctx); err != nil {
 		return err
 	}
+	if err := journeys(ctx); err != nil {
+		return err
+	}
 	// Invoices come once the whole history is there, numbered in the order it was paid...
 	if _, err := actions.BackfillInvoices(ctx); err != nil {
 		return err

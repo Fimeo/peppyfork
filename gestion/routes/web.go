@@ -33,6 +33,7 @@ import (
 	"app/handlers/feedposts"
 	"app/handlers/gallery"
 	"app/handlers/guests"
+	"app/handlers/help"
 	"app/handlers/history"
 	"app/handlers/hours"
 	"app/handlers/hoursexports"
@@ -146,6 +147,7 @@ func Web(route *routing.Router, cfg *config.Config) {
 // memberRoutes are the members' own space: the core, then each optional feature's pages.
 func memberRoutes(route *routing.Router) {
 	route.Get("/espace", myclasses.Index)
+	route.Get("/espace/aide", help.Index)
 	route.Get("/espace/cours/{class}", myclasses.Show)
 	route.Post("/espace/cours/{class}/reservations", mybookings.Store)
 	route.Delete("/espace/reservations/{booking}", mybookings.Destroy)
@@ -189,6 +191,7 @@ func memberRoutes(route *routing.Router) {
 // staffRoutes are open to coaches as well as managers: running classes, programming, selling.
 func staffRoutes(route *routing.Router) {
 	route.Get("/", dashboard.Show).Name("dashboard")
+	route.Get("/aide", help.Index)
 
 	route.Get("/planning", planning.Index)
 	route.Get("/cours/{class}", classes.Show)

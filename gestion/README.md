@@ -65,7 +65,14 @@ La box de démo s'appelle « CrossFit Les Docks » (Lyon). Elle contient :
 - le temps de travail des coachs ;
 - des prospects à chaque étape du pipeline, dont les séances d'essai ;
 - un cours complet demain à 18 h, avec une liste d'attente ;
-- des notes de suivi (dont une blessure épinglée), des tâches pour l'équipe et les absences du dernier mois (`go run . db:seed followup` pour les ajouter à une base déjà remplie).
+- des notes de suivi (dont une blessure épinglée), des tâches pour l'équipe et les absences du dernier mois (`go run . db:seed followup` pour les ajouter à une base déjà remplie) ;
+- de quoi illustrer chaque parcours de l'aide : pointages QR, géolocalisation et accueil, annulations tardives, une formule en pause, des e-mails envoyés à Léa, deux appareils connectés à l'API et un adhérent archivé (`go run . db:seed journeys`).
+
+`go run . migrate:fresh --seed` remet la démo à zéro.
+
+### Page Aide
+
+`/aide` (équipe) et `/espace/aide` (adhérents) listent les parcours pas à pas, filtrés selon le rôle et les fonctionnalités allumées. Les textes sont dans `resources/js/lib/help.ts`, les captures dans `public/aide/`. Pour les refaire après un changement d'écran, sur une démo fraîche servie en local : `npm run help:captures` (`APP_URL` pour une autre adresse).
 
 ### Tests
 

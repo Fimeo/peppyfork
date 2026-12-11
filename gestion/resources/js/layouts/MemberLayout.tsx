@@ -14,6 +14,7 @@ const nav: { href: string; label: string; icon: string; match: string[]; checkin
     { href: '/espace/galerie', label: 'Photos', icon: 'image', match: ['/espace/galerie'], feature: 'gallery' },
     { href: '/espace/formules', label: 'Formules', icon: 'tag', match: ['/espace/formules'], feature: 'online_sales' },
     { href: '/espace/compte', label: 'Compte & factures', icon: 'user', match: ['/espace/compte', '/espace/factures'] },
+    { href: '/espace/aide', label: 'Aide', icon: 'help', match: ['/espace/aide'] },
 ];
 
 // MemberLayout is the members' own space, phone first: a top bar and tabs at the bottom...

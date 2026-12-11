@@ -128,3 +128,18 @@ func TestTheDemoBoxHasNotesTasksAndAbsences(t *testing.T) {
 		t.Fatalf("the demo box has %d absences (%v)", n, err)
 	}
 }
+
+func TestTheDemoBoxHasWhatTheGuidedToursShow(t *testing.T) {
+	client := tests.New(t)
+	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+		t.Fatal(err)
+	}
+	client.Seed("demo")
+
+	client.AssertDatabaseHas("bookings", db.Values{"status": models.LateCancel})
+	client.AssertDatabaseHas("bookings", db.Values{"checkin_method": "qr"})
+	client.AssertDatabaseHas("subscriptions", db.Values{"status": models.Paused})
+	client.AssertDatabaseHas("api_tokens", db.Values{"name": "iPhone de Léa"})
+	client.AssertDatabaseHas("users", db.Values{"role": models.Member, "status": "archived"})
+	client.AssertDatabaseHas("sent_emails", db.Values{"to_email": "adherent@demo.fr", "template_key": "welcome"})
+}
