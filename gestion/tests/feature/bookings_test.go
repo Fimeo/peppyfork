@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"go.laravel.com/db"
-	"go.laravel.com/model"
 	"go.laravel.com/factory"
+	"go.laravel.com/model"
 	"go.laravel.com/queuetest"
 
 	"app/actions"
