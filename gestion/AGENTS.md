@@ -4,6 +4,8 @@ This is a full-stack Laravel for Go application with an Inertia + React + TypeSc
 
 ## Project Layout
 
+See `ARCHITECTURE.md` for the request flow, the middleware and guard stack, and the conventions.
+
 - `bootstrap/app.go` — Application options (`bootstrap.Options()`), routes, middleware, database drivers, migrations, seeders, commands, schedule, listeners, jobs, and services.
 - `routes/` — Route definitions (`web.go`, `api.go`).
 - `handlers/` — Request handler packages organized by resource.

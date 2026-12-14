@@ -5,6 +5,8 @@ Back-office d'une box de CrossFit pour le gérant, l'accueil et les coachs. Il s
 - **Backend :** Go avec [Laravel for Go](https://laravel.com/go), PostgreSQL, Redis (cache, sessions, files d'attente).
 - **Frontend :** Inertia, React, TypeScript et Tailwind, avec l'identité visuelle de Peppy+.
 
+L'architecture (chemin d'une requête, middlewares et gardes, packages, conventions) est décrite dans [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Démarrer en local
 
 Prérequis : Go 1.27+, Node 22+, Docker (pour Postgres, Redis et Mailpit).
