@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
+	"os"
+	"strings"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -41,6 +43,9 @@ func Options() laravel.Options {
 			Health:    "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			// Behind a reverse proxy (Traefik on Dokploy), its X-Forwarded-* headers give the
+			// visitor's IP, which the login limits count, and the https scheme of the links.
+			m.Proxies = trustedProxies()
 			// The box comes first: every query after it, the session's user included, reads only
 			// that box's rows.
 			m.Global.Prepend(tenancy.Identify{Config: func(ctx context.Context) tenancy.Config {
@@ -155,4 +160,16 @@ type onlinePaymentsProp struct {
 func onlinePayments(r *web.Request) onlinePaymentsProp {
 	provider := actions.Payments(r)
 	return onlinePaymentsProp{Enabled: provider.Enabled(), Label: provider.Label()}
+}
+
+// trustedProxies lists the proxies named in TRUSTED_PROXIES, separated by commas ("*" trusts the
+// one that calls the app).
+func trustedProxies() []string {
+	var proxies []string
+	for proxy := range strings.SplitSeq(os.Getenv("TRUSTED_PROXIES"), ",") {
+		if proxy = strings.TrimSpace(proxy); proxy != "" {
+			proxies = append(proxies, proxy)
+		}
+	}
+	return proxies
 }

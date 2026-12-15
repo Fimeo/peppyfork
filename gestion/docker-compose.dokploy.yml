@@ -1,0 +1,191 @@
+# Production on Dokploy. Fill the variables in the project's Environment tab (see deploy/dokploy.env.example).
+# Every box is served on its subdomain of APP_DOMAIN (ma-box.APP_DOMAIN), so the DNS needs a wildcard
+# record *.APP_DOMAIN and Traefik a certificate resolver that can issue a wildcard certificate (DNS challenge).
+name: boxmanager
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: Dockerfile
+  image: boxmanager-app:latest
+  networks:
+    - interne
+  environment: &app-env
+    APP_NAME: ${APP_NAME:-Box Manager}
+    APP_KEY: ${APP_KEY:?renseignez APP_KEY (./app key:generate --show)}
+    APP_URL: https://${APP_DOMAIN:?renseignez APP_DOMAIN}
+    TENANCY_DOMAIN: ${APP_DOMAIN}
+    TENANCY_DEFAULT_BOX: ${TENANCY_DEFAULT_BOX:-}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-*}
+    DATABASE_URL: postgres://${APP_DB_USER:-boxmanager}:${APP_DB_PASSWORD:?renseignez APP_DB_PASSWORD}@boxmanager-postgres:5432/${POSTGRES_DB:-boxmanager}?sslmode=disable
+    REDIS_URL: redis://boxmanager-redis:6379
+    SESSION_DRIVER: redis
+    CACHE_STORE: redis
+    QUEUE_CONNECTION: redis
+    MAIL_MAILER: ${MAIL_MAILER:-smtp}
+    MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?renseignez MAIL_FROM_ADDRESS}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Box Manager}
+    SMTP_HOST: ${SMTP_HOST:-}
+    SMTP_PORT: ${SMTP_PORT:-587}
+    SMTP_USERNAME: ${SMTP_USERNAME:-}
+    SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+    RESEND_API_KEY: ${RESEND_API_KEY:-}
+    SMS_SENDER: ${SMS_SENDER:-log}
+    SMS_FROM: ${SMS_FROM:-}
+    TELNYX_KEY: ${TELNYX_KEY:-}
+    TELNYX_MESSAGING_PROFILE_ID: ${TELNYX_MESSAGING_PROFILE_ID:-}
+    PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-}
+    STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    STRIPE_CONNECT: ${STRIPE_CONNECT:-false}
+    STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+    STRIPE_CURRENCY: ${STRIPE_CURRENCY:-eur}
+    LOG_LEVEL: ${LOG_LEVEL:-info}
+  read_only: true
+  tmpfs:
+    - /tmp:size=256m
+    - /app/storage/framework:size=64m,uid=10001,gid=10001
+    - /app/storage/logs:size=16m,uid=10001,gid=10001
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: "5"
+
+services:
+  postgres:
+    build:
+      context: ./deploy/postgres
+      dockerfile: Dockerfile
+    networks:
+      interne:
+        aliases:
+          - boxmanager-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?renseignez POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?renseignez POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-boxmanager}
+      APP_DB_USER: ${APP_DB_USER:-boxmanager}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?renseignez APP_DB_PASSWORD}
+      LANG: fr_FR.utf8
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--save", "60", "1000"]
+    networks:
+      interne:
+        aliases:
+          - boxmanager-redis
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    security_opt:
+      - no-new-privileges:true
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "5"
+    restart: unless-stopped
+
+  # Runs the pending migrations at each deploy, then stops; the app starts once it has succeeded.
+  migrate:
+    <<: *app
+    command: ["migrate", "--force"]
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    <<: *app
+    command: ["serve"]
+    networks:
+      - interne
+      - dokploy-network
+    volumes:
+      - storage:/app/storage/app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=dokploy-network
+      - traefik.http.services.boxmanager-app.loadbalancer.server.port=8000
+      - traefik.http.services.boxmanager-app.loadbalancer.healthcheck.path=/up
+      - traefik.http.routers.boxmanager-web.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.boxmanager-web.entrypoints=web
+      - traefik.http.routers.boxmanager-web.service=boxmanager-app
+      - traefik.http.routers.boxmanager-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.boxmanager-websecure.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.boxmanager-websecure.entrypoints=websecure
+      - traefik.http.routers.boxmanager-websecure.service=boxmanager-app
+      - traefik.http.routers.boxmanager-websecure.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.boxmanager-websecure.tls.domains[0].main=${APP_DOMAIN}
+      - traefik.http.routers.boxmanager-websecure.tls.domains[0].sans=*.${APP_DOMAIN}
+
+  worker:
+    <<: *app
+    command: ["queue:work"]
+    volumes:
+      - storage:/app/storage/app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+  scheduler:
+    <<: *app
+    command: ["schedule:work"]
+    volumes:
+      - storage:/app/storage/app
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+    restart: unless-stopped
+
+volumes:
+  pgdata: null
+  redisdata: null
+  storage: null
+
+networks:
+  interne:
+    driver: bridge
+  dokploy-network:
+    external: true

@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules
+public/build
+public/hot
+storage/app
+storage/framework
+storage/logs
+bootstrap/ssr
+tests
+demos
+scripts
+*.png
+app
+.git
