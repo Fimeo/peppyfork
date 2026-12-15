@@ -1,6 +1,8 @@
 # Production on Dokploy. Fill the variables in the project's Environment tab (see deploy/dokploy.env.example).
-# Every box is served on its subdomain of APP_DOMAIN (ma-box.APP_DOMAIN), so the DNS needs a wildcard
-# record *.APP_DOMAIN and Traefik a certificate resolver that can issue a wildcard certificate (DNS challenge).
+# Every box is served on its subdomain of APP_DOMAIN (ma-box.APP_DOMAIN), and APP_DOMAIN itself serves
+# TENANCY_DEFAULT_BOX. TRAEFIK_HOSTS lists the hosts Traefik sends here, Host(`APP_DOMAIN`) by default:
+# add each box's host, Host(`a.example.fr`) || Host(`b.example.fr`), each with a DNS record; Let's Encrypt
+# then issues a certificate per host.
 name: chalk
 
 x-app: &app
@@ -40,6 +42,9 @@ x-app: &app
     STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
     STRIPE_CURRENCY: ${STRIPE_CURRENCY:-eur}
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    # For `./app db:seed --force` from the app's terminal: the demo accounts' password and the owner's email.
+    SEED_PASSWORD: ${SEED_PASSWORD:-}
+    SEED_OWNER_EMAIL: ${SEED_OWNER_EMAIL:-}
   read_only: true
   tmpfs:
     - /tmp:size=256m
@@ -140,16 +145,14 @@ services:
       - traefik.docker.network=dokploy-network
       - traefik.http.services.chalk-app.loadbalancer.server.port=8000
       - traefik.http.services.chalk-app.loadbalancer.healthcheck.path=/up
-      - traefik.http.routers.chalk-web.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.chalk-web.rule=${TRAEFIK_HOSTS:-Host(`${APP_DOMAIN}`)}
       - traefik.http.routers.chalk-web.entrypoints=web
       - traefik.http.routers.chalk-web.service=chalk-app
       - traefik.http.routers.chalk-web.middlewares=redirect-to-https@file
-      - traefik.http.routers.chalk-websecure.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.chalk-websecure.rule=${TRAEFIK_HOSTS:-Host(`${APP_DOMAIN}`)}
       - traefik.http.routers.chalk-websecure.entrypoints=websecure
       - traefik.http.routers.chalk-websecure.service=chalk-app
       - traefik.http.routers.chalk-websecure.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
-      - traefik.http.routers.chalk-websecure.tls.domains[0].main=${APP_DOMAIN}
-      - traefik.http.routers.chalk-websecure.tls.domains[0].sans=*.${APP_DOMAIN}
 
   worker:
     <<: *app

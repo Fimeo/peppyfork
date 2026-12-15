@@ -2,8 +2,10 @@ package seeders
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
+	"os"
 	"strings"
 	"time"
 
@@ -29,6 +31,10 @@ var lastNames = []string{"Martin", "Bernard", "Dubois", "Thomas", "Robert", "Ric
 // demo fills a fictional box with a team, a planning, members, payments and a shop, so every
 // screen has something to show...
 func demo(ctx context.Context) error {
+	plain, err := seedPassword()
+	if err != nil {
+		return err
+	}
 	if err := essentials(ctx); err != nil {
 		return err
 	}
@@ -64,7 +70,7 @@ func demo(ctx context.Context) error {
 		return err
 	}
 
-	password, err := hash.Make(ctx, "demo1234")
+	password, err := hash.Make(ctx, plain)
 	if err != nil {
 		return err
 	}
@@ -74,6 +80,9 @@ func demo(ctx context.Context) error {
 		{FirstName: "Marco", LastName: "Rossi", Email: "coach@demo.fr", Role: models.Coach, HourlyRateCents: 2500, Color: "#ffb23e"},
 		{FirstName: "Inès", LastName: "Benali", Email: "ines@demo.fr", Role: models.Coach, HourlyRateCents: 2500, Color: "#ff5d5d"},
 		{FirstName: "Jordan", LastName: "Petit", Email: "jordan@demo.fr", Role: models.Coach, HourlyRateCents: 2200, Color: "#56d6a0"},
+	}
+	if email := os.Getenv("SEED_OWNER_EMAIL"); email != "" {
+		staff[0].Email = email
 	}
 	for i := range staff {
 		staff[i].Password = password
@@ -196,7 +205,7 @@ func demo(ctx context.Context) error {
 			Source:    []string{"Instagram", "Bouche-à-oreille", "Google", "Passage devant la box", "Entreprise"}[rng.IntN(5)],
 			CreatedAt: joined, UpdatedAt: joined})
 	}
-	// Everyone can sign in to the members' space with demo1234; adherent@demo.fr is the one to try...
+	// Everyone can sign in to the members' space with demo1234 (SEED_PASSWORD on a server); adherent@demo.fr is the one to try...
 	members[0].FirstName, members[0].LastName, members[0].Email = "Léa", "Martin", "adherent@demo.fr"
 	for i := range members {
 		members[i].Password = password
@@ -671,4 +680,16 @@ var demoWorkouts = []demoWorkout{
 	{"Team Saturday", []models.WorkoutBlock{
 		{Title: "WOD", Kind: "metcon", Format: "amrap", TimeCapMin: minutes(35), Content: "En équipe de 4, relais :\n500 m row\n30 thrusters 30/20 kg\n20 bar-facing burpees"},
 	}, ""},
+}
+
+// seedPassword is every demo account's password: demo1234 on a machine of one's own, SEED_PASSWORD on
+// a server, where a known password would open the demo box to anyone.
+func seedPassword() (string, error) {
+	if password := os.Getenv("SEED_PASSWORD"); password != "" {
+		return password, nil
+	}
+	if os.Getenv("APP_ENV") == "production" {
+		return "", errors.New("set SEED_PASSWORD: the demo accounts' password, which demo1234 would give away")
+	}
+	return "demo1234", nil
 }
