@@ -1,11 +1,12 @@
 package feature_test
 
 import (
-	"app/tests"
 	"encoding/json"
 	"net/http"
 	"strings"
 	"testing"
+
+	"app/tests"
 )
 
 type listedRoute struct {
@@ -33,6 +34,9 @@ func TestTheOpenAPISpecDescribesEveryAPIRoute(t *testing.T) {
 		t.Fatal("no route is registered under /api/v1")
 	}
 	for _, route := range routes {
+		if strings.Contains(route.URI, "{fallback...}") {
+			continue // the 404 of an unknown API path
+		}
 		path := strings.TrimPrefix(route.URI, "/api/v1")
 		for _, method := range route.Methods {
 			if method == http.MethodHead {

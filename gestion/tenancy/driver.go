@@ -4,12 +4,14 @@ import (
 	"context"
 	"database/sql"
 	"database/sql/driver"
+	"errors"
 	"fmt"
 	"math"
 	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/stdlib"
 
@@ -28,7 +30,8 @@ func (pgDriver) Schemes() []string            { return postgres.Driver.Schemes()
 func (pgDriver) Failure(err error) db.Failure { return postgres.Driver.Failure(err) }
 func (pgDriver) Code(err error) string        { return postgres.Driver.Code(err) }
 
-// Open opens the pool as postgres.Driver does, with connections that follow the box.
+// Open opens the pool as postgres.Driver does (go.laravel.com v0.3.0), with connections that
+// follow the box. Compare with that driver when upgrading the framework.
 func (pgDriver) Open(cfg db.Config) (*sql.DB, db.Dialect, error) {
 	config, err := pgx.ParseConfig(cfg.URL)
 	if err != nil {
@@ -96,7 +99,11 @@ func (c *conn) ExecContext(ctx context.Context, query string, args []driver.Name
 	if rollsBack(query) {
 		defer c.forget()
 	}
-	return execer.ExecContext(ctx, query, args)
+	result, err := execer.ExecContext(ctx, query, args)
+	if c.replan(err) {
+		return execer.ExecContext(ctx, query, args)
+	}
+	return result, err
 }
 
 func (c *conn) QueryContext(ctx context.Context, query string, args []driver.NamedValue) (driver.Rows, error) {
@@ -110,7 +117,23 @@ func (c *conn) QueryContext(ctx context.Context, query string, args []driver.Nam
 	if rollsBack(query) {
 		defer c.forget()
 	}
-	return queryer.QueryContext(ctx, query, args)
+	rows, err := queryer.QueryContext(ctx, query, args)
+	if c.replan(err) {
+		return queryer.QueryContext(ctx, query, args)
+	}
+	return rows, err
+}
+
+// replan is postgres.Driver's: a statement whose cached plan PostgreSQL refuses, because a
+// migration changed its columns (select * once a column is added), runs once more, outside a
+// transaction, since the first run did nothing.
+func (c *conn) replan(err error) bool {
+	pgErr, ok := errors.AsType[*pgconn.PgError](err)
+	if !ok || pgErr.Code != "0A000" || pgErr.Routine != "RevalidateCachedQuery" {
+		return false
+	}
+	inner, ok := c.Conn.(*stdlib.Conn)
+	return ok && inner.Conn().PgConn().TxStatus() == 'I'
 }
 
 func (c *conn) PrepareContext(ctx context.Context, query string) (driver.Stmt, error) {

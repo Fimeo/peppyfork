@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"time"
 
@@ -102,6 +103,17 @@ func (u User) IsAdmin() bool {
 func (u User) AuditLabel() string { return u.Name() }
 
 // Users lets active accounts sign in: the team reaches the back office, members their own space...
+func (u User) AuthIdentifier() string { return strconv.FormatInt(u.ID, 10) }
+
+func (u User) AuthPassword() string { return u.Password }
+
+func (u User) AuthRememberToken() string {
+	if u.RememberToken == nil {
+		return ""
+	}
+	return *u.RememberToken
+}
+
 type Users struct {
 	auth.ModelUsers[User]
 }

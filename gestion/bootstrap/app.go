@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/http"
 
 	laravel "go.laravel.com"
 	"go.laravel.com/auth"
@@ -53,7 +54,8 @@ func Options() laravel.Options {
 			})
 			m.Replace(middleware.TrimStrings{Except: []string{"password", "body"}})
 		},
-		Users: []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
+		Errors: web.Errors{Render: renderError},
+		Users:  []laravel.UserProvider{laravel.Users[models.User](models.Users{})},
 		Register: func(app *laravel.Registrar) error {
 			app.Mailer("smtp", mails.SMTP{
 				Host:     app.Env().String("SMTP_HOST", "127.0.0.1"),
@@ -79,6 +81,15 @@ func Options() laravel.Options {
 
 		Services: laravel.BuildServices(services.New),
 	}
+}
+
+// renderError sends a form whose session expired back to itself with a notice, instead of the
+// 403 page over the form.
+func renderError(r *web.Request, err error) *web.Response {
+	if errors.Is(err, middleware.ErrCSRFTokenMismatch) && r.Header.Get("X-Inertia") != "" {
+		return web.Back().WithStatus(http.StatusSeeOther).With("status", "La page a expiré, recommence.")
+	}
+	return nil
 }
 
 type sharedUser struct {

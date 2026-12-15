@@ -7,7 +7,6 @@ interface Props {
 const messages: Record<number, string> = {
     403: "Tu n'as pas accès à cette page.",
     404: 'Cette page est introuvable.',
-    419: 'La session a expiré, recharge la page.',
     500: 'Une erreur est survenue.',
     503: 'Service momentanément indisponible.',
 };
