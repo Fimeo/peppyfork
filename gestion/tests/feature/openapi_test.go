@@ -1,6 +1,7 @@
 package feature_test
 
 import (
+	"app/tests"
 	"encoding/json"
 	"net/http"
 	"strings"
@@ -15,7 +16,7 @@ type listedRoute struct {
 func TestTheOpenAPISpecDescribesEveryAPIRoute(t *testing.T) {
 	client, _ := newBox(t)
 
-	spec := client.NewBrowser().Get("/api/v1/openapi.json").AssertOK().JSON[struct {
+	spec := tests.NewBrowser(client).Get("/api/v1/openapi.json").AssertOK().JSON[struct {
 		OpenAPI string                               `json:"openapi"`
 		Paths   map[string]map[string]map[string]any `json:"paths"`
 	}]()

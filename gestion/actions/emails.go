@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -20,6 +22,7 @@ import (
 
 	"app/mails"
 	"app/models"
+	"app/services"
 )
 
 // DefaultTemplate is an email the box can rewrite in Communication → E-mails...
@@ -403,6 +406,23 @@ func (j SendEmailJob) Failed(ctx context.Context, err error) error {
 	return updateErr
 }
 
-func appURL(ctx context.Context, path string) string {
-	return strings.TrimRight(config.From(ctx).App.URL, "/") + path
+// BoxURL is the absolute address of a path on the box's own site: lyon.peppy.fr for the box lyon
+// once TENANCY_DOMAIN is peppy.fr, with APP_URL's scheme and port; APP_URL itself otherwise. Emails
+// sent by a job need it, since only a request knows the host it came to.
+func BoxURL(ctx context.Context, path string) string {
+	root := strings.TrimRight(config.From(ctx).App.URL, "/")
+	domain := services.From(ctx).Tenancy.Domain
+	box, err := models.Box(ctx)
+	if domain == "" || err != nil {
+		return root + path
+	}
+	app, err := url.Parse(root)
+	if err != nil || app.Scheme == "" {
+		return root + path
+	}
+	host := box.Slug + "." + domain
+	if port := app.Port(); port != "" {
+		host = net.JoinHostPort(host, port)
+	}
+	return app.Scheme + "://" + host + path
 }

@@ -243,7 +243,7 @@ func announceProspect(ctx context.Context, p models.Prospect, booking *models.Bo
 	}
 	for _, admin := range admins {
 		if err := Notify(ctx, "new_prospect", admin, map[string]string{"nom": p.Name(), "email": p.Email, "telephone": p.Phone,
-			"essai": staffTrial, "lien": appURL(ctx, "/prospects")}); err != nil {
+			"essai": staffTrial, "lien": BoxURL(ctx, "/prospects")}); err != nil {
 			return err
 		}
 	}

@@ -45,4 +45,5 @@ var All = []db.Migration{
 	{Name: "2026_12_16_100000_add_trials_per_person", Run: addTrialsPerPerson},
 	{Name: "2026_12_17_100000_add_workout_focus_and_reveal_by_class_type", Run: addWorkoutFocusAndRevealByClassType},
 	{Name: "2026_12_17_110000_create_workout_library", Run: createWorkoutLibrary},
+	{Name: "2026_12_18_100000_share_the_database_between_boxes", Run: shareTheDatabaseBetweenBoxes},
 }

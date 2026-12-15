@@ -167,8 +167,8 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 			SetupFeeCents:  fee,
 			DiscountCents:  discount,
 			BillingAnchor:  anchor,
-			SuccessURL:     appURL(ctx, "/paiement-merci"),
-			CancelURL:      appURL(ctx, "/paiement-merci?annule=1"),
+			SuccessURL:     BoxURL(ctx, "/paiement-merci"),
+			CancelURL:      BoxURL(ctx, "/paiement-merci?annule=1"),
 		})
 		if err != nil {
 			return "", err

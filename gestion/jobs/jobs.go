@@ -14,8 +14,11 @@ import (
 	"app/actions"
 	"app/features"
 	"app/models"
+	"app/tenancy"
 )
 
+// The scheduled jobs run without a box: their Handle does each box's work in turn (tenancy.Each).
+// Dispatched from a request, a job runs for the request's box.
 var All = []any{
 	actions.SendEmailJob{},
 	GenerateClasses{},
@@ -34,7 +37,11 @@ var All = []any{
 // FollowUpFailedPayments sends the follow-up emails of the refused payments, step by step...
 type FollowUpFailedPayments struct{}
 
-func (FollowUpFailedPayments) Handle(ctx context.Context) error {
+func (j FollowUpFailedPayments) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j FollowUpFailedPayments) handle(ctx context.Context) error {
 	sent, err := actions.RunDunning(ctx)
 	slog.InfoContext(ctx, "Refused payments followed up.", "sent", sent)
 	return err
@@ -43,7 +50,11 @@ func (FollowUpFailedPayments) Handle(ctx context.Context) error {
 // IssueMissingInvoices invoices the recently paid payments that slipped through without one...
 type IssueMissingInvoices struct{}
 
-func (IssueMissingInvoices) Handle(ctx context.Context) error {
+func (j IssueMissingInvoices) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j IssueMissingInvoices) handle(ctx context.Context) error {
 	issued, err := actions.IssueMissingInvoices(ctx)
 	slog.InfoContext(ctx, "Missing invoices issued.", "issued", issued)
 	return err
@@ -55,6 +66,10 @@ type GenerateClasses struct {
 }
 
 func (j GenerateClasses) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j GenerateClasses) handle(ctx context.Context) error {
 	box, err := models.Box(ctx)
 	if err != nil {
 		return err
@@ -70,13 +85,21 @@ func (j GenerateClasses) Handle(ctx context.Context) error {
 
 type ExpireSubscriptions struct{}
 
-func (ExpireSubscriptions) Handle(ctx context.Context) error {
+func (j ExpireSubscriptions) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j ExpireSubscriptions) handle(ctx context.Context) error {
 	return actions.ExpireSubscriptions(ctx)
 }
 
 type BillMemberships struct{}
 
-func (BillMemberships) Handle(ctx context.Context) error {
+func (j BillMemberships) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j BillMemberships) handle(ctx context.Context) error {
 	created, err := actions.BillMemberships(ctx)
 	if err != nil {
 		return err
@@ -88,7 +111,11 @@ func (BillMemberships) Handle(ctx context.Context) error {
 // PurgePersonalData forgets what the box keeps only for a while (actions.PurgePersonalData).
 type PurgePersonalData struct{}
 
-func (PurgePersonalData) Handle(ctx context.Context) error {
+func (j PurgePersonalData) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j PurgePersonalData) handle(ctx context.Context) error {
 	purged, err := actions.PurgePersonalData(ctx)
 	slog.InfoContext(ctx, "Personal data past its retention purged.", "rows", purged)
 	return err
@@ -96,7 +123,11 @@ func (PurgePersonalData) Handle(ctx context.Context) error {
 
 type DebitDuePayments struct{}
 
-func (DebitDuePayments) Handle(ctx context.Context) error {
+func (j DebitDuePayments) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j DebitDuePayments) handle(ctx context.Context) error {
 	asked, err := actions.DebitDuePayments(ctx)
 	slog.InfoContext(ctx, "SEPA debits asked to the payment provider.", "asked", asked)
 	return err
@@ -104,7 +135,11 @@ func (DebitDuePayments) Handle(ctx context.Context) error {
 
 type RunReminders struct{}
 
-func (RunReminders) Handle(ctx context.Context) error {
+func (j RunReminders) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j RunReminders) handle(ctx context.Context) error {
 	return actions.RunAllReminders(ctx)
 }
 
@@ -155,7 +190,11 @@ func (j BroadcastFeedPost) Handle(ctx context.Context) error {
 // MarkMissedClasses marks absent the members who never checked in to a class that ended...
 type MarkMissedClasses struct{}
 
-func (MarkMissedClasses) Handle(ctx context.Context) error {
+func (j MarkMissedClasses) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j MarkMissedClasses) handle(ctx context.Context) error {
 	marked, err := actions.MarkMissedClasses(ctx)
 	if err != nil {
 		return err
@@ -167,7 +206,11 @@ func (MarkMissedClasses) Handle(ctx context.Context) error {
 // CreateFollowUpTasks adds the team's follow-ups: members who stopped coming, formulas ending...
 type CreateFollowUpTasks struct{}
 
-func (CreateFollowUpTasks) Handle(ctx context.Context) error {
+func (j CreateFollowUpTasks) Handle(ctx context.Context) error {
+	return tenancy.Each(ctx, j.handle)
+}
+
+func (j CreateFollowUpTasks) handle(ctx context.Context) error {
 	created, err := actions.CreateFollowUpTasks(ctx)
 	if err != nil {
 		return err

@@ -100,7 +100,7 @@ func TestInvoiceNumbersCountPerBox(t *testing.T) {
 	if err := model.Create(client.Context(), &other); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := db.Exec(client.Context(), `insert into invoice_sequences (box_id, kind, year, last_number, created_at, updated_at)
+	if _, err := db.Exec(tests.InBox(client, other.ID).Context(), `insert into invoice_sequences (box_id, kind, year, last_number, created_at, updated_at)
 		values (?, 'invoice', 2026, 41, now(), now())`, other.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -111,7 +111,7 @@ func TestInvoiceNumbersCountPerBox(t *testing.T) {
 
 	box, _ := models.Box(client.Context())
 	client.AssertDatabaseHas("invoices", db.Values{"box_id": box.ID, "number": "F-2026-00001"})
-	client.AssertDatabaseHas("invoice_sequences", db.Values{"box_id": other.ID, "last_number": 41})
+	tests.InBox(client, other.ID).AssertDatabaseHas("invoice_sequences", db.Values{"box_id": other.ID, "last_number": 41})
 }
 
 func TestAnIssuedInvoiceCannotChange(t *testing.T) {

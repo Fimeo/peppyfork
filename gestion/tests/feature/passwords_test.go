@@ -11,6 +11,7 @@ import (
 
 	"app/database/factories"
 	"app/models"
+	"app/tests"
 )
 
 func logIn(client *laraveltest.Client, user models.User, remember bool) {
@@ -25,9 +26,9 @@ func newPassword(current string) url.Values {
 func TestChangingMyPasswordLogsOutMyOtherDevices(t *testing.T) {
 	client, _ := newBox(t)
 	coach := client.Create(factories.Coach)
-	laptop := client.NewBrowser()
+	laptop := tests.NewBrowser(client)
 	logIn(laptop, coach, false)
-	phone := client.NewBrowser()
+	phone := tests.NewBrowser(client)
 	logIn(phone, coach, true)
 
 	laptop.Put("/compte/mot-de-passe", newPassword("password")).AssertFlash("toast", "Mot de passe modifié, tes autres sessions sont déconnectées")
@@ -40,9 +41,9 @@ func TestChangingMyPasswordLogsOutMyOtherDevices(t *testing.T) {
 func TestAMemberChangingTheirPasswordLogsOutTheirOtherDevices(t *testing.T) {
 	client, _ := newBox(t)
 	member := client.Create(factories.User)
-	laptop := client.NewBrowser()
+	laptop := tests.NewBrowser(client)
 	logIn(laptop, member, true)
-	phone := client.NewBrowser()
+	phone := tests.NewBrowser(client)
 	logIn(phone, member, true)
 
 	laptop.Put("/espace/mot-de-passe", newPassword("wrong")).AssertInvalid("current_password")
@@ -58,9 +59,9 @@ func TestATemporaryPasswordFromTheTeamLogsOutEverySessionOfTheAccount(t *testing
 	client, _ := newBox(t)
 	queuetest.New(client)
 	member := client.Create(factories.User)
-	laptop := client.NewBrowser()
+	laptop := tests.NewBrowser(client)
 	logIn(laptop, member, true)
-	phone := client.NewBrowser()
+	phone := tests.NewBrowser(client)
 	logIn(phone, member, false)
 
 	client.Post(fmt.Sprintf("/adherents/%d/mot-de-passe", member.ID), nil).

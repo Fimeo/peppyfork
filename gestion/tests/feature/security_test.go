@@ -15,6 +15,7 @@ import (
 	"app/actions"
 	"app/database/factories"
 	"app/models"
+	"app/tests"
 )
 
 func TestWithoutAPaymentProviderProductionNeverOpensTheDemoPaymentPage(t *testing.T) {
@@ -45,7 +46,7 @@ func TestParallelWrongPasswordsCannotSlipPastTheLimit(t *testing.T) {
 	statuses := make(chan int, 12)
 	for range 12 {
 		wg.Go(func() {
-			res := client.NewBrowser().PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "wrong"})
+			res := tests.NewBrowser(client).PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "wrong"})
 			statuses <- res.Status
 		})
 	}
@@ -82,7 +83,7 @@ func TestALoginCodeIsSpentAfterFiveWrongTriesEvenInParallel(t *testing.T) {
 
 func TestTheReadinessCheckReachesTheDatabaseAndCache(t *testing.T) {
 	client, _ := newBox(t)
-	client.NewBrowser().Get("/ready").AssertOK().AssertJSON(map[string]any{"database": "ok", "cache": "ok"})
+	tests.NewBrowser(client).Get("/ready").AssertOK().AssertJSON(map[string]any{"database": "ok", "cache": "ok"})
 }
 
 func TestMembersNeverSeeTheTeamsNotesOnAClass(t *testing.T) {

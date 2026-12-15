@@ -14,6 +14,7 @@ import (
 	"app/actions"
 	"app/features"
 	"app/models"
+	"app/tenancy"
 )
 
 type Stats struct {
@@ -88,7 +89,7 @@ func Show(r *web.Request) *web.Response {
 		return inertia.Render("Dashboard", props)
 	}
 
-	stats, err := cache.Remember(r, "dashboard:stats", time.Minute, func(ctx context.Context) (Stats, error) {
+	stats, err := cache.Remember(r, tenancy.Key(r, "dashboard:stats"), time.Minute, func(ctx context.Context) (Stats, error) {
 		return computeStats(ctx, now)
 	})
 	if err != nil {

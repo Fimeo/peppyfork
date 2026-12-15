@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"context"
 	"testing"
 
 	"go.laravel.com/laraveltest"
@@ -8,6 +9,7 @@ import (
 	"app/bootstrap"
 	"app/features"
 	"app/models"
+	"app/tenancy"
 )
 
 func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
@@ -31,7 +33,20 @@ func New(t testing.TB, with ...laraveltest.Option) *laraveltest.Client {
 		laraveltest.RefreshDatabase,
 	}, with...)
 
-	return laraveltest.New(t, bootstrap.Options(), with...)
+	client := laraveltest.New(t, bootstrap.Options(), with...)
+	// Tests act for the first box, the one the migrations create, as a request to localhost does.
+	ctx, err := tenancy.Named(client.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	box, _ := tenancy.ID(ctx)
+	return InBox(client, box)
+}
+
+// InBox is client acting for another box: its requests, and the code a test calls with its
+// Context, read and write that box's rows.
+func InBox(client *laraveltest.Client, box int64) *laraveltest.Client {
+	return client.WithContext(func(ctx context.Context) context.Context { return tenancy.With(ctx, box) })
 }
 
 // EveryFeature turns every optional feature on for the box, as tests of those features expect...
@@ -44,4 +59,10 @@ func EveryFeature(t testing.TB, client *laraveltest.Client) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+// NewBrowser is client.NewBrowser acting for the same box.
+func NewBrowser(client *laraveltest.Client) *laraveltest.Client {
+	box, _ := tenancy.ID(client.Context())
+	return InBox(client.NewBrowser(), box)
 }

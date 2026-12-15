@@ -14,6 +14,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/tenancy"
 )
 
 type publicBox struct {
@@ -120,7 +121,7 @@ func Store(r *web.Request) *web.Response {
 	if form.Website != "" {
 		return sent(r, form.FirstName)
 	}
-	if _, err := rate.Attempt(r, "trial-form:"+r.IP(), hourly, daily); err != nil {
+	if _, err := rate.Attempt(r, tenancy.Key(r, "trial-form:")+r.IP(), hourly, daily); err != nil {
 		if tooMany, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {
 			return web.Fail(tooMany.On("email", "Trop de demandes envoyées depuis cette connexion. Réessaie plus tard ou appelle-nous."))
 		}

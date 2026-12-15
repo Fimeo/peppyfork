@@ -240,8 +240,8 @@ func PaymentCheckoutLink(ctx context.Context, payment models.Payment, member mod
 		PaymentID:   payment.ID,
 		Label:       payment.Label,
 		AmountCents: payment.AmountCents,
-		SuccessURL:  appURL(ctx, "/paiement-merci"),
-		CancelURL:   appURL(ctx, "/paiement-merci?annule=1"),
+		SuccessURL:  BoxURL(ctx, "/paiement-merci"),
+		CancelURL:   BoxURL(ctx, "/paiement-merci?annule=1"),
 	})
 }
 

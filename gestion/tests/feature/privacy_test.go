@@ -15,11 +15,12 @@ import (
 	"app/database/factories"
 	"app/handlers/support"
 	"app/models"
+	"app/tests"
 )
 
 func TestChangingThePasswordSignsTheAPIDevicesOut(t *testing.T) {
 	api, member := apiMember(t)
-	web := api.NewBrowser()
+	web := tests.NewBrowser(api)
 	logIn(web, member, false)
 
 	web.Put("/espace/mot-de-passe", newPassword("password")).AssertValid()
@@ -30,7 +31,7 @@ func TestChangingThePasswordSignsTheAPIDevicesOut(t *testing.T) {
 
 func TestArchivingAMemberSignsTheirAPIDevicesOut(t *testing.T) {
 	api, member := apiMember(t)
-	manager := api.NewBrowser()
+	manager := tests.NewBrowser(api)
 	owner := manager.Create(factories.Manager)
 	manager.ActingAs(&owner).Post(fmt.Sprintf("/adherents/%d/archive", member.ID), url.Values{})
 
@@ -51,7 +52,7 @@ func TestATokenLeftUnusedForMonthsStopsWorking(t *testing.T) {
 
 func TestMembersSeeAndSignOutTheirDevices(t *testing.T) {
 	api, member := apiMember(t)
-	other := api.NewBrowser()
+	other := tests.NewBrowser(api)
 	other.PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "password", "device": "tablette"}).AssertCreated()
 	stranger := api.Create(factories.User)
 	theirs := models.APIToken{UserID: stranger.ID, Name: "autre", TokenHash: "x"}

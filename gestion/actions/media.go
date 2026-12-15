@@ -249,7 +249,7 @@ func TagMember(ctx context.Context, m models.Media, memberID int64, by *models.U
 		return err
 	}
 	vars := classVars(ctx, class, box)
-	vars["lien"] = appURL(ctx, "/espace/galerie?mes=1")
+	vars["lien"] = BoxURL(ctx, "/espace/galerie?mes=1")
 	return Notify(ctx, "media_tagged", member, vars)
 }
 

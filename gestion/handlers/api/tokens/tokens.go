@@ -20,6 +20,7 @@ import (
 	"app/actions"
 	"app/handlers/api"
 	"app/models"
+	"app/tenancy"
 )
 
 // User is the API's request guard: the active member whose token the request carries.
@@ -82,12 +83,12 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	limit := rate.PerMinute(5)
-	key := "api-login:" + strings.ToLower(form.Email) + "|" + r.IP()
+	key := tenancy.Key(r, "api-login:") + strings.ToLower(form.Email) + "|" + r.IP()
 	// Counted before the credentials are checked, so parallel tries can't slip past the limit; the
 	// account's own limit, whatever the address, keeps a 6-digit code out of reach...
 	_, err = rate.Attempt(r, key, limit)
 	if err == nil {
-		_, err = rate.Attempt(r, "api-login-account:"+strings.ToLower(form.Email), rate.PerHour(20))
+		_, err = rate.Attempt(r, tenancy.Key(r, "api-login-account:")+strings.ToLower(form.Email), rate.PerHour(20))
 	}
 	if err != nil {
 		if _, ok := errors.AsType[*rate.TooManyAttemptsError](err); ok {

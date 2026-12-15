@@ -16,6 +16,7 @@ import (
 	"app/database/factories"
 	"app/mails"
 	"app/models"
+	"app/tests"
 )
 
 type issued struct {
@@ -36,7 +37,7 @@ func apiMember(t *testing.T) (*laraveltest.Client, models.User) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	guest := client.NewBrowser()
+	guest := tests.NewBrowser(client)
 	token := guest.PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "password", "device": "test"}).
 		AssertCreated().JSON[issued]().Token
 	return guest.WithToken(token), member
@@ -54,7 +55,7 @@ func TestMembersGetATokenAndUseTheAPIWithIt(t *testing.T) {
 
 func TestTheAPIRefusesWrongPasswordsTheTeamAndArchivedMembers(t *testing.T) {
 	client, manager := newBox(t)
-	guest := client.NewBrowser()
+	guest := tests.NewBrowser(client)
 	member := client.Create(factories.User)
 
 	guest.PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "wrong"}).AssertUnprocessable()
@@ -74,7 +75,7 @@ func TestTheAPIKeepsTheDesksNotesFromTheMember(t *testing.T) {
 	client, _ := newBox(t)
 	member := client.Create(factories.User, func(u *models.User) { u.Notes = "Paie toujours en retard" })
 
-	res := client.NewBrowser().PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "password"})
+	res := tests.NewBrowser(client).PostJSON("/api/v1/tokens", map[string]string{"email": member.Email, "password": "password"})
 
 	if body := res.Body; strings.Contains(body, "retard") {
 		t.Fatalf("the token response shows the desk's notes: %s", body)
@@ -151,7 +152,7 @@ func TestMembersSignInWithACodeSentByEmail(t *testing.T) {
 	client, _ := newBox(t)
 	mail := mailtest.New(client)
 	member := client.Create(factories.User)
-	guest := client.NewBrowser()
+	guest := tests.NewBrowser(client)
 
 	guest.PostJSON("/api/v1/login-codes", map[string]string{"email": member.Email, "channel": "email"}).AssertStatus(202)
 
@@ -173,7 +174,7 @@ func TestMembersSignInWithACodeSentByTextMessage(t *testing.T) {
 	client, _ := newBox(t)
 	texts := smstest.New(client)
 	member := client.Create(factories.User)
-	guest := client.NewBrowser()
+	guest := tests.NewBrowser(client)
 
 	guest.PostJSON("/api/v1/login-codes", map[string]string{"email": member.Email, "channel": "sms"}).AssertStatus(202)
 
@@ -195,7 +196,7 @@ func TestASignInCodeRequestSaysTheSameForAnUnknownEmail(t *testing.T) {
 	client, _ := newBox(t)
 	mail := mailtest.New(client)
 
-	client.NewBrowser().PostJSON("/api/v1/login-codes", map[string]string{"email": "nobody@example.com", "channel": "email"}).
+	tests.NewBrowser(client).PostJSON("/api/v1/login-codes", map[string]string{"email": "nobody@example.com", "channel": "email"}).
 		AssertStatus(202)
 
 	mail.AssertNothingSent()
@@ -205,6 +206,6 @@ func TestASignInCodeRequestSaysTheSameForAnUnknownEmail(t *testing.T) {
 func TestTheBoxShowsItsNameAndColoursBeforeSigningIn(t *testing.T) {
 	client, _ := newBox(t)
 
-	client.NewBrowser().Get("/api/v1/box").AssertOK().AssertJSONPath("name", "Ma box").
+	tests.NewBrowser(client).Get("/api/v1/box").AssertOK().AssertJSONPath("name", "Ma box").
 		AssertJSONPath("theme.primary", "#d8ff3e").AssertJSONPath("coaches", []any{})
 }

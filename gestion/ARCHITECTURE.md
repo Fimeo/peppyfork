@@ -15,7 +15,13 @@ Un back-office de box de CrossFit, plus un espace adhérent, servis par un seul 
 | Paiements en ligne | Stripe, derrière l'interface `billing.Provider` |
 | E-mails | SMTP, envoyés par la file `emails` |
 
-Une instance sert **une box** : ses réglages sont la première ligne de `box_settings`, lue par `models.Box(ctx)` et mise en cache 10 minutes (`models.ForgetBox` après une modification).
+Une instance sert **toutes les box**, dans une seule base. Le détail est plus bas, dans [Plusieurs box dans une base](#plusieurs-box-dans-une-base). En résumé :
+
+- chaque box a une ligne dans `box_settings` et un slug, qui est son sous-domaine ;
+- chaque ligne de ses données porte son `box_id` ;
+- PostgreSQL ne montre à une requête que les lignes de la box pour laquelle elle agit (row level security).
+
+`models.Box(ctx)` lit la box du contexte, mise en cache 10 minutes (`models.ForgetBox` après une modification).
 
 Le même binaire fait tourner les trois processus :
 
@@ -97,7 +103,9 @@ sequenceDiagram
 
 ### 1. Middlewares globaux (toutes les portes)
 
-Fournis par le framework, dans cet ordre :
+0. **`tenancy.Identify`** (`tenancy/`), ajouté en tête dans `bootstrap/app.go` : trouve la box de la requête et la met dans le contexte (voir [Plusieurs box dans une base](#plusieurs-box-dans-une-base)). Il ne refuse rien, puisque `/up` n'a pas besoin de box : `tenancy.Require`, en tête des groupes web et API et sur les webhooks, répond `404` à une requête sans box.
+
+Puis, fournis par le framework, dans cet ordre :
 
 1. **Proxies de confiance** : retire les en-têtes `X-Forwarded-*` qui ne viennent pas d'un proxy déclaré.
 2. **`SecurityHeaders`** : en-têtes de sécurité sur toutes les réponses.
@@ -204,6 +212,7 @@ sequenceDiagram
     H-->>App: JSON via les présentateurs de handlers/api
 ```
 
+- La box d'un appel API est l'en-tête `X-Box` (son slug), sinon le sous-domaine. Un jeton n'ouvre que sa box : cherché dans une autre, il n'existe pas (`401`).
 - Seul le hash du jeton est stocké (`api_tokens.token_hash`) ; `last_used_at` est mis à jour au plus une fois par heure.
 - Les jetons sont révoqués au changement de mot de passe, à la réinitialisation et à l'archivage ; l'adhérent voit et déconnecte ses appareils (`/devices`).
 - Les **présentateurs** de `handlers/api/api.go` (`ClassOf`, `WorkoutOf`, `PerformanceOf`, `ProfileOf`…) choisissent les champs exposés : notes des coachs, tarifs internes et données d'équipe ne sortent jamais.
@@ -220,7 +229,7 @@ sequenceDiagram
 4. traduit l'événement dans les termes de l'application et le passe à `actions.HandlePaymentEvent` ;
 5. journalise `Payment event handled.` et répond `{"received": true}`.
 
-Aucune session, aucun jeton CSRF : la signature tient lieu d'authentification.
+Aucune session, aucun jeton CSRF : la signature tient lieu d'authentification. La box est celle du sous-domaine où le prestataire poste (`tenancy.Require`, sinon `404`).
 
 ## Architecture interne
 
@@ -284,10 +293,11 @@ flowchart TB
 | `billing/` | Interface `Provider` et ses implémentations (`Stripe`, `Offline` pour la démo) | Le reste de l'application n'appelle jamais Stripe directement |
 | `services/` | Services construits au démarrage (`services.From(ctx).Payments`) | Choix du prestataire par `PAYMENT_PROVIDER` |
 | `features/` | Catalogue des modules optionnels, `On`, `Of`, `Require` | Un module coupé répond `404` ; `Requires` déclare les dépendances (codes de connexion → API) |
+| `tenancy/` | Plusieurs box dans une base : `Identify` / `Require` (middlewares), `Driver` (pilote PostgreSQL qui pose `app.box_id`), `With`, `ID`, `Each`, `Named`, `Key` | Une clé de cache ou de limite de débit qui dépend de la box passe par `tenancy.Key(ctx, …)` |
 | `team/` | Gardes par rôle | `Staff`, `Managers`, `Members` |
 | `listeners/` | Réactions aux événements de modèle, dans la même transaction | Historique (`audited[...]`, colonnes sensibles masquées), facture à chaque paiement payé, avoir à chaque paiement annulé |
 | `jobs/` | Jobs en file et jobs planifiés | Les e-mails passent par la file `emails` (4 essais) |
-| `commands/` | Commandes console (`features`, `features:on`, `features:off`) et planning | Planning sur un seul runner (`OnOneRunner`) |
+| `commands/` | Commandes console (`boxes`, `box:create`, `features`, `features:on`, `features:off`, avec `--box <slug>`) et planning | Planning sur un seul runner (`OnOneRunner`) |
 | `mails/` | Transport SMTP et e-mails à gabarit | Textes modifiables par la box dans `actions/emails.go` (`DefaultTemplates`) |
 | `database/` | Migrations, seeders (démo, essentiels), factories, schéma figé | Migrations en avant seulement, nommées par date, déclarées dans `migrations.All` |
 | `resources/js/` | Interface Inertia | Voir plus bas |
@@ -304,7 +314,7 @@ flowchart TB
 
 ### Tâches planifiées
 
-Déclarées dans `commands/schedule.go`, chacune sur un seul runner :
+Déclarées dans `commands/schedule.go`, chacune sur un seul runner. Le planificateur ne connaît pas de box : le `Handle` de chaque job fait le travail de chaque box l'une après l'autre (`tenancy.Each`), et l'échec d'une box n'arrête pas les autres. Un job mis en file pendant une requête garde la box de la requête.
 
 | Heure | Job | Ce qu'il fait |
 | --- | --- | --- |
@@ -318,6 +328,60 @@ Déclarées dans `commands/schedule.go`, chacune sur un seul runner :
 | 08:30 | `FollowUpFailedPayments` | envoie les relances d'impayés, étape par étape |
 | 09:00 | `RunReminders` | relances d'inactivité, anniversaires, campagnes |
 | toutes les heures, à :10 | `MarkMissedClasses` | marque absents ceux qui n'ont pas pointé à un cours terminé |
+
+### Plusieurs box dans une base
+
+```mermaid
+flowchart LR
+    R[Requête] --> I{tenancy.Identify}
+    I -- "API : en-tête X-Box" --> B[(box_settings<br/>par slug)]
+    I -- "sous-domaine lyon.peppy.fr" --> B
+    I -- "aucun (hors production)" --> F[première box]
+    B --> C["ctx : log box=2"]
+    F --> C
+    C --> Q[Requêtes SQL du handler,<br/>des actions, des listeners]
+    Q --> D[tenancy.Driver]
+    D -- "set_config('app.box_id', '2')<br/>si la connexion agissait pour une autre box" --> PG[(PostgreSQL<br/>policy box_isolation)]
+    C -. "jobs mis en file" .-> J[Job : même box]
+```
+
+**Trouver la box.** `tenancy.Identify` cherche, dans cet ordre :
+
+1. l'en-tête `X-Box` d'un appel API ;
+2. le sous-domaine, sous `TENANCY_DOMAIN` (`lyon.peppy.fr` → box `lyon`) ;
+3. la box par défaut `TENANCY_DEFAULT_BOX`. Hors production, une requête qui ne nomme aucune box agit pour la première, comme `localhost` en développement.
+
+Une box inconnue répond `404`. La box est rangée dans les valeurs de log du contexte (`log.With(ctx, "box", id)`), donc :
+
+- chaque ligne de log la porte ;
+- un job mis en file la garde ;
+- la session, l'authentification et le partage Inertia la voient.
+
+**Isoler ses données.** Les 34 tables de données d'une box portent un `box_id`. Ce sont toutes les tables sauf `box_settings` et les tables du framework : sessions, cache, jobs, features, migrations.
+
+- **Pilote.** `tenancy.Driver` remplace le pilote PostgreSQL. Avant chaque requête SQL, il compare la box du contexte à celle de la connexion. Si elles diffèrent, il pose `app.box_id` avec `set_config` (une seule fois par changement de box sur une connexion). Un rollback oublie la valeur, puisqu'il l'annule.
+- **Policies.** Chaque table a la policy `box_isolation`, en `FORCE ROW LEVEL SECURITY` : `box_id = nullif(current_setting('app.box_id', true), '')::bigint`. Une requête ne voit, ne modifie et ne supprime que les lignes de sa box, et ne peut pas écrire de ligne pour une autre. Cela vaut pour les jointures, le SQL brut et les jobs.
+- **Requêtes sans box.** Une requête sans box ne voit rien et ne peut rien écrire.
+- **Valeur par défaut.** `box_id` a pour valeur par défaut la box de la connexion : les modèles n'ont pas de champ `BoxID` à remplir.
+- **Unicité par box.** Ce qui était unique l'est maintenant dans sa box : e-mail des comptes, clés des gabarits, noms d'exercices, codes promo, clés des tâches automatiques, séance du jour.
+
+**Rôle de base de données.** La row level security ne s'applique pas à un superutilisateur ni à un rôle `BYPASSRLS`. L'application doit se connecter avec un rôle qui n'est ni l'un ni l'autre, par exemple le propriétaire des tables avec `CREATEDB` pour les tests. `TestEveryBoxTableIsGuarded` vérifie le rôle et que chaque table a son `box_id` et sa policy.
+
+**Ce qui dépend de la box sans être en base :**
+
+- clés de cache et de limite de débit (`tenancy.Key`) ;
+- liens absolus des e-mails, vers le sous-domaine de la box (`actions.BoxURL`) ;
+- modules optionnels, déjà rangés par box.
+
+Un lien signé est fabriqué pendant une requête, donc sur l'hôte de la box.
+
+**Ouvrir une box.** Lancer `go run . box:create --slug lyon --email … --prenom … --nom … CrossFit Lyon` (`actions.OpenBox`). La commande crée :
+
+- la box ;
+- ses gabarits d'e-mail, son catalogue d'exercices, sa bibliothèque de séances et ses règles de relance ;
+- le compte du gérant, qui reçoit son mot de passe par e-mail.
+
+`go run . boxes` liste les box.
 
 ### Historique et données sensibles
 
@@ -349,12 +413,13 @@ Conventions :
 - Un nouveau module optionnel : un `define("nom")` et une entrée dans `features.Catalogue`, des routes dans `optional(...)`, le contrôle `has('nom')` côté interface.
 - Une nouvelle règle métier : dans `actions/`, appelée par le web et l'API ; un refus destiné à l'utilisateur avec `refuse(...)`.
 - Une nouvelle autorisation sur un objet : une fonction `auth.Ability[User]` dans `models/`, appelée avec `auth.Authorize`.
+- Une nouvelle table de données d'une box : un `box_id` (référence `box_settings`, valeur par défaut la box de la connexion), `enable` + `force row level security` et la policy `box_isolation`, comme dans `2026_12_18_100000_share_the_database_between_boxes.go` ; une contrainte d'unicité commence par `box_id`. Une migration qui touche aux données le fait box par box (`tenancy.Each`).
 - Une modification de schéma : une nouvelle migration datée, déclarée dans `database/migrations/migrations.go`, jamais la modification d'une migration publiée.
 - `gofmt -w .` et `go vet ./...` avant chaque commit.
 
 ## Tests
 
-- Tests HTTP dans `tests/feature/` : `client, manager := newBox(t)` crée une box et agit en gérant ; `client.ActingAs(&user)` change d'utilisateur ; `client.TravelTo(t)` fixe l'heure.
+- Tests HTTP dans `tests/feature/` : `tests.New(t)` agit pour la première box ; `tests.InBox(client, id)` pour une autre (ses requêtes et son `Context()`), `tests.NewBrowser(client)` garde la box ; `client, manager := newBox(t)` agit en gérant ; `client.ActingAs(&user)` change d'utilisateur ; `client.TravelTo(t)` fixe l'heure.
 - Données par factories (`client.Create(factories.ClassType)`) et aides du domaine (`typedClass`, `newWorkout`, `subscribedMember`).
 - Assertions sur la base (`AssertDatabaseHas`), les props Inertia (`AssertProp`, `AssertInertiaMatches`) et les toasts (`AssertFlash("toast", …)`, `AssertFlash("error", …)`).
 - Sous-systèmes simulés (`queuetest`, `mailtest`) ; jobs et listeners testés directement.

@@ -18,27 +18,7 @@ import (
 )
 
 func essentials(ctx context.Context) error {
-	if err := actions.EnsureTemplates(ctx); err != nil {
-		return err
-	}
-	if err := actions.EnsureExercises(ctx); err != nil {
-		return err
-	}
-	if err := actions.EnsureWorkoutLibrary(ctx); err != nil {
-		return err
-	}
-	count, err := model.Query[models.ReminderRule]().Count(ctx)
-	if err != nil || count > 0 {
-		return err
-	}
-	rules := []models.ReminderRule{
-		{Name: "Absent depuis 14 jours", Kind: models.Inactive, Days: 14, CooldownDays: 21, TemplateKey: "reminder_inactive", Active: true},
-		{Name: "Fréquence divisée par deux", Kind: models.FrequencyDrop, Days: 28, DropPercent: 50, CooldownDays: 30, TemplateKey: "reminder_frequency", Active: true},
-		{Name: "Abonnement qui se termine", Kind: models.Expiring, Days: 7, CooldownDays: 14, TemplateKey: "subscription_expiring", Active: true},
-		{Name: "Suivi 2 jours après l'essai", Kind: models.TrialFollowup, Days: 2, CooldownDays: 365, TemplateKey: "trial_followup", Active: true},
-		{Name: "Anniversaire", Kind: models.BirthdayGreets, Days: 0, CooldownDays: 300, TemplateKey: "birthday", Active: false},
-	}
-	return model.CreateMany(ctx, rules)
+	return actions.EnsureBoxEssentials(ctx)
 }
 
 var firstNames = []string{"Camille", "Léa", "Manon", "Chloé", "Emma", "Inès", "Sarah", "Julie", "Laura", "Marie", "Clara", "Lucie", "Anaïs", "Pauline", "Mathilde",

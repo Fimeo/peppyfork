@@ -6,4 +6,6 @@ var All = []laravel.Command{
 	&ListFeatures{},
 	&EnableFeatures{},
 	&DisableFeatures{},
+	&ListBoxes{},
+	&CreateBox{},
 }

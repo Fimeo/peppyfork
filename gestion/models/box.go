@@ -2,6 +2,7 @@ package models
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"math"
 	"strconv"
@@ -12,6 +13,9 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/feature"
 	"go.laravel.com/model"
+	"go.laravel.com/str"
+
+	"app/tenancy"
 )
 
 type Notifications struct {
@@ -30,6 +34,7 @@ type Notifications struct {
 
 type BoxSettings struct {
 	ID                     int64                  `json:"id"`
+	Slug                   string                 `json:"slug"`
 	Name                   string                 `json:"name"`
 	Description            string                 `json:"description" db:",default"`
 	Address                string                 `json:"address" db:",default"`
@@ -90,6 +95,32 @@ type BoxSettings struct {
 
 func (BoxSettings) TableName() string { return "box_settings" }
 
+// Creating names a new box after itself when it has no slug yet: "CrossFit Lyon" is crossfit-lyon,
+// or crossfit-lyon-2 when that one is taken.
+func (b *BoxSettings) Creating(ctx context.Context) error {
+	if b.Slug != "" {
+		return nil
+	}
+	base := str.Slug(str.ASCII(b.Name))
+	if base == "" {
+		base = "box"
+	}
+	for n := 1; ; n++ {
+		slug := base
+		if n > 1 {
+			slug = fmt.Sprintf("%s-%d", base, n)
+		}
+		taken, err := model.Query[BoxSettings]().WhereEq("slug", slug).Exists(ctx)
+		if err != nil {
+			return err
+		}
+		if !taken {
+			b.Slug = slug
+			return nil
+		}
+	}
+}
+
 func (b BoxSettings) AuditLabel() string { return "Réglages de la box" }
 
 func (b BoxSettings) Location() *time.Location {
@@ -106,17 +137,20 @@ func (b BoxSettings) LogoURL() string {
 	return "/storage/" + b.LogoPath
 }
 
-const boxCacheKey = "box:settings"
-
-// Box returns the single box this installation manages, cached because every page shows it...
+// Box returns the box the context acts for (see tenancy), cached because every page shows it. A
+// context that acts for no box has none: sql.ErrNoRows.
 func Box(ctx context.Context) (BoxSettings, error) {
-	return cache.Remember(ctx, boxCacheKey, 10*time.Minute, func(ctx context.Context) (BoxSettings, error) {
-		return model.Query[BoxSettings]().OrderBy("id").First(ctx)
+	id, ok := tenancy.ID(ctx)
+	if !ok {
+		return BoxSettings{}, sql.ErrNoRows
+	}
+	return cache.Remember(ctx, tenancy.Key(ctx, "settings"), 10*time.Minute, func(ctx context.Context) (BoxSettings, error) {
+		return model.Find[BoxSettings](ctx, id)
 	})
 }
 
 func ForgetBox(ctx context.Context) error {
-	return cache.Forget(ctx, boxCacheKey)
+	return cache.Forget(ctx, tenancy.Key(ctx, "settings"))
 }
 
 // RevealsWorkout tells whether members may see a day's session at now: as soon as it is

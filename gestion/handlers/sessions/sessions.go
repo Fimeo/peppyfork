@@ -16,6 +16,7 @@ import (
 	"go.laravel.com/web"
 
 	"app/models"
+	"app/tenancy"
 )
 
 type Login struct {
@@ -42,7 +43,7 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	limit := rate.PerMinute(5)
-	key := "login:" + strings.ToLower(form.Email) + "|" + r.IP()
+	key := tenancy.Key(r, "login:") + strings.ToLower(form.Email) + "|" + r.IP()
 	// The try is counted before the password is checked, so a burst of parallel tries can't slip
 	// past the limit...
 	if _, err := rate.Attempt(r, key, limit); err != nil {

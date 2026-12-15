@@ -18,6 +18,7 @@ import (
 
 	"app/actions"
 	"app/models"
+	"app/tenancy"
 )
 
 type Request struct {
@@ -37,10 +38,10 @@ func Store(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Attempt(r, "login-code:"+form.Email, rate.Per(3, 10*time.Minute), rate.PerMinute(1)); err != nil {
+	if _, err := rate.Attempt(r, tenancy.Key(r, "login-code:")+form.Email, rate.Per(3, 10*time.Minute), rate.PerMinute(1)); err != nil {
 		return web.Fail(err)
 	}
-	if _, err := rate.Attempt(r, "login-code-ip:"+r.IP(), rate.PerHour(20)); err != nil {
+	if _, err := rate.Attempt(r, tenancy.Key(r, "login-code-ip:")+r.IP(), rate.PerHour(20)); err != nil {
 		return web.Fail(err)
 	}
 

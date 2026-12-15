@@ -1,6 +1,7 @@
 package bootstrap
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 
@@ -8,7 +9,6 @@ import (
 	"go.laravel.com/auth"
 	"go.laravel.com/config"
 	"go.laravel.com/db"
-	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
 	"go.laravel.com/middleware"
 	"go.laravel.com/model"
@@ -26,6 +26,7 @@ import (
 	"app/resources"
 	"app/routes"
 	"app/services"
+	"app/tenancy"
 )
 
 func Options() laravel.Options {
@@ -38,6 +39,13 @@ func Options() laravel.Options {
 			Health:    "/up",
 		},
 		Middleware: func(m *laravel.Middleware, cfg *config.Config) {
+			// The box comes first: every query after it, the session's user included, reads only
+			// that box's rows.
+			m.Global.Prepend(tenancy.Identify{Config: func(ctx context.Context) tenancy.Config {
+				return services.From(ctx).Tenancy
+			}})
+			m.Web.Prepend(tenancy.Require{})
+			m.API.Prepend(tenancy.Require{})
 			m.Web.Append(auth.Session[models.User]{})
 			m.Web.Append(inertia.Middleware{
 				Share:     share,
@@ -57,7 +65,7 @@ func Options() laravel.Options {
 		},
 		Views: resources.Views,
 
-		Drivers:    []db.Driver{postgres.Driver},
+		Drivers:    []db.Driver{tenancy.Driver},
 		Migrations: migrations.All,
 		Schema:     schema.Dumps,
 		Seeders:    seeders.All,

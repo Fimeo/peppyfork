@@ -12,17 +12,24 @@ import (
 
 	"app/features"
 	"app/models"
+	"app/tenancy"
 )
 
 // ListFeatures shows which optional features the box has on.
-type ListFeatures struct{}
+type ListFeatures struct{ box string }
 
 func (*ListFeatures) Name() string { return "features" }
 func (*ListFeatures) Description() string {
 	return "Liste les fonctionnalités optionnelles de la box, allumées ou non"
 }
 
-func (*ListFeatures) Run(ctx context.Context, c *console.Console) error {
+func (l *ListFeatures) Flags(flags *flag.FlagSet) { boxFlag(flags, &l.box) }
+
+func (l *ListFeatures) Run(ctx context.Context, c *console.Console) error {
+	ctx, err := tenancy.Named(ctx, l.box)
+	if err != nil {
+		return err
+	}
 	rows := [][]string{}
 	for _, info := range features.Catalogue {
 		on, err := features.On(ctx, info.Flag)
@@ -40,7 +47,10 @@ func (*ListFeatures) Run(ctx context.Context, c *console.Console) error {
 }
 
 // EnableFeatures turns optional features on for the box.
-type EnableFeatures struct{ all bool }
+type EnableFeatures struct {
+	all bool
+	box string
+}
 
 func (*EnableFeatures) Name() string { return "features:on" }
 func (*EnableFeatures) Description() string {
@@ -48,15 +58,23 @@ func (*EnableFeatures) Description() string {
 }
 func (e *EnableFeatures) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&e.all, "all", false, "Allume toutes les fonctionnalités")
+	boxFlag(flags, &e.box)
 }
 func (*EnableFeatures) Arguments() []laravel.Argument { return featureArguments() }
 
 func (e *EnableFeatures) Run(ctx context.Context, c *console.Console) error {
+	ctx, err := tenancy.Named(ctx, e.box)
+	if err != nil {
+		return err
+	}
 	return switchFeatures(ctx, c, e.all, true)
 }
 
 // DisableFeatures turns optional features off for the box.
-type DisableFeatures struct{ all bool }
+type DisableFeatures struct {
+	all bool
+	box string
+}
 
 func (*DisableFeatures) Name() string { return "features:off" }
 func (*DisableFeatures) Description() string {
@@ -64,11 +82,20 @@ func (*DisableFeatures) Description() string {
 }
 func (d *DisableFeatures) Flags(flags *flag.FlagSet) {
 	flags.BoolVar(&d.all, "all", false, "Éteint toutes les fonctionnalités : il ne reste que la base")
+	boxFlag(flags, &d.box)
 }
 func (*DisableFeatures) Arguments() []laravel.Argument { return featureArguments() }
 
 func (d *DisableFeatures) Run(ctx context.Context, c *console.Console) error {
+	ctx, err := tenancy.Named(ctx, d.box)
+	if err != nil {
+		return err
+	}
 	return switchFeatures(ctx, c, d.all, false)
+}
+
+func boxFlag(flags *flag.FlagSet, box *string) {
+	flags.StringVar(box, "box", "", "La box, par son slug (la première par défaut)")
 }
 
 func featureArguments() []laravel.Argument {

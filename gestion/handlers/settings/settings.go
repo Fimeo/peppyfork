@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"strings"
 
-	"go.laravel.com/config"
 	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
@@ -24,7 +23,7 @@ func Show(r *web.Request) *web.Response {
 	if err != nil {
 		return web.Fail(err)
 	}
-	trialURL := strings.TrimRight(config.From(r).App.URL, "/") + "/essai"
+	trialURL := actions.BoxURL(r, "/essai")
 	return inertia.Render("Settings/Box", inertia.Props{"box": box, "logoUrl": box.LogoURL(), "trialUrl": trialURL})
 }
 

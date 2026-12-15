@@ -7,16 +7,28 @@ import (
 	"go.laravel.com/config"
 
 	"app/billing"
+	"app/tenancy"
 )
 
 type Services struct {
 	// Payments is the online payment provider, chosen with PAYMENT_PROVIDER (stripe, or none for
 	// the demo mode). Stripe is also chosen when only STRIPE_SECRET_KEY is set...
 	Payments billing.Provider
+	// Tenancy says how a request names its box: TENANCY_DOMAIN (lyon.peppy.fr is the box lyon),
+	// TENANCY_DEFAULT_BOX (the slug of the box of a host that names none); outside production a
+	// request that names no box falls back on the first box.
+	Tenancy tenancy.Config
 }
 
 func New(env *config.Env, app *laravel.App) Services {
-	return Services{Payments: paymentProvider(env)}
+	return Services{
+		Payments: paymentProvider(env),
+		Tenancy: tenancy.Config{
+			Domain:   env.String("TENANCY_DOMAIN", ""),
+			Default:  env.String("TENANCY_DEFAULT_BOX", ""),
+			Fallback: env.String("APP_ENV", "production") != "production",
+		},
+	}
 }
 
 func paymentProvider(env *config.Env) billing.Provider {
