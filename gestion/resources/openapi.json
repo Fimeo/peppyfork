@@ -1,9 +1,9 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "API adhérent",
+    "title": "Chalk — API adhérent",
     "version": "1",
-    "description": "L'API REST qui permet à une interface externe, comme Peppy+, de proposer l'espace adhérent. Elle applique les mêmes règles que l'espace adhérent `/espace`. Le guide est dans API.md.\n\n- L'API répond 404 tant que la box n'a pas la fonctionnalité `member_api`. Une route dont la fonctionnalité est éteinte (voir `x-feature`) répond aussi 404.\n- Les instants sont en RFC 3339, en UTC. Les jours sont au format `AAAA-MM-JJ`, dans le fuseau de la box.\n- Les montants sont en centimes.\n- Chaque appel authentifié envoie `Authorization: Bearer <jeton>`. Le jeton s'obtient avec `POST /tokens`."
+    "description": "L'API REST qui permet à une interface externe, comme Chalk+, de proposer l'espace adhérent. Elle applique les mêmes règles que l'espace adhérent `/espace`. Le guide est dans API.md.\n\n- L'API répond 404 tant que la box n'a pas la fonctionnalité `member_api`. Une route dont la fonctionnalité est éteinte (voir `x-feature`) répond aussi 404.\n- Les instants sont en RFC 3339, en UTC. Les jours sont au format `AAAA-MM-JJ`, dans le fuseau de la box.\n- Les montants sont en centimes.\n- Chaque appel authentifié envoie `Authorization: Bearer <jeton>`. Le jeton s'obtient avec `POST /tokens`."
   },
   "servers": [
     { "url": "/api/v1" }
@@ -850,8 +850,8 @@
           "device": { "type": "string", "maxLength": 100, "description": "Nom de l'appareil, pour reconnaître le jeton dans `GET /devices`." }
         },
         "examples": [
-          { "email": "lea@example.com", "password": "…", "device": "Peppy+ sur iPhone" },
-          { "email": "lea@example.com", "code": "482913", "device": "Peppy+ sur iPhone" }
+          { "email": "lea@example.com", "password": "…", "device": "Chalk+ sur iPhone" },
+          { "email": "lea@example.com", "code": "482913", "device": "Chalk+ sur iPhone" }
         ]
       },
       "Issued": {

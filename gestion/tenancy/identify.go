@@ -15,8 +15,8 @@ import (
 
 // Config says how a request names its box.
 type Config struct {
-	// Domain is the domain whose subdomains are the boxes: with peppy.fr, a request to
-	// lyon.peppy.fr acts for the box whose slug is lyon. Empty, hosts name no box.
+	// Domain is the domain whose subdomains are the boxes: with chalk.fr, a request to
+	// lyon.chalk.fr acts for the box whose slug is lyon. Empty, hosts name no box.
 	Domain string
 	// Default is the slug of the box a request acts for when it names none, as on localhost
 	// while developing. Empty, such a request acts for no box, unless Fallback is on.

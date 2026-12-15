@@ -406,8 +406,8 @@ func (j SendEmailJob) Failed(ctx context.Context, err error) error {
 	return updateErr
 }
 
-// BoxURL is the absolute address of a path on the box's own site: lyon.peppy.fr for the box lyon
-// once TENANCY_DOMAIN is peppy.fr, with APP_URL's scheme and port; APP_URL itself otherwise. Emails
+// BoxURL is the absolute address of a path on the box's own site: lyon.chalk.fr for the box lyon
+// once TENANCY_DOMAIN is chalk.fr, with APP_URL's scheme and port; APP_URL itself otherwise. Emails
 // sent by a job need it, since only a request knows the host it came to.
 func BoxURL(ctx context.Context, path string) string {
 	root := strings.TrimRight(config.From(ctx).App.URL, "/")

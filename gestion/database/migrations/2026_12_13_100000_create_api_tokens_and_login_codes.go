@@ -6,7 +6,7 @@ import (
 	"go.laravel.com/schema"
 )
 
-// A member signed in to an outside interface, such as Peppy+, holds one token per device. Only its
+// A member signed in to an outside interface, such as Chalk+, holds one token per device. Only its
 // SHA-256 hash is kept, so a leaked database leaks no working token. They may sign in with a code
 // sent by email or text message instead of their password: it lasts ten minutes, for a few tries...
 func createAPITokensAndLoginCodes(ctx context.Context) error {

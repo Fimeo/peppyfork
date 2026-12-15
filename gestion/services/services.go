@@ -16,7 +16,7 @@ type Services struct {
 	// STRIPE_CONNECT, it is the platform: each box connects its own account, and the app reaches a
 	// box's provider through actions.Payments.
 	Payments billing.Provider
-	// Tenancy says how a request names its box: TENANCY_DOMAIN (lyon.peppy.fr is the box lyon),
+	// Tenancy says how a request names its box: TENANCY_DOMAIN (lyon.chalk.fr is the box lyon),
 	// TENANCY_DEFAULT_BOX (the slug of the box of a host that names none); outside production a
 	// request that names no box falls back on the first box.
 	Tenancy tenancy.Config

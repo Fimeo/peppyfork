@@ -125,7 +125,7 @@ func TestLoginCodesWaitForTheMemberAPI(t *testing.T) {
 	switchOff(t, client, features.MemberAPI, features.LoginCodes)
 
 	client.PutJSON("/parametres/fonctionnalites/login_codes", map[string]bool{"on": true}).
-		AssertFlash("error", "Allume d'abord « API adhérent & Peppy+ » : Connexion par code en a besoin.")
+		AssertFlash("error", "Allume d'abord « API adhérent & Chalk+ » : Connexion par code en a besoin.")
 	if on, _ := features.On(client.Context(), features.LoginCodes); on {
 		t.Error("login codes switched on without the member API")
 	}

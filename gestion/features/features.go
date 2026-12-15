@@ -68,7 +68,7 @@ var Catalogue = []Info{
 	{Statistics, "Statistiques", "Tableaux de bord, exports CSV"},
 	{Reminders, "Campagnes & relances", "E-mails à un groupe d'adhérents, relances d'inactivité et anniversaires"},
 	{TimeTracking, "Temps de travail", "Heures des coachs et export"},
-	{MemberAPI, "API adhérent & Peppy+", "API REST /api/v1 et interface Peppy+ /plus/"},
+	{MemberAPI, "API adhérent & Chalk+", "API REST /api/v1 et interface Chalk+ /plus/"},
 	{LoginCodes, "Connexion par code", "Code reçu par e-mail ou SMS pour se connecter à l'API (avec l'API adhérent)"},
 }
 

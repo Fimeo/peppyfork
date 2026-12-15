@@ -21,7 +21,12 @@ const groups: { title?: string; items: NavItem[] }[] = [
     {
         items: [
             { href: '/', label: "Aujourd'hui", icon: 'home' },
-            { href: '/planning', label: 'Planning', icon: 'calendar', match: ['/planning', '/cours', '/creneaux-types'] },
+            {
+                href: '/planning',
+                label: 'Planning',
+                icon: 'calendar',
+                match: ['/planning', '/cours', '/creneaux-types'],
+            },
             { href: '/programmation', label: 'Programmation', icon: 'dumbbell', feature: 'programming' },
             { href: '/taches', label: 'Tâches', icon: 'check', feature: 'tasks' },
         ],
@@ -39,8 +44,21 @@ const groups: { title?: string; items: NavItem[] }[] = [
     {
         title: 'Ventes',
         items: [
-            { href: '/paiements', label: 'Paiements & factures', icon: 'card', admin: true, match: ['/paiements', '/factures'], without: ['invoices', 'Paiements'] },
-            { href: '/formules', label: 'Formules & codes promo', icon: 'tag', admin: true, without: ['online_sales', 'Formules'] },
+            {
+                href: '/paiements',
+                label: 'Paiements & factures',
+                icon: 'card',
+                admin: true,
+                match: ['/paiements', '/factures'],
+                without: ['invoices', 'Paiements'],
+            },
+            {
+                href: '/formules',
+                label: 'Formules & codes promo',
+                icon: 'tag',
+                admin: true,
+                without: ['online_sales', 'Formules'],
+            },
             { href: '/boutique', label: 'Boutique & stock', icon: 'bag', feature: 'shop' },
         ],
     },
@@ -48,7 +66,14 @@ const groups: { title?: string; items: NavItem[] }[] = [
         title: 'Pilotage',
         items: [
             { href: '/statistiques', label: 'Statistiques', icon: 'chart', admin: true, feature: 'statistics' },
-            { href: '/emails', label: 'E-mails & relances', icon: 'mail', admin: true, match: ['/emails', '/relances'], without: ['reminders', 'E-mails'] },
+            {
+                href: '/emails',
+                label: 'E-mails & relances',
+                icon: 'mail',
+                admin: true,
+                match: ['/emails', '/relances'],
+                without: ['reminders', 'E-mails'],
+            },
             { href: '/equipe', label: 'Équipe', icon: 'team', admin: true },
             { href: '/heures', label: 'Temps de travail', icon: 'clock', feature: 'time_tracking' },
             { href: '/historique', label: 'Historique', icon: 'history', admin: true },
@@ -105,7 +130,7 @@ export default function AppLayout({ title, children }: { title: string; children
 
     return (
         <div className="min-h-dvh">
-            <Head title={`${title} · ${box?.name ?? 'Gestion'}`} />
+            <Head title={`${title} · ${box?.name ?? 'Chalk'}`} />
 
             {/* Sidebar: rail on tablets, full on desktop */}
             <aside className="fixed inset-y-0 left-0 z-30 hidden w-[72px] flex-col border-r border-line bg-surface md:flex xl:w-64">

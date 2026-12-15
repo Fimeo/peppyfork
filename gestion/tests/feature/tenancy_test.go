@@ -21,10 +21,10 @@ import (
 )
 
 // twoBoxes starts the application with the box of the migrations (ma-box) and a second one, lyon,
-// both with every feature, their subdomains under peppy.test.
+// both with every feature, their subdomains under chalk.test.
 func twoBoxes(t *testing.T) (first *laraveltest.Client, lyon *laraveltest.Client, lyonBox models.BoxSettings) {
 	t.Helper()
-	first = tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "peppy.test"}))
+	first = tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "chalk.test"}))
 	tests.EveryFeature(t, first)
 	lyonBox = models.BoxSettings{Name: "CrossFit Lyon", Slug: "lyon"}
 	if err := model.Create(tests.WithoutBox(first), &lyonBox); err != nil {
@@ -90,9 +90,9 @@ func TestTheSubdomainOrTheHeaderChoosesTheBox(t *testing.T) {
 	login := map[string]string{"email": member.Email, "password": "password", "device": "test"}
 	guest := lyon.NewBrowser() // acts for no box: only the host or the header names one
 
-	guest.PostJSON("http://lyon.peppy.test/api/v1/tokens", login).AssertCreated()
+	guest.PostJSON("http://lyon.chalk.test/api/v1/tokens", login).AssertCreated()
 	guest.WithHeader(tenancy.Header, "lyon").PostJSON("/api/v1/tokens", login).AssertCreated()
-	guest.PostJSON("http://ma-box.peppy.test/api/v1/tokens", login).AssertUnprocessable()
+	guest.PostJSON("http://ma-box.chalk.test/api/v1/tokens", login).AssertUnprocessable()
 	guest.WithHeader(tenancy.Header, "ma-box").PostJSON("/api/v1/tokens", login).AssertUnprocessable()
 }
 
@@ -111,9 +111,9 @@ func TestAnUnknownBoxIsNotFound(t *testing.T) {
 	first, _, _ := twoBoxes(t)
 	guest := first.NewBrowser()
 
-	guest.Get("http://nope.peppy.test/connexion").AssertNotFound()
+	guest.Get("http://nope.chalk.test/connexion").AssertNotFound()
 	guest.WithHeader(tenancy.Header, "nope").Get("/api/v1/openapi.json").AssertNotFound()
-	guest.Get("http://lyon.peppy.test/connexion").AssertOK()
+	guest.Get("http://lyon.chalk.test/connexion").AssertOK()
 }
 
 func TestScheduledTasksVisitEveryBox(t *testing.T) {
@@ -192,7 +192,7 @@ func TestABoxChangesOnlyItsOwnSettings(t *testing.T) {
 }
 
 func TestOpeningABoxGivesItsOwnerAnAccountAndItsEssentials(t *testing.T) {
-	client := tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "peppy.test"}))
+	client := tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "chalk.test"}))
 	mails := mailtest.New(client)
 	client.Command("box:create --slug nantes --email Gerant@Nantes.fr --prenom Léa --nom Martin CrossFit Nantes").AssertSuccessful()
 	client.Command("box:create --slug nantes --email autre@nantes.fr --prenom A --nom B Autre").AssertFailed()

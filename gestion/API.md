@@ -1,6 +1,6 @@
 # API adhérent (REST, v1)
 
-L'API qui permet à une interface externe, comme Peppy+, de proposer l'espace adhérent :
+L'API qui permet à une interface externe, comme Chalk+, de proposer l'espace adhérent :
 
 - planning et fiche d'un cours ;
 - réservations et pointage ;
@@ -46,7 +46,7 @@ L'API n'utilise pas le statut `403` : ce que l'adhérent ne peut pas voir répon
 
 L'adhérent se connecte au choix avec son mot de passe ou avec un code reçu par e-mail ou par SMS :
 
-- `{"email": "…", "password": "…", "device": "Peppy+ sur iPhone"}` ;
+- `{"email": "…", "password": "…", "device": "Chalk+ sur iPhone"}` ;
 - `{"email": "…", "code": "482913", "device": "…"}`, avec un code demandé juste avant via `POST /api/v1/login-codes`.
 
 Le champ `device` est facultatif ; il sert à reconnaître le jeton.
@@ -80,7 +80,7 @@ Révoque le jeton envoyé. Réponse `204`.
 Les appareils connectés au compte, c'est-à-dire ses jetons, du plus récent au plus ancien : `{"data": [Device]}`.
 
 ```json
-{ "id": 14, "name": "Peppy+ sur iPhone", "last_used_at": "…" | null, "created_at": "…", "current": true }
+{ "id": 14, "name": "Chalk+ sur iPhone", "last_used_at": "…" | null, "created_at": "…", "current": true }
 ```
 
 - `name` : le `device` donné à la connexion, vide sinon.

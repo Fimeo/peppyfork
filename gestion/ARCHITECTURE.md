@@ -35,7 +35,7 @@ go run . schedule:work                        # tâches planifiées
 flowchart LR
     subgraph Clients
         B[Navigateur<br/>back-office et espace adhérent]
-        M[App mobile, Peppy+<br/>API /api/v1]
+        M[App mobile, Chalk+<br/>API /api/v1]
         S[Stripe<br/>webhooks]
     end
     subgraph Binaire Go
@@ -217,7 +217,7 @@ sequenceDiagram
 - Les jetons sont révoqués au changement de mot de passe, à la réinitialisation et à l'archivage ; l'adhérent voit et déconnecte ses appareils (`/devices`).
 - Les **présentateurs** de `handlers/api/api.go` (`ClassOf`, `WorkoutOf`, `PerformanceOf`, `ProfileOf`…) choisissent les champs exposés : notes des coachs, tarifs internes et données d'équipe ne sortent jamais.
 - L'API est documentée dans [API.md](API.md) et servie en OpenAPI sur `/api/v1/openapi.json` (`resources/openapi.json`) : toute modification de réponse met à jour les deux.
-- `public/plus/` est Peppy+, une interface web adhérent alternative qui ne parle qu'à cette API.
+- `public/plus/` est Chalk+, une interface web adhérent alternative qui ne parle qu'à cette API.
 
 ## Les webhooks de paiement
 
@@ -346,7 +346,7 @@ Déclarées dans `commands/schedule.go`, chacune sur un seul runner. Le planific
 flowchart LR
     R[Requête] --> I{tenancy.Identify}
     I -- "API : en-tête X-Box" --> B[(box_settings<br/>par slug)]
-    I -- "sous-domaine lyon.peppy.fr" --> B
+    I -- "sous-domaine lyon.chalk.fr" --> B
     I -- "aucun (hors production)" --> F[première box]
     B --> C["ctx : log box=2"]
     F --> C
@@ -359,7 +359,7 @@ flowchart LR
 **Trouver la box.** `tenancy.Identify` cherche, dans cet ordre :
 
 1. l'en-tête `X-Box` d'un appel API ;
-2. le sous-domaine, sous `TENANCY_DOMAIN` (`lyon.peppy.fr` → box `lyon`) ;
+2. le sous-domaine, sous `TENANCY_DOMAIN` (`lyon.chalk.fr` → box `lyon`) ;
 3. la box par défaut `TENANCY_DEFAULT_BOX`. Hors production, une requête qui ne nomme aucune box agit pour la première, comme `localhost` en développement.
 
 Une box inconnue répond `404`. La box est rangée dans les valeurs de log du contexte (`log.With(ctx, "box", id)`), donc :

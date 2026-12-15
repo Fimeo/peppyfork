@@ -1,11 +1,11 @@
-// Peppy+ pour la box : l'espace adhérent sur l'API REST de la box (voir gestion/API.md).
+// Chalk+ pour la box : l'espace adhérent sur l'API REST de la box (voir gestion/API.md).
 import { computeStats, viewStats } from './stats.js';
 import { viewPerfs, viewExercise, viewWorkout, viewBlocks, viewAdd, viewResults, calcGrid, roundKg, norm, readScore, exerciseMap } from './perfs.js';
 
 // Affichée sous le formulaire de connexion : à augmenter à chaque mise en ligne.
 const VERSION = '2.0.0';
 
-const API = window.PEPPY_API || '/api/v1';
+const API = window.CHALK_API || '/api/v1';
 
 // ---------------------------------------------------------------- utils
 const $ = (s, el = document) => el.querySelector(s);
@@ -104,7 +104,7 @@ async function api(path, { method = 'GET', body, raw = false } = {}) {
 const q = (params) => `?${new URLSearchParams(Object.entries(params).filter(([, v]) => v != null)).toString()}`;
 
 // ---------------------------------------------------------------- adaptateurs API → structures des vues
-// Les vues reprennent celles de Peppy+ : on convertit ici les objets REST vers les formes qu'elles attendent.
+// Les vues reprennent celles de Chalk+ : on convertit ici les objets REST vers les formes qu'elles attendent.
 // Les identifiants deviennent des chaînes, comme ceux lus dans les attributs data-*.
 
 // Person → { id, firstname, lastname, color }
@@ -734,7 +734,7 @@ async function sendLoginCode(email, channel) {
   login.sent = { channel, message: res?.message || (channel === 'sms' ? 'Si un compte existe, un code t\'a été envoyé par SMS.' : 'Si un compte existe, un code t\'a été envoyé par e-mail.') };
 }
 
-const loginDevice = () => `Peppy+ sur ${/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'navigateur'}`;
+const loginDevice = () => `Chalk+ sur ${/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : 'navigateur'}`;
 
 async function signIn(credentials) {
   const res = await api('/tokens', { method: 'POST', body: { ...credentials, device: loginDevice() } });

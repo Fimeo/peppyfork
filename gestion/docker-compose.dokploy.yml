@@ -1,30 +1,30 @@
 # Production on Dokploy. Fill the variables in the project's Environment tab (see deploy/dokploy.env.example).
 # Every box is served on its subdomain of APP_DOMAIN (ma-box.APP_DOMAIN), so the DNS needs a wildcard
 # record *.APP_DOMAIN and Traefik a certificate resolver that can issue a wildcard certificate (DNS challenge).
-name: boxmanager
+name: chalk
 
 x-app: &app
   build:
     context: .
     dockerfile: Dockerfile
-  image: boxmanager-app:latest
+  image: chalk-app:latest
   networks:
     - interne
   environment: &app-env
-    APP_NAME: ${APP_NAME:-Box Manager}
+    APP_NAME: ${APP_NAME:-Chalk}
     APP_KEY: ${APP_KEY:?renseignez APP_KEY (./app key:generate --show)}
     APP_URL: https://${APP_DOMAIN:?renseignez APP_DOMAIN}
     TENANCY_DOMAIN: ${APP_DOMAIN}
     TENANCY_DEFAULT_BOX: ${TENANCY_DEFAULT_BOX:-}
     TRUSTED_PROXIES: ${TRUSTED_PROXIES:-*}
-    DATABASE_URL: postgres://${APP_DB_USER:-boxmanager}:${APP_DB_PASSWORD:?renseignez APP_DB_PASSWORD}@boxmanager-postgres:5432/${POSTGRES_DB:-boxmanager}?sslmode=disable
-    REDIS_URL: redis://boxmanager-redis:6379
+    DATABASE_URL: postgres://${APP_DB_USER:-chalk}:${APP_DB_PASSWORD:?renseignez APP_DB_PASSWORD}@chalk-postgres:5432/${POSTGRES_DB:-chalk}?sslmode=disable
+    REDIS_URL: redis://chalk-redis:6379
     SESSION_DRIVER: redis
     CACHE_STORE: redis
     QUEUE_CONNECTION: redis
     MAIL_MAILER: ${MAIL_MAILER:-smtp}
     MAIL_FROM_ADDRESS: ${MAIL_FROM_ADDRESS:?renseignez MAIL_FROM_ADDRESS}
-    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Box Manager}
+    MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Chalk}
     SMTP_HOST: ${SMTP_HOST:-}
     SMTP_PORT: ${SMTP_PORT:-587}
     SMTP_USERNAME: ${SMTP_USERNAME:-}
@@ -63,12 +63,12 @@ services:
     networks:
       interne:
         aliases:
-          - boxmanager-postgres
+          - chalk-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?renseignez POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?renseignez POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB:-boxmanager}
-      APP_DB_USER: ${APP_DB_USER:-boxmanager}
+      POSTGRES_DB: ${POSTGRES_DB:-chalk}
+      APP_DB_USER: ${APP_DB_USER:-chalk}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?renseignez APP_DB_PASSWORD}
       LANG: fr_FR.utf8
     volumes:
@@ -93,7 +93,7 @@ services:
     networks:
       interne:
         aliases:
-          - boxmanager-redis
+          - chalk-redis
     volumes:
       - redisdata:/data
     healthcheck:
@@ -138,18 +138,18 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=dokploy-network
-      - traefik.http.services.boxmanager-app.loadbalancer.server.port=8000
-      - traefik.http.services.boxmanager-app.loadbalancer.healthcheck.path=/up
-      - traefik.http.routers.boxmanager-web.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
-      - traefik.http.routers.boxmanager-web.entrypoints=web
-      - traefik.http.routers.boxmanager-web.service=boxmanager-app
-      - traefik.http.routers.boxmanager-web.middlewares=redirect-to-https@file
-      - traefik.http.routers.boxmanager-websecure.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
-      - traefik.http.routers.boxmanager-websecure.entrypoints=websecure
-      - traefik.http.routers.boxmanager-websecure.service=boxmanager-app
-      - traefik.http.routers.boxmanager-websecure.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
-      - traefik.http.routers.boxmanager-websecure.tls.domains[0].main=${APP_DOMAIN}
-      - traefik.http.routers.boxmanager-websecure.tls.domains[0].sans=*.${APP_DOMAIN}
+      - traefik.http.services.chalk-app.loadbalancer.server.port=8000
+      - traefik.http.services.chalk-app.loadbalancer.healthcheck.path=/up
+      - traefik.http.routers.chalk-web.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.chalk-web.entrypoints=web
+      - traefik.http.routers.chalk-web.service=chalk-app
+      - traefik.http.routers.chalk-web.middlewares=redirect-to-https@file
+      - traefik.http.routers.chalk-websecure.rule=Host(`${APP_DOMAIN}`) || HostRegexp(`^[a-z0-9-]+\.${APP_DOMAIN}$$`)
+      - traefik.http.routers.chalk-websecure.entrypoints=websecure
+      - traefik.http.routers.chalk-websecure.service=chalk-app
+      - traefik.http.routers.chalk-websecure.tls.certresolver=${TRAEFIK_CERT_RESOLVER:-letsencrypt}
+      - traefik.http.routers.chalk-websecure.tls.domains[0].main=${APP_DOMAIN}
+      - traefik.http.routers.chalk-websecure.tls.domains[0].sans=*.${APP_DOMAIN}
 
   worker:
     <<: *app

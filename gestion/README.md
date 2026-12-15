@@ -1,9 +1,9 @@
-# Gestion de box CrossFit
+# Chalk
 
-Back-office d'une box de CrossFit pour le gérant, l'accueil et les coachs. Il s'utilise sur ordinateur, tablette et téléphone.
+Chalk est le logiciel de gestion des box de CrossFit : back-office d'une box pour le gérant, l'accueil et les coachs. Il s'utilise sur ordinateur, tablette et téléphone.
 
 - **Backend :** Go avec [Laravel for Go](https://laravel.com/go), PostgreSQL, Redis (cache, sessions, files d'attente).
-- **Frontend :** Inertia, React, TypeScript et Tailwind, avec l'identité visuelle de Peppy+.
+- **Frontend :** Inertia, React, TypeScript et Tailwind, avec l'identité visuelle de Chalk (chaque box y met son nom, son logo et ses couleurs).
 
 L'architecture (chemin d'une requête, middlewares et gardes, packages, conventions) est décrite dans [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -206,7 +206,7 @@ Tout le reste s'active box par box, une fonctionnalité à la fois :
 | `statistics` | Statistiques : tableaux de bord, exports CSV |
 | `reminders` | Campagnes & relances : e-mails à un groupe d'adhérents, relances d'inactivité et anniversaires |
 | `time_tracking` | Temps de travail : heures des coachs et export |
-| `member_api` | API adhérent & Peppy+ : API REST `/api/v1` et interface Peppy+ `/plus/` |
+| `member_api` | API adhérent & Chalk+ : API REST `/api/v1` et interface Chalk+ `/plus/` |
 | `login_codes` | Connexion par code : code reçu par e-mail ou SMS pour se connecter à l'API (avec l'API adhérent) |
 
 Une fonctionnalité éteinte disparaît des menus et des pages, ses adresses répondent 404 (web et API), et ses tâches planifiées ne font rien.
@@ -236,11 +236,11 @@ Pour ajouter une fonctionnalité :
 3. Arrêtez ses effets de fond avec `features.On`.
 4. Masquez son interface avec `useFeatures()` (`resources/js/lib/features.ts`). Les valeurs arrivent dans la prop partagée `features`.
 
-## API adhérent et Peppy+
+## API adhérent et Chalk+
 
-Les adhérents peuvent utiliser une interface externe, comme Peppy+, grâce à une API REST sous `/api/v1` (fonctionnalité `member_api`). Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
+Les adhérents peuvent utiliser une interface externe, comme Chalk+, grâce à une API REST sous `/api/v1` (fonctionnalité `member_api`). Elle est décrite dans [API.md](API.md). Elle applique les mêmes règles que l'espace `/espace`.
 
-Une copie de Peppy+ branchée sur cette API est servie à `/plus/` (fichiers dans `public/plus/`). Elle prend le nom, le logo et les couleurs de la box. Le Peppy+ d'origine, à la racine du dépôt, reste branché sur Peppy. Pour héberger la copie ailleurs, définissez `window.PEPPY_API` avec l'adresse de l'API : `/api/*` accepte toutes les origines.
+Chalk+, l'espace adhérent branché sur cette API, est servi à `/plus/` (fichiers dans `public/plus/`). Il prend le nom, le logo et les couleurs de la box. Il reprend les vues du client Peppy+ à la racine du dépôt, qui reste branché sur Peppy. Pour héberger Chalk+ ailleurs, définissez `window.CHALK_API` avec l'adresse de l'API : `/api/*` accepte toutes les origines.
 
 Chaque appareil reçoit son propre jeton. On l'obtient avec le mot de passe, ou avec un code à 6 chiffres reçu par e-mail ou par SMS. Le jeton se révoque à la déconnexion, et il ne fonctionne plus dès que le compte est archivé.
 

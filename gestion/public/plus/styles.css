@@ -1,4 +1,4 @@
-/* Peppy+ pour la box — sombre, contrasté, typo condensée. L'accent suit le thème de la box (voir applyTheme dans app.js) :
+/* Chalk+ pour la box — sombre, contrasté, typo condensée. L'accent suit le thème de la box (voir applyTheme dans app.js) :
    --volt : fond d'accent (primary) ; --on-volt : texte posé dessus (primary_ink) ;
    --volt-text : accent utilisé comme texte ou trait sur fond sombre. */
 :root {
