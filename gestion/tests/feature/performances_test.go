@@ -249,7 +249,7 @@ func TestMembersScoreTheWodOfTheirClassAndSeeTheLeaderboardIfTheirFormulaShowsWh
 
 func TestTheDemoBoxStartsWithACatalogueAndMembersWithAHistory(t *testing.T) {
 	client := tests.New(t)
-	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Seed("demo")
@@ -267,7 +267,7 @@ func TestTheDemoBoxStartsWithACatalogueAndMembersWithAHistory(t *testing.T) {
 
 func TestPerformancesCanBeAddedToADemoBoxSeededBefore(t *testing.T) {
 	client := tests.New(t)
-	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Seed("demo")

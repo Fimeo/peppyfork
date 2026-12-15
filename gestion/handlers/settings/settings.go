@@ -19,7 +19,7 @@ import (
 )
 
 func Show(r *web.Request) *web.Response {
-	box, err := model.Query[models.BoxSettings]().OrderBy("id").First(r)
+	box, err := models.FreshBox(r)
 	if err != nil {
 		return web.Fail(err)
 	}
@@ -112,7 +112,7 @@ func (f *Form) Rules() validation.Rules {
 }
 
 func Update(r *web.Request) *web.Response {
-	box, err := model.Query[models.BoxSettings]().OrderBy("id").First(r)
+	box, err := models.FreshBox(r)
 	if err != nil {
 		return web.Fail(err)
 	}

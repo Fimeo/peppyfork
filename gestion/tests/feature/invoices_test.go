@@ -97,7 +97,7 @@ func TestInvoiceNumbersCountPerBox(t *testing.T) {
 	client, _ := newBox(t)
 	client.TravelTo(time.Date(2026, 12, 10, 10, 0, 0, 0, paris()))
 	other := models.BoxSettings{Name: "Autre box"}
-	if err := model.Create(client.Context(), &other); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &other); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := db.Exec(tests.InBox(client, other.ID).Context(), `insert into invoice_sequences (box_id, kind, year, last_number, created_at, updated_at)
@@ -309,7 +309,7 @@ func TestTheAccountingExportListsInvoicesAndCreditNotes(t *testing.T) {
 
 func TestTheDemoBoxInvoicesItsPaidPayments(t *testing.T) {
 	client := tests.New(t)
-	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Seed("demo")

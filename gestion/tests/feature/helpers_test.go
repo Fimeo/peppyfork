@@ -19,7 +19,7 @@ func newBox(t *testing.T, with ...laraveltest.Option) (*laraveltest.Client, mode
 	t.Helper()
 	client := tests.New(t, with...)
 	box := models.BoxSettings{Name: "CrossFit Test", City: "Lyon", WaitlistEnabled: true}
-	if err := model.Create(client.Context(), &box); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &box); err != nil {
 		t.Fatal(err)
 	}
 	tests.EveryFeature(t, client)

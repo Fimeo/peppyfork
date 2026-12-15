@@ -47,7 +47,7 @@ func demo(ctx context.Context) error {
 	paris, _ := time.LoadLocation("Europe/Paris")
 	today := date.Today(ctx)
 
-	if _, err := db.Table("box_settings").WhereEq("id", 1).Update(ctx, db.Values{
+	if _, err := db.Table("box_settings").WhereEq("id", boxID(ctx)).Update(ctx, db.Values{
 		"name":        "CrossFit Les Docks",
 		"description": "Box de CrossFit de 400 m² au bord de l'eau. Cours encadrés du lundi au samedi, haltérophilie, gym et Hyrox. Tous niveaux bienvenus !",
 		"address":     "12 quai des Docks", "zip": "69009", "city": "Lyon",

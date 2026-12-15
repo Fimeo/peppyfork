@@ -30,7 +30,7 @@ func followup(ctx context.Context) error {
 	now := date.Now(ctx)
 	today := date.Today(ctx)
 
-	if _, err := db.Table("box_settings").WhereEq("id", 1).Update(ctx, db.Values{
+	if _, err := db.Table("box_settings").WhereEq("id", boxID(ctx)).Update(ctx, db.Values{
 		"no_show_ban_after": 3, "no_show_ban_window_days": 30, "no_show_ban_days": 7,
 	}); err != nil {
 		return err

@@ -27,7 +27,7 @@ func twoBoxes(t *testing.T) (first *laraveltest.Client, lyon *laraveltest.Client
 	first = tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "peppy.test"}))
 	tests.EveryFeature(t, first)
 	lyonBox = models.BoxSettings{Name: "CrossFit Lyon", Slug: "lyon"}
-	if err := model.Create(first.Context(), &lyonBox); err != nil {
+	if err := model.Create(tests.WithoutBox(first), &lyonBox); err != nil {
 		t.Fatal(err)
 	}
 	lyon = tests.InBox(first, lyonBox.ID)
@@ -136,7 +136,7 @@ func TestScheduledTasksVisitEveryBox(t *testing.T) {
 func TestEveryBoxTableIsGuarded(t *testing.T) {
 	client := tests.New(t)
 	shared := map[string]bool{
-		"box_settings": true, "cache": true, "cache_locks": true, "failed_jobs": true, "features": true,
+		"cache": true, "cache_locks": true, "failed_jobs": true, "features": true,
 		"job_batch_jobs": true, "job_batches": true, "jobs": true, "migrations": true, "sessions": true,
 		"laraveltest_build": true, // the test database copy's own bookkeeping
 	}
@@ -159,6 +159,9 @@ func TestEveryBoxTableIsGuarded(t *testing.T) {
 		if shared[tb.Name] {
 			continue
 		}
+		if tb.Name == "box_settings" { // the boxes themselves: each sees its own row
+			tb.HasBox = true
+		}
 		if !tb.HasBox || !tb.Guarded || tb.Policies == 0 {
 			t.Errorf("%s: box_id %v, row level security %v, %d policies: give it a box_id and the box_isolation policy, or list it as shared", tb.Name, tb.HasBox, tb.Guarded, tb.Policies)
 		}
@@ -169,13 +172,32 @@ func TestEveryBoxTableIsGuarded(t *testing.T) {
 	}
 }
 
+func TestABoxChangesOnlyItsOwnSettings(t *testing.T) {
+	first, lyon, lyonBox := twoBoxes(t)
+	manager := lyon.Create(factories.Manager)
+	lyon = lyon.ActingAs(&manager)
+	box, _ := models.Box(first.Context())
+
+	lyon.Get("/parametres").AssertOK().AssertProp("box.name", "CrossFit Lyon")
+	lyon.Get("/parametres/facturation").AssertOK().AssertProp("box.name", "CrossFit Lyon")
+	if n, _ := model.Query[models.BoxSettings]().Count(lyon.Context()); n != 1 {
+		t.Fatalf("lyon sees %d boxes, want only itself", n)
+	}
+	changed, err := model.Query[models.BoxSettings]().WhereEq("id", box.ID).Update(lyon.Context(), db.Values{"name": "Piraté"})
+	if err != nil || changed != 0 {
+		t.Fatalf("lyon changed %d other boxes (%v)", changed, err)
+	}
+	first.AssertDatabaseMissing("box_settings", db.Values{"name": "Piraté"})
+	tests.InBox(first, lyonBox.ID).AssertDatabaseHas("box_settings", db.Values{"id": lyonBox.ID, "name": "CrossFit Lyon"})
+}
+
 func TestOpeningABoxGivesItsOwnerAnAccountAndItsEssentials(t *testing.T) {
 	client := tests.New(t, laraveltest.Env(map[string]string{"TENANCY_DOMAIN": "peppy.test"}))
 	mails := mailtest.New(client)
 	client.Command("box:create --slug nantes --email Gerant@Nantes.fr --prenom Léa --nom Martin CrossFit Nantes").AssertSuccessful()
 	client.Command("box:create --slug nantes --email autre@nantes.fr --prenom A --nom B Autre").AssertFailed()
 
-	box, err := model.Query[models.BoxSettings]().WhereEq("slug", "nantes").First(client.Context())
+	box, err := model.Query[models.BoxSettings]().WhereEq("slug", "nantes").First(tests.WithoutBox(client))
 	if err != nil {
 		t.Fatal(err)
 	}

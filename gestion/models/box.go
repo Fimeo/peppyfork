@@ -140,13 +140,19 @@ func (b BoxSettings) LogoURL() string {
 // Box returns the box the context acts for (see tenancy), cached because every page shows it. A
 // context that acts for no box has none: sql.ErrNoRows.
 func Box(ctx context.Context) (BoxSettings, error) {
+	if _, ok := tenancy.ID(ctx); !ok {
+		return BoxSettings{}, sql.ErrNoRows
+	}
+	return cache.Remember(ctx, tenancy.Key(ctx, "settings"), 10*time.Minute, FreshBox)
+}
+
+// FreshBox reads the context's box from the database, as a change to it needs.
+func FreshBox(ctx context.Context) (BoxSettings, error) {
 	id, ok := tenancy.ID(ctx)
 	if !ok {
 		return BoxSettings{}, sql.ErrNoRows
 	}
-	return cache.Remember(ctx, tenancy.Key(ctx, "settings"), 10*time.Minute, func(ctx context.Context) (BoxSettings, error) {
-		return model.Find[BoxSettings](ctx, id)
-	})
+	return model.Find[BoxSettings](ctx, id)
 }
 
 func ForgetBox(ctx context.Context) error {

@@ -24,7 +24,7 @@ func newPublicBox(t *testing.T) (visitor, staff *laraveltest.Client, manager mod
 	t.Helper()
 	visitor = tests.New(t)
 	box := models.BoxSettings{Name: "CrossFit Test", City: "Lyon", WaitlistEnabled: true}
-	if err := model.Create(visitor.Context(), &box); err != nil {
+	if err := model.Create(tests.WithoutBox(visitor), &box); err != nil {
 		t.Fatal(err)
 	}
 	tests.EveryFeature(t, visitor)
@@ -249,7 +249,7 @@ func TestTheDeskOpensAProspectsAccountToGiveThemAFormula(t *testing.T) {
 
 func TestTheDemoBoxHasAProspectPipeline(t *testing.T) {
 	client := tests.New(t)
-	if err := model.Create(client.Context(), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
+	if err := model.Create(tests.WithoutBox(client), &models.BoxSettings{Name: "CrossFit Test"}); err != nil {
 		t.Fatal(err)
 	}
 	client.Seed("demo")

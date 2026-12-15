@@ -33,3 +33,8 @@ func inBox(seed func(ctx context.Context) error) func(ctx context.Context) error
 func database(ctx context.Context) error {
 	return essentials(ctx)
 }
+
+func boxID(ctx context.Context) int64 {
+	id, _ := tenancy.ID(ctx)
+	return id
+}
