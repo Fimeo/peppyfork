@@ -12,7 +12,9 @@ import (
 
 type Services struct {
 	// Payments is the online payment provider, chosen with PAYMENT_PROVIDER (stripe, or none for
-	// the demo mode). Stripe is also chosen when only STRIPE_SECRET_KEY is set...
+	// the demo mode). Stripe is also chosen when only STRIPE_SECRET_KEY is set... With
+	// STRIPE_CONNECT, it is the platform: each box connects its own account, and the app reaches a
+	// box's provider through actions.Payments.
 	Payments billing.Provider
 	// Tenancy says how a request names its box: TENANCY_DOMAIN (lyon.peppy.fr is the box lyon),
 	// TENANCY_DEFAULT_BOX (the slug of the box of a host that names none); outside production a
@@ -36,6 +38,7 @@ func paymentProvider(env *config.Env) billing.Provider {
 		Key:           env.String("STRIPE_SECRET_KEY", ""),
 		WebhookSecret: env.String("STRIPE_WEBHOOK_SECRET", ""),
 		Currency:      env.String("STRIPE_CURRENCY", "eur"),
+		Connect:       env.Bool("STRIPE_CONNECT", false),
 	}
 	switch env.String("PAYMENT_PROVIDER", "") {
 	case "stripe":

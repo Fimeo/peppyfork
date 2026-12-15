@@ -103,7 +103,7 @@ sequenceDiagram
 
 ### 1. Middlewares globaux (toutes les portes)
 
-0. **`tenancy.Identify`** (`tenancy/`), ajouté en tête dans `bootstrap/app.go` : trouve la box de la requête et la met dans le contexte (voir [Plusieurs box dans une base](#plusieurs-box-dans-une-base)). Il ne refuse rien, puisque `/up` n'a pas besoin de box : `tenancy.Require`, en tête des groupes web et API et sur les webhooks, répond `404` à une requête sans box.
+0. **`tenancy.Identify`** (`tenancy/`), ajouté en tête dans `bootstrap/app.go` : trouve la box de la requête et la met dans le contexte (voir [Plusieurs box dans une base](#plusieurs-box-dans-une-base)). Il ne refuse rien, puisque `/up` n'a pas besoin de box : `tenancy.Require`, en tête des groupes web et API, répond `404` à une requête sans box.
 
 Puis, fournis par le framework, dans cet ordre :
 
@@ -226,10 +226,21 @@ sequenceDiagram
 1. répond `404` si aucun prestataire n'est actif ou si `{provider}` n'est pas le sien ;
 2. lit au plus 1 Mo du corps ;
 3. fait vérifier la signature par le prestataire (`Provider.ParseWebhook`), `400` sinon ;
-4. traduit l'événement dans les termes de l'application et le passe à `actions.HandlePaymentEvent` ;
-5. journalise `Payment event handled.` et répond `{"received": true}`.
+4. trouve la box de l'événement (`actions.PaymentEventBox`) : avec Stripe Connect, celle dont le compte Stripe est `account` dans l'événement ; sinon, celle du sous-domaine. Un événement sans box est journalisé `Payment event ignored: no box.` et acquitté ;
+5. traduit l'événement dans les termes de l'application et le passe à `actions.HandlePaymentEvent`, dans le contexte de cette box ;
+6. journalise `Payment event handled.` et répond `{"received": true}`.
 
-Aucune session, aucun jeton CSRF : la signature tient lieu d'authentification. La box est celle du sous-domaine où le prestataire poste (`tenancy.Require`, sinon `404`).
+Aucune session, aucun jeton CSRF : la signature tient lieu d'authentification.
+
+### Stripe Connect : chaque box encaisse sur son compte
+
+Avec `STRIPE_CONNECT=true`, la clé `STRIPE_SECRET_KEY` est celle de la plateforme, et l'argent va au compte Stripe de chaque box (compte *Standard*, que le gérant possède et pilote dans son propre tableau de bord Stripe) :
+
+1. Dans **Paramètres › Facturation**, le gérant (lui seul) clique « Relier un compte Stripe » : `actions.ConnectPaymentAccount` crée le compte (`POST /v1/accounts`, une seule fois par box grâce à la clé d'idempotence), enregistre `box_settings.stripe_account_id`, puis l'envoie sur le lien d'inscription Stripe (`/v1/account_links`).
+2. Au retour (`GET /parametres/paiement-en-ligne`), `actions.RefreshPaymentAccount` relit le compte ; `box_settings.stripe_charges_enabled` passe à vrai quand Stripe accepte les paiements. L'événement `account.updated` tient ce drapeau à jour ensuite.
+3. `actions.Payments(ctx)` donne le prestataire de la box : le compte de la box (chaque appel porte l'en-tête `Stripe-Account`) s'il encaisse, sinon `Offline` (paiement en ligne masqué, comme sans prestataire). Le code ne lit jamais `services.Payments` directement.
+
+Un seul endpoint webhook, déclaré côté plateforme pour les événements des comptes connectés : son secret est `STRIPE_WEBHOOK_SECRET`. On passe par les liens d'inscription plutôt que par OAuth, qui exigerait une URL de retour déclarée par sous-domaine.
 
 ## Architecture interne
 

@@ -89,8 +89,12 @@ type BoxSettings struct {
 	InvoiceEmail         bool                   `json:"invoice_email" db:",default"`
 	DunningSteps         db.JSON[[]DunningStep] `json:"dunning_steps" db:",default"`
 	DunningSuspendDays   int64                  `json:"dunning_suspend_days" db:",default"`
-	CreatedAt            time.Time              `json:"created_at"`
-	UpdatedAt            time.Time              `json:"updated_at"`
+	// StripeAccountID is the box's own Stripe account, connected to the platform's (Stripe Connect);
+	// it takes payments once Stripe has verified it (StripeChargesEnabled).
+	StripeAccountID      *string   `json:"stripe_account_id"`
+	StripeChargesEnabled bool      `json:"stripe_charges_enabled" db:",default"`
+	CreatedAt            time.Time `json:"created_at"`
+	UpdatedAt            time.Time `json:"updated_at"`
 }
 
 func (BoxSettings) TableName() string { return "box_settings" }

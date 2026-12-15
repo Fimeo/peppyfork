@@ -23,13 +23,65 @@ type Stripe struct {
 	Key           string
 	WebhookSecret string
 	Currency      string
+	// Connect makes Key the platform's: each box connects its own Stripe account, and Account is
+	// the box the calls are made for (the Stripe-Account header).
+	Connect bool
+	Account string
 }
 
-var _ Provider = Stripe{}
+var _ Platform = Stripe{}
 
 func (s Stripe) Name() string  { return "stripe" }
 func (s Stripe) Label() string { return "Stripe" }
 func (s Stripe) Enabled() bool { return s.Key != "" }
+
+func (s Stripe) IsPlatform() bool { return s.Connect && s.Account == "" }
+
+func (s Stripe) ForAccount(account string) Provider {
+	s.Account = account
+	return s
+}
+
+// OpenAccount opens a Standard account: the box owns it, sees it in its own Stripe dashboard, and
+// pays Stripe's fees itself.
+func (s Stripe) OpenAccount(ctx context.Context, owner AccountOwner) (string, error) {
+	var out struct {
+		ID string `json:"id"`
+	}
+	err := s.post(ctx, "/v1/accounts", url.Values{
+		"type":                   {"standard"},
+		"country":                {"FR"},
+		"email":                  {owner.Email},
+		"business_profile[name]": {owner.Name},
+		"metadata[box_id]":       {strconv.FormatInt(owner.BoxID, 10)},
+	}, &out, "account-box-"+strconv.FormatInt(owner.BoxID, 10))
+	return out.ID, err
+}
+
+func (s Stripe) OnboardingURL(ctx context.Context, account, refreshURL, returnURL string) (string, error) {
+	var out struct {
+		URL string `json:"url"`
+	}
+	platform := s
+	platform.Account = ""
+	err := platform.post(ctx, "/v1/account_links", url.Values{
+		"account":     {account},
+		"refresh_url": {refreshURL},
+		"return_url":  {returnURL},
+		"type":        {"account_onboarding"},
+	}, &out, "")
+	return out.URL, err
+}
+
+func (s Stripe) AccountReady(ctx context.Context, account string) (bool, error) {
+	var out struct {
+		ChargesEnabled bool `json:"charges_enabled"`
+	}
+	platform := s
+	platform.Account = ""
+	err := platform.call(ctx, "GET", "/v1/accounts/"+account, nil, &out, "")
+	return out.ChargesEnabled, err
+}
 
 func (s Stripe) CreateCustomer(ctx context.Context, c Customer) (string, error) {
 	form := url.Values{
@@ -177,9 +229,10 @@ func (s Stripe) ResumeSubscription(ctx context.Context, id string) error {
 }
 
 type stripeEvent struct {
-	ID   string `json:"id"`
-	Type string `json:"type"`
-	Data struct {
+	ID      string `json:"id"`
+	Type    string `json:"type"`
+	Account string `json:"account"`
+	Data    struct {
 		Object stripeObject `json:"object"`
 	} `json:"data"`
 }
@@ -191,6 +244,7 @@ type stripeObject struct {
 	AmountDue           int64             `json:"amount_due"`
 	AmountTotal         int64             `json:"amount_total"`
 	Amount              int64             `json:"amount"`
+	ChargesEnabled      bool              `json:"charges_enabled"`
 	Metadata            map[string]string `json:"metadata"`
 	SubscriptionDetails struct {
 		Metadata map[string]string `json:"metadata"`
@@ -226,7 +280,7 @@ func (s Stripe) ParseWebhook(payload []byte, header http.Header, now time.Time) 
 		return Event{}, fmt.Errorf("notification Stripe illisible : %w", err)
 	}
 	obj := raw.Data.Object
-	event := Event{ID: raw.ID, Type: raw.Type, Kind: Ignored, Reference: obj.ID,
+	event := Event{ID: raw.ID, Account: raw.Account, Type: raw.Type, Kind: Ignored, Reference: obj.ID,
 		SubscriptionID: obj.metadata("subscription_id"), PaymentID: obj.metadata("payment_id")}
 
 	switch raw.Type {
@@ -242,6 +296,11 @@ func (s Stripe) ParseWebhook(payload []byte, header http.Header, now time.Time) 
 		event.Kind, event.AmountCents, event.FailureReason = InvoiceFailed, obj.AmountDue, "Paiement refusé"
 		if obj.LastFinalizationError != nil {
 			event.FailureReason = obj.LastFinalizationError.Message
+		}
+	case "account.updated":
+		event.Kind, event.AccountReady = AccountUpdated, obj.ChargesEnabled
+		if event.Account == "" {
+			event.Account = obj.ID
 		}
 	case "customer.subscription.deleted":
 		event.Kind = SubscriptionEnded
@@ -313,6 +372,9 @@ func (s Stripe) call(ctx context.Context, method, path string, form url.Values, 
 	if idempotencyKey != "" {
 		req = req.Header("Idempotency-Key", idempotencyKey)
 	}
+	if s.Account != "" {
+		req = req.Header("Stripe-Account", s.Account)
+	}
 	if form != nil {
 		req = req.Form(form)
 	}
@@ -320,9 +382,12 @@ func (s Stripe) call(ctx context.Context, method, path string, form url.Values, 
 		res *httpclient.Response
 		err error
 	)
-	if method == "DELETE" {
+	switch method {
+	case "DELETE":
 		res, err = req.Delete(ctx, "https://api.stripe.com"+path)
-	} else {
+	case "GET":
+		res, err = req.Get(ctx, "https://api.stripe.com"+path)
+	default:
 		res, err = req.Post(ctx, "https://api.stripe.com"+path)
 	}
 	if err != nil {

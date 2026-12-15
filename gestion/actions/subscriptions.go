@@ -13,7 +13,6 @@ import (
 
 	"app/billing"
 	"app/models"
-	"app/services"
 )
 
 type NewSubscription struct {
@@ -112,7 +111,7 @@ func Subscribe(ctx context.Context, member models.User, in NewSubscription) (mod
 // CheckoutLink creates (or reuses) the member's customer at the payment provider and a payment
 // page for the subscription, then emails the link...
 func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) (string, error) {
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	// A second payment page would start a second monthly charge next to the running one...
 	if _, billed := providerOf(ctx, sub); billed {
 		return "", refuse("%s prélève déjà cet abonnement chaque mois : pas besoin d'un nouveau lien de paiement", provider.Label())
@@ -188,7 +187,7 @@ func CheckoutLink(ctx context.Context, sub models.Subscription, sendEmail bool) 
 // EnsureCustomer returns the member's customer at the current payment provider, creating it the
 // first time or after the box changed provider...
 func EnsureCustomer(ctx context.Context, member *models.User) (string, error) {
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	if member.PaymentCustomerRef != "" && member.PaymentProvider == provider.Name() {
 		return member.PaymentCustomerRef, nil
 	}
@@ -212,7 +211,7 @@ func SaveIBAN(ctx context.Context, member models.User, iban, bic, holder, ip, ag
 		"iban_holder":     holder,
 		"sepa_mandate_at": date.Now(ctx),
 	}
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	if provider.Enabled() {
 		customer, err := EnsureCustomer(ctx, &member)
 		if err != nil {
@@ -266,7 +265,7 @@ func PauseSubscription(ctx context.Context, sub models.Subscription, from, until
 
 // providerOf is the payment provider that bills sub every month, if one does...
 func providerOf(ctx context.Context, sub models.Subscription) (billing.Provider, bool) {
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	if sub.ProviderSubRef == "" || !provider.Enabled() || sub.PaymentProvider != provider.Name() {
 		return nil, false
 	}

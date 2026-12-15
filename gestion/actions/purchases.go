@@ -15,7 +15,6 @@ import (
 
 	"app/billing"
 	"app/models"
-	"app/services"
 )
 
 // Quote is what a member pays today for a formula: its first charge (a month, pro rata when the
@@ -224,7 +223,7 @@ func BuyClass(ctx context.Context, member models.User, class models.Class, kind 
 // PaymentCheckoutLink is the payment page of a single payment of the box: the provider's, or the
 // signed demo page without one...
 func PaymentCheckoutLink(ctx context.Context, payment models.Payment, member models.User) (string, error) {
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	if !provider.Enabled() {
 		if !DemoPayments(ctx) {
 			return "", errNoOnlinePayment
@@ -285,5 +284,5 @@ var errNoOnlinePayment = refuse("Le paiement en ligne n'est pas configuré pour 
 // DemoPayments tells whether the signed demo payment page stands in for a payment provider: only
 // outside production, so a box without a provider never lets members mark their own purchases paid.
 func DemoPayments(ctx context.Context) bool {
-	return !services.From(ctx).Payments.Enabled() && config.From(ctx).App.Env != config.Production
+	return !Payments(ctx).Enabled() && config.From(ctx).App.Env != config.Production
 }

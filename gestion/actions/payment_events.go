@@ -23,6 +23,12 @@ func HandlePaymentEvent(ctx context.Context, provider string, event billing.Even
 		return nil
 	case billing.ChargeSucceeded, billing.ChargeFailed:
 		return settleCharge(ctx, provider, event)
+	case billing.AccountUpdated:
+		box, err := models.FreshBox(ctx)
+		if err != nil {
+			return err
+		}
+		return setPaymentAccountReady(ctx, box, event.AccountReady)
 	}
 	// Providers send events twice or out of order: one at a time per subscription, all or nothing.
 	return db.Transaction(ctx, func(ctx context.Context) error {

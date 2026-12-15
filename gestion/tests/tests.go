@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"go.laravel.com/laraveltest"
-	"go.laravel.com/log"
 
 	"app/bootstrap"
 	"app/features"
@@ -71,5 +70,5 @@ func NewBrowser(client *laraveltest.Client) *laraveltest.Client {
 // WithoutBox is the client's context acting for no box, as the console does: it sees every box,
 // and may create one.
 func WithoutBox(client *laraveltest.Client) context.Context {
-	return log.Without(client.Context(), "box")
+	return tenancy.Without(client.Context())
 }

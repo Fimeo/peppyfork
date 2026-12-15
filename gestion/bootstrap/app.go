@@ -15,6 +15,7 @@ import (
 	"go.laravel.com/model"
 	"go.laravel.com/web"
 
+	"app/actions"
 	"app/commands"
 	"app/database/migrations"
 	"app/database/schema"
@@ -152,6 +153,6 @@ type onlinePaymentsProp struct {
 }
 
 func onlinePayments(r *web.Request) onlinePaymentsProp {
-	provider := services.From(r).Payments
+	provider := actions.Payments(r)
 	return onlinePaymentsProp{Enabled: provider.Enabled(), Label: provider.Label()}
 }

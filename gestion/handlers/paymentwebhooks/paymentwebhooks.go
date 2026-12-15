@@ -1,5 +1,6 @@
 // Package paymentwebhooks receives the notifications of the payment provider, at
-// /webhooks/{provider}, and hands them to the app in its own terms...
+// /webhooks/{provider}, and hands them to the app in its own terms... A platform's notification
+// names the box's account; otherwise the box is the one of the address it was posted to.
 package paymentwebhooks
 
 import (
@@ -29,10 +30,18 @@ func Store(r *web.Request) *web.Response {
 		slog.WarnContext(r, "Payment webhook rejected.", "provider", provider.Name(), "error", err)
 		return web.Abort(http.StatusBadRequest)
 	}
-	if err := actions.HandlePaymentEvent(r, provider.Name(), event); err != nil {
+	ctx, found, err := actions.PaymentEventBox(r, event)
+	if err != nil {
 		return web.Fail(err)
 	}
-	slog.InfoContext(r, "Payment event handled.", "provider", provider.Name(), "event_id", event.ID,
+	if !found {
+		slog.InfoContext(r, "Payment event ignored: no box.", "provider", provider.Name(), "event_id", event.ID, "event_type", event.Type)
+		return web.JSON(map[string]bool{"received": true})
+	}
+	if err := actions.HandlePaymentEvent(ctx, provider.Name(), event); err != nil {
+		return web.Fail(err)
+	}
+	slog.InfoContext(ctx, "Payment event handled.", "provider", provider.Name(), "event_id", event.ID,
 		"event_type", event.Type, "kind", event.Kind)
 	return web.JSON(map[string]bool{"received": true})
 }

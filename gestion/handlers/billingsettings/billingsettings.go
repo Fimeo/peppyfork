@@ -37,7 +37,12 @@ func Show(r *web.Request) *web.Response {
 			options = append(options, templateOption{Key: key, Label: d.Label})
 		}
 	}
-	return inertia.Render("Settings/Billing", inertia.Props{"box": box, "templates": options, "vatExemptMention": models.VatExemptMention})
+	account, err := actions.PaymentAccountOf(r)
+	if err != nil {
+		return web.Fail(err)
+	}
+	return inertia.Render("Settings/Billing", inertia.Props{"box": box, "templates": options,
+		"vatExemptMention": models.VatExemptMention, "paymentAccount": account})
 }
 
 type Step struct {

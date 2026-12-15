@@ -69,6 +69,7 @@ import (
 	"app/handlers/offers"
 	"app/handlers/offerversions"
 	"app/handlers/passwords"
+	"app/handlers/paymentaccounts"
 	"app/handlers/paymentexports"
 	"app/handlers/paymentrefunds"
 	"app/handlers/payments"
@@ -329,6 +330,8 @@ func managerRoutes(route *routing.Router) {
 	route.Post("/parametres", settings.Update)
 	route.Get("/parametres/facturation", billingsettings.Show)
 	route.Put("/parametres/facturation", billingsettings.Update)
+	route.Post("/parametres/paiement-en-ligne", paymentaccounts.Store)
+	route.Get("/parametres/paiement-en-ligne", paymentaccounts.Show)
 	route.Get("/parametres/fonctionnalites", featuresettings.Index)
 	route.Put("/parametres/fonctionnalites/{feature}", featuresettings.Update)
 

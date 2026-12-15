@@ -40,6 +40,29 @@ type Provider interface {
 	ParseWebhook(payload []byte, header http.Header, now time.Time) (Event, error)
 }
 
+// Platform is a provider whose boxes each bring their own account, connected to the platform's
+// (Stripe Connect): the money lands on the box's account, and the app acts for a box through
+// ForAccount. A box opens its account on the provider's onboarding pages.
+type Platform interface {
+	Provider
+	// IsPlatform tells whether the provider is the platform itself, whose boxes connect accounts.
+	IsPlatform() bool
+	ForAccount(account string) Provider
+	OpenAccount(ctx context.Context, owner AccountOwner) (string, error)
+	// OnboardingURL is the provider's page where the box tells who it is and where its money goes;
+	// the page sends it back to returnURL, or to refreshURL once the link has expired.
+	OnboardingURL(ctx context.Context, account, refreshURL, returnURL string) (string, error)
+	// AccountReady tells whether the provider lets the account take payments yet.
+	AccountReady(ctx context.Context, account string) (bool, error)
+}
+
+// AccountOwner is the box an account is opened for.
+type AccountOwner struct {
+	BoxID int64
+	Name  string
+	Email string
+}
+
 type Customer struct {
 	UserID  int64
 	Email   string
@@ -102,6 +125,9 @@ const (
 	// ChargeSucceeded and ChargeFailed: a debit asked with Charge...
 	ChargeSucceeded EventKind = "charge_succeeded"
 	ChargeFailed    EventKind = "charge_failed"
+	// AccountUpdated: a box's connected account changed, AccountReady says whether it takes
+	// payments...
+	AccountUpdated EventKind = "account_updated"
 	// Ignored: a notification the app has nothing to do with...
 	Ignored EventKind = "ignored"
 )
@@ -109,7 +135,10 @@ const (
 // Event is a provider's notification, in the app's terms. SubscriptionID and PaymentID are the
 // app's own ids, which the provider was given when the checkout or the charge was created...
 type Event struct {
-	ID              string
+	ID string
+	// Account is the box's connected account the event happened on, for a platform.
+	Account         string
+	AccountReady    bool
 	Kind            EventKind
 	Type            string // the provider's own name for it, for the logs
 	SubscriptionID  int64

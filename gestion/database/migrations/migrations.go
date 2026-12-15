@@ -47,4 +47,5 @@ var All = []db.Migration{
 	{Name: "2026_12_17_110000_create_workout_library", Run: createWorkoutLibrary},
 	{Name: "2026_12_18_100000_share_the_database_between_boxes", Run: shareTheDatabaseBetweenBoxes},
 	{Name: "2026_12_18_200000_keep_each_box_to_its_own_settings", Run: keepEachBoxToItsOwnSettings},
+	{Name: "2026_12_19_100000_connect_stripe_accounts", Run: connectStripeAccounts},
 }

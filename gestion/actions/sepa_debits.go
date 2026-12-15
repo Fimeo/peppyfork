@@ -11,14 +11,13 @@ import (
 
 	"app/billing"
 	"app/models"
-	"app/services"
 )
 
 // DebitDuePayments asks the payment provider to debit every SEPA payment that is due, for members
 // whose IBAN was saved there as a mandate. The payment keeps waiting until the provider reports
 // the outcome; the others (no mandate, another provider) stay for the box's own SEPA file...
 func DebitDuePayments(ctx context.Context) (int, error) {
-	provider := services.From(ctx).Payments
+	provider := Payments(ctx)
 	if !provider.Enabled() {
 		return 0, nil
 	}

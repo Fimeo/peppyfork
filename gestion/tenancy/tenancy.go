@@ -93,3 +93,9 @@ func Named(ctx context.Context, slug string) (context.Context, error) {
 	}
 	return With(ctx, id), nil
 }
+
+// Without returns ctx acting for no box, to look across boxes: the list of boxes, the box of a
+// payment account.
+func Without(ctx context.Context) context.Context {
+	return log.Without(ctx, key)
+}
